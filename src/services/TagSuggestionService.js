@@ -125,6 +125,33 @@ export class TagSuggestionService {
     if (this.remoteCache.size >= 60) this.remoteCache.clear();
     this.remoteCache.set(cacheKey, merged); return merged;
   }
+  /**
+   * Suggestions from the sources' own tag search, most-posted first (like
+   * Danbooru's search box): [{ name, count }]. Slow or failing sources are
+   * skipped after a few seconds.
+   */
+  async popularSuggest(query, limit = 10) {
+    const q = normalizeTag(query).replace(/\s+/g, '_'); if (!q) return [];
+    const generation = this.generation;
+    const lists = await Promise.all(this.adapters.map(adapter => {
+      let timer;
+      return Promise.race([
+        adapter.autocompleteTags(q, limit).catch(() => []),
+        new Promise(resolve => { timer = setTimeout(() => resolve([]), 3000); }),
+      ]).finally(() => clearTimeout(timer));
+    }));
+    if (generation !== this.generation) return [];
+    const merged = new Map();
+    for (const tag of lists.flat()) {
+      const name = normalizeTag(tag.name).replace(/\s+/g, '_'); if (!name) continue;
+      const known = merged.get(name);
+      if (!known) merged.set(name, { name, count: tag.count });
+      else if (tag.count !== null) known.count = (known.count || 0) + tag.count;
+    }
+    const result = [...merged.values()].sort((a, b) => (b.count ?? -1) - (a.count ?? -1)).slice(0, limit);
+    this.ingestTags(result.map(tag => tag.name), this.sources[0]);
+    return result;
+  }
   markRemoteQuery(query) { this.lastRemoteQuery = normalizeTag(query); }
   isRemoteQueryCurrent(query) { return this.lastRemoteQuery === normalizeTag(query); }
 }

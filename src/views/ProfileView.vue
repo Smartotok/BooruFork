@@ -12,6 +12,7 @@
     <h1 class="text-2xl font-bold mb-8 text-center">Profile</h1>
 
     <div class="max-w-2xl mx-auto space-y-2">
+      <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Your activity</h2>
       <router-link
         to="/history"
         class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
@@ -31,7 +32,6 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
-
       <router-link
         to="/likes"
         class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
@@ -51,7 +51,6 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
-
       <router-link
         to="/favorites"
         class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
@@ -71,7 +70,92 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
-
+      <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Discover</h2>
+      <router-link
+        to="/profile/search"
+        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-cyan-600/20 flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+            </svg>
+          </div>
+          <div class="text-left">
+            <div class="font-medium">Поиск</div>
+            <div class="text-xs text-gray-400">Арты по тегу, плиткой</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </router-link>
+      <router-link
+        to="/profile/recommendations"
+        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-orange-600/20 flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+            </svg>
+          </div>
+          <div class="text-left">
+            <div class="font-medium">Рекомендации</div>
+            <div class="text-xs text-gray-400">Любимые и нелюбимые теги</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </router-link>
+      <router-link
+        to="/profile/analytics"
+        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-green-600/20 flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <div class="text-left">
+            <div class="font-medium">Profile Analytics</div>
+            <div class="text-xs text-gray-400">Recommendation insights</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </router-link>
+      <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Danbooru</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <router-link :to="{ name: 'Browse', query: { tags: 'order:rank', title: 'Изучать', tabs: '0', dan: '1' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">🧭</span><span class="text-sm font-medium">Изучать</span>
+        </router-link>
+        <router-link :to="{ name: 'Collection', params: { kind: 'pools' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">🖼️</span><span class="text-sm font-medium">Пулы</span>
+        </router-link>
+        <router-link :to="{ name: 'Collection', params: { kind: 'artists' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">🔍</span><span class="text-sm font-medium">Художники</span>
+        </router-link>
+        <router-link :to="{ name: 'Collection', params: { kind: 'favorites' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">❤️</span><span class="text-sm font-medium">Избранные</span>
+        </router-link>
+        <router-link :to="{ name: 'Collection', params: { kind: 'favgroups' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">🗂️</span><span class="text-sm font-medium">Избранные сборники</span>
+        </router-link>
+        <router-link :to="{ name: 'Collection', params: { kind: 'saved' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">🔎</span><span class="text-sm font-medium">Поисковые запросы</span>
+        </router-link>
+        <router-link :to="{ name: 'Collection', params: { kind: 'forum' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">🗨️</span><span class="text-sm font-medium">Форум</span>
+        </router-link>
+        <router-link :to="{ name: 'Collection', params: { kind: 'blacklist' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
+          <span class="text-lg">#️⃣</span><span class="text-sm font-medium">Чёрный список тегов</span>
+        </router-link>
+      </div>
+      <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">App</h2>
       <router-link
         to="/profile/settings"
         class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
@@ -92,67 +176,6 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
-
-      <router-link
-        to="/profile/search"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-cyan-600/20 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
-            </svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">Поиск</div>
-            <div class="text-xs text-gray-400">Арты по тегу, плиткой</div>
-          </div>
-        </div>
-        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </router-link>
-
-      <router-link
-        to="/profile/recommendations"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-orange-600/20 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-            </svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">Рекомендации</div>
-            <div class="text-xs text-gray-400">Любимые и нелюбимые теги</div>
-          </div>
-        </div>
-        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </router-link>
-
-      <router-link
-        to="/profile/analytics"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-green-600/20 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">Profile Analytics</div>
-            <div class="text-xs text-gray-400">Recommendation insights</div>
-          </div>
-        </div>
-        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </router-link>
-
       <router-link
         to="/profile/plugins"
         class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
@@ -172,10 +195,7 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
-
-      <!-- Plugin menu entries (api.ui.addToSlot('profile.menu')) -->
       <PluginSlot name="profile.menu" class="space-y-2" />
-
       <router-link
         to="/profile/profiles"
         class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
@@ -195,16 +215,6 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
-    </div>
-
-    <!-- About/License Note -->
-    <div class="mt-16 pb-8 text-center opacity-40">
-      <p class="text-sm font-semibold text-gray-400">BooruRamen v{{ appVersion }}</p>
-      <p v-if="appBuild" class="text-xs text-gray-600">Build #{{ appBuild }}</p>
-      <p class="text-xs text-gray-500 mt-1">
-        Licensed under <span class="text-pink-500/80 uppercase">GPL-3.0</span>
-      </p>
-      <p class="text-[10px] text-gray-600 mt-2">&copy; 2025 SoupDevs</p>
     </div>
   </div>
 </template>

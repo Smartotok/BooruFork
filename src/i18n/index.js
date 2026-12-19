@@ -1,0 +1,117 @@
+/*
+ * Interface language (English or Russian). The app's text lives in the
+ * templates, so instead of wrapping every string this watches the page and
+ * swaps any text that has an entry in the dictionary. Works in both
+ * directions, and for text, placeholders, titles and aria labels.
+ */
+import { PAIRS, PATTERNS } from './dictionary.js';
+
+const STORAGE_KEY = 'booruramen.language';
+const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt'];
+
+const norm = value => String(value).replace(/\s+/g, ' ').trim();
+const maps = { en: new Map(), ru: new Map() }; // text -> text in that language
+const hasCyrillic = value => /[А-Яа-яЁё]/.test(value);
+for (const [first, second] of PAIRS) {
+  // A pair may be written either way round; sort out which side is Russian
+  const [en, ru] = hasCyrillic(first) && !hasCyrillic(second) ? [second, first] : [first, second];
+  const e = norm(en.replace(/&amp;/g, '&')), r = norm(ru);
+  if (!maps.ru.has(e)) maps.ru.set(e, r);
+  if (!maps.en.has(r)) maps.en.set(r, e);
+}
+
+function detect() {
+  const lang = String((typeof navigator !== 'undefined' && navigator.language) || 'en').toLowerCase();
+  return /^(ru|uk|be)/.test(lang) ? 'ru' : 'en';
+}
+
+let current = 'en';
+try { current = localStorage.getItem(STORAGE_KEY) || detect(); } catch { current = detect(); }
+if (current !== 'en' && current !== 'ru') current = 'en';
+
+export function getLanguage() { return current; }
+
+/** Translate one piece of text into the current language (unchanged if unknown). */
+export function t(text) {
+  const key = norm(text);
+  if (!key) return text;
+  const hit = maps[current].get(key);
+  let result = hit;
+  if (result === undefined) {
+    for (const [pattern, en, ru] of PATTERNS) {
+      if (pattern.test(key)) { result = key.replace(pattern, current === 'ru' ? ru : en); break; }
+    }
+  }
+  if (result === undefined || result === key) return text;
+  // Keep the surrounding whitespace of the original
+  const lead = String(text).match(/^\s*/)[0], trail = String(text).match(/\s*$/)[0];
+  return lead + result + trail;
+}
+
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
+const textState = new WeakMap(); // text node -> { shown } (what we last wrote)
+
+function translateTextNode(node) {
+  const parent = node.parentElement;
+  if (!parent || SKIP_TAGS.has(parent.tagName) || parent.closest('[data-no-i18n]')) return;
+  const value = node.nodeValue;
+  const translated = t(value);
+  if (translated !== value) {
+    textState.set(node, { shown: translated });
+    node.nodeValue = translated;
+  }
+}
+
+function translateElement(el) {
+  if (el.closest && el.closest('[data-no-i18n]')) return;
+  for (const name of ATTRIBUTES) {
+    const value = el.getAttribute && el.getAttribute(name);
+    if (value) {
+      const translated = t(value);
+      if (translated !== value) el.setAttribute(name, translated);
+    }
+  }
+}
+
+function translateTree(root) {
+  if (root.nodeType === Node.TEXT_NODE) { translateTextNode(root); return; }
+  if (root.nodeType !== Node.ELEMENT_NODE) return;
+  if (SKIP_TAGS.has(root.tagName)) return;
+  translateElement(root);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    if (node.nodeType === Node.TEXT_NODE) translateTextNode(node);
+    else if (!SKIP_TAGS.has(node.tagName)) translateElement(node);
+    node = walker.nextNode();
+  }
+}
+
+let observer = null;
+
+export function startTranslator() {
+  if (observer || typeof document === 'undefined') return;
+  translateTree(document.body);
+  observer = new MutationObserver(mutations => {
+    for (const mutation of mutations) {
+      if (mutation.type === 'childList') mutation.addedNodes.forEach(translateTree);
+      else if (mutation.type === 'characterData') translateTextNode(mutation.target);
+      else if (mutation.type === 'attributes') translateElement(mutation.target);
+    }
+  });
+  observer.observe(document.body, {
+    childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES,
+  });
+  document.documentElement.lang = current;
+}
+
+/** Switch language and re-translate everything on screen. */
+export function setLanguage(lang) {
+  if (lang !== 'en' && lang !== 'ru') return;
+  current = lang;
+  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* storage may be unavailable */ }
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = lang;
+    translateTree(document.body);
+  }
+}

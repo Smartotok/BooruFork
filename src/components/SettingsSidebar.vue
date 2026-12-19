@@ -303,7 +303,7 @@
 import { mapState, mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
-import tagSuggestion from '../services/TagSuggestionService';
+import tagSuggestion, { scoreTag } from '../services/TagSuggestionService';
 import DeepDiveControls from './DeepDiveControls.vue';
 import PluginSlot from './plugins/PluginSlot.vue';
 
@@ -408,25 +408,27 @@ export default {
       }
 
       const exclude = this.excludeTags(which);
-      const local = tagSuggestion.suggest(query, { limit: 10, exclude });
-      state.items = local;
+      const all = tagSuggestion.suggest(query, { limit: 10, exclude });
+      // Right away only close matches; loose fuzzy matches are a fallback
+      const close = all.filter((tag) => scoreTag(tag, query) <= 2);
+      state.items = close;
       state.remote = new Set();
-      state.active = local.length > 0 ? 0 : -1;
-      state.open = local.length > 0;
+      state.active = close.length > 0 ? 0 : -1;
+      state.open = close.length > 0;
 
       state.remoteTimer = setTimeout(async () => {
         tagSuggestion.markRemoteQuery(query);
-        const remote = await tagSuggestion.remoteSuggest(query, 10);
+        const popular = await tagSuggestion.popularSuggest(query, 10);
         if (this.focusedTagField !== which || state.query !== query || !tagSuggestion.isRemoteQueryCurrent(query)) return;
         const excludeNow = this.excludeTags(which);
-        const known = new Set(state.items);
-        const fresh = remote.filter((tag) => tag && !known.has(tag) && !excludeNow.includes(tag));
-        if (fresh.length === 0) return;
-        const remoteSet = new Set([...remote, ...state.remote]);
-        state.items = [...state.items, ...fresh].slice(0, 12);
-        state.remote = new Set(state.items.filter((tag) => remoteSet.has(tag)));
+        const remote = popular.map((tag) => tag.name).filter((tag) => !excludeNow.includes(tag));
+        // Popular tags from the sources first, then the local matches
+        const items = [...new Set([...remote, ...(remote.length ? close : all)])].slice(0, 12);
+        if (items.length === 0) return;
+        state.items = items;
+        state.remote = new Set(remote);
         state.open = true;
-        if (state.active < 0) state.active = 0;
+        state.active = 0;
       }, 150);
     },
     closeSuggestions(which) {

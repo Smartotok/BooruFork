@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 import { createApp } from 'vue'
+import { startTranslator } from './i18n/index.js'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import './assets/tailwind.css'
@@ -36,4 +37,4 @@ Promise.allSettled([
     .then(() => router.isReady())
     .then(() => { if (!router.currentRoute.value.matched.length) return router.replace(router.currentRoute.value.fullPath) })
     .catch(error => console.error('[Plugins] Start failed:', error)),
-]).finally(() => app.mount('#app'))
+]).finally(() => { app.mount('#app'); startTranslator(); })

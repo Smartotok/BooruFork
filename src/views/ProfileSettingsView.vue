@@ -129,6 +129,22 @@
         <!-- UI Settings -->
         <div v-else-if="currentPage === 'ui'" key="ui">
           <div class="space-y-4">
+            <!-- Interface language -->
+            <div class="p-4 bg-gray-800 rounded-lg">
+              <label class="font-medium">Language</label>
+              <p class="text-xs text-gray-400 mt-1 mb-3">Language of the app menus</p>
+              <div class="flex gap-2">
+                <button
+                  v-for="lang in languages"
+                  :key="lang.id"
+                  data-no-i18n
+                  class="flex-1 py-2 rounded border text-sm"
+                  :class="language === lang.id ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-300'"
+                  @click="chooseLanguage(lang.id)"
+                >{{ lang.label }}</button>
+              </div>
+            </div>
+
             <!-- Theme selector & customizer -->
             <div class="p-4 bg-gray-800 rounded-lg">
               <div class="mb-3">
@@ -970,6 +986,7 @@ import { useInteractionsStore } from '../stores/interactions';
 import { usePlayerStore } from '../stores/player';
 import { useUpdaterStore } from '../stores/updater';
 import StorageService from '../services/StorageService';
+import { getLanguage, setLanguage } from '../i18n/index.js';
 import ReportService from '../services/ReportService';
 import RecommendationSystem, { COMMON_TAGS } from '../services/RecommendationSystem';
 
@@ -989,6 +1006,8 @@ export default {
   },
   data() {
     return {
+      language: getLanguage(),
+      languages: [{ id: 'en', label: 'English' }, { id: 'ru', label: 'Русский' }],
       showModal: false,
       modalTitle: '',
       modalMessage: '',
@@ -1263,6 +1282,10 @@ export default {
       this.saveSettings();
     },
 
+    chooseLanguage(id) {
+      setLanguage(id);
+      this.language = id;
+    },
     isRatingOn(rating) {
       return useSettingsStore().ratings.includes(rating);
     },

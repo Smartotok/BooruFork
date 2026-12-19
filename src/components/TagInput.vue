@@ -31,7 +31,6 @@
 </template>
 
 <script>
-import BooruService from '../services/BooruService';
 import tagSuggestion from '../services/TagSuggestionService';
 import { scoreTag } from '../services/tagMatching.js';
 
@@ -65,23 +64,10 @@ export default {
       this.timer = setTimeout(() => this.fetchRemote(query), 150);
     },
     async fetchRemote(query) {
-      await BooruService.initialize();
-      const lists = await Promise.all(BooruService.adapters.map(adapter =>
-        Promise.race([
-          adapter.autocompleteTags(query, 10).catch(() => []),
-          new Promise(resolve => setTimeout(() => resolve([]), 3000)),
-        ])));
+      const popular = await tagSuggestion.popularSuggest(query, 10);
       if (clean(this.query) !== query) return;
-      const merged = new Map();
-      for (const tag of lists.flat()) {
-        const name = clean(tag.name);
-        if (!name || this.exclude.includes(name)) continue;
-        const known = merged.get(name);
-        if (!known) merged.set(name, { name, count: tag.count });
-        else if (tag.count !== null) known.count = (known.count || 0) + tag.count;
-      }
-      const remote = [...merged.values()].sort((a, b) => (b.count ?? -1) - (a.count ?? -1));
-      if (remote.length) this.items = remote.slice(0, 10);
+      const remote = popular.filter(tag => !this.exclude.includes(tag.name));
+      if (remote.length) this.items = remote;
     },
     onSubmit() {
       const typed = clean(this.query);
