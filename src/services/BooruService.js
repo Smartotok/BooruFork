@@ -329,6 +329,21 @@ class BooruService {
     }
 
     /**
+     * Danbooru profile stats for the profile panel.
+     * @param {string} [name] - user name, used when no API login is saved
+     * @returns {Promise<{user: Object, favorites: number|null, signedIn: boolean}|null>}
+     */
+    async getDanbooruProfile(name) {
+        await this.initialize();
+        const adapter = this.adapters.find(a => typeof a.getUserProfile === 'function');
+        if (!adapter) return null;
+        const user = await adapter.getUserProfile(name);
+        if (!user) return null;
+        const favorites = await adapter.countPosts(`fav:${user.name}`);
+        return { user, favorites, signedIn: !!(adapter.credentials.userId && adapter.credentials.apiKey) };
+    }
+
+    /**
      * Fetch comments for a specific post
      * @param {Object} post - The post object (must have id and source)
      * @returns {Promise<Array>} - Array of normalized comments

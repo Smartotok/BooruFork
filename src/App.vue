@@ -308,7 +308,11 @@
         :base-url="danbooruBaseUrl"
         @close="showMoreMenu = false"
         @comments="showMoreMenu = false; openComments(currentPost)"
+        @profile="showMoreMenu = false; showProfileStats = true"
       />
+
+      <!-- Danbooru profile stats -->
+      <ProfileStatsSheet v-if="showProfileStats" @close="showProfileStats = false" />
 
       <!-- Comments Sheet -->
       <CommentsSheet
@@ -363,6 +367,7 @@ import DownloadService from './services/DownloadService.js';
 import BottomNavBar from './components/BottomNavBar.vue';
 import CommentsSheet from './components/CommentsSheet.vue';
 import MoreMenuSheet from './components/MoreMenuSheet.vue';
+import ProfileStatsSheet from './components/ProfileStatsSheet.vue';
 import PostDetailsSidebar from './components/PostDetailsSidebar.vue';
 import ReportBlockModal from './components/ReportBlockModal.vue';
 import SettingsSidebar from './components/SettingsSidebar.vue';
@@ -394,6 +399,7 @@ export default {
     BottomNavBar,
     CommentsSheet,
     MoreMenuSheet,
+    ProfileStatsSheet,
     PostDetailsSidebar,
     ReportBlockModal,
     SettingsSidebar,
@@ -423,6 +429,7 @@ export default {
       // Comments sheet state
       commentsPost: null,
       showMoreMenu: false,
+      showProfileStats: false,
       commentsSheetHeight: 0,
 
       // Report/Block splash state

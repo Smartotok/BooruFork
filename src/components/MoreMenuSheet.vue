@@ -20,7 +20,7 @@
           v-for="item in items"
           :key="item.path"
           class="w-full flex items-center gap-4 px-6 py-3 text-left text-white hover:bg-gray-800"
-          @click="open(item.path)"
+          @click="item.path ? open(item.path) : $emit('profile')"
         >
           <span class="w-6 text-center">{{ item.icon }}</span>
           <span class="text-base">{{ item.label }}</span>
@@ -39,11 +39,11 @@ export default {
     // Base URL of the Danbooru site to link to
     baseUrl: { type: String, default: 'https://danbooru.donmai.us' },
   },
-  emits: ['close', 'comments'],
+  emits: ['close', 'comments', 'profile'],
   data() {
     return {
       items: [
-        { icon: '👤', label: 'Профиль', path: '/profile' },
+        { icon: '👤', label: 'Профиль', path: '' },
         { icon: '🧭', label: 'Изучать', path: '/explore/posts/popular' },
         { icon: '🖼️', label: 'Пулы', path: '/pools' },
         { icon: '🗨️', label: 'Форум', path: '/forum_topics' },

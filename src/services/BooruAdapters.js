@@ -222,6 +222,50 @@ export class DanbooruAdapter extends BooruAdapter {
     }
 
     /**
+     * Profile stats for the "..." menu's profile panel.
+     * Signed in (login + API key): the account's own /profile.json.
+     * Otherwise a public lookup of the given user name.
+     * @param {string} [name] - user name for a public lookup
+     * @returns {Promise<Object|null>} the raw Danbooru user record, or null if none found
+     */
+    async getUserProfile(name) {
+        const params = new URLSearchParams();
+        let url;
+        if (this.credentials.userId && this.credentials.apiKey) {
+            params.set('login', this.credentials.userId);
+            params.set('api_key', this.credentials.apiKey);
+            url = `${this.baseUrl}/profile.json?${params.toString()}`;
+        } else {
+            if (!name) return null;
+            params.set('search[name]', name);
+            params.set('limit', '1');
+            url = `${this.baseUrl}/users.json?${params.toString()}`;
+        }
+        const response = await httpFetch(url);
+        if (!response.ok) throw await httpError(response);
+        const data = await response.json();
+        const user = Array.isArray(data) ? data[0] : data;
+        return user && user.id ? user : null;
+    }
+
+    /** Number of posts matching a tag search (cheap count endpoint). */
+    async countPosts(tags) {
+        try {
+            const params = new URLSearchParams({ tags });
+            if (this.credentials.userId && this.credentials.apiKey) {
+                params.set('login', this.credentials.userId);
+                params.set('api_key', this.credentials.apiKey);
+            }
+            const response = await httpFetch(`${this.baseUrl}/counts/posts.json?${params.toString()}`);
+            if (!response.ok) return null;
+            const data = await response.json();
+            return data && data.counts ? data.counts.posts : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
      * Test authentication for Danbooru
      * - No credentials: Returns free tier message
      * - With credentials: Tests via /profile.json endpoint
