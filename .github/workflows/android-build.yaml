@@ -244,6 +244,11 @@ jobs:
 
       - name: Sign APK
         if: ${{ !inputs.play-store }}
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_STORE_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "=== All APK files before signing ==="
           find src-tauri/gen/android -name "*.apk" -type f -ls
@@ -260,8 +265,18 @@ jobs:
           echo "Found APK to sign: $RELEASE_APK"
 
           if [ -n "$RELEASE_APK" ]; then
-            # Create keystore from base64 secret
-            echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > /tmp/keystore.jks
+            if [ -n "$KS_B64" ]; then
+              # Create keystore from base64 secret
+              echo "$KS_B64" | base64 -d > /tmp/keystore.jks
+            else
+              # Fork without signing secrets: make a throwaway key so the APK installs
+              echo "No signing secrets set, generating a local key"
+              KS_ALIAS=booruramen; KS_STORE_PASS=android123; KS_KEY_PASS=android123
+              keytool -genkeypair -v -keystore /tmp/keystore.jks -alias "$KS_ALIAS" \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$KS_STORE_PASS" -keypass "$KS_KEY_PASS" \
+                -dname "CN=BooruRamen Fork"
+            fi
 
             # Verify keystore was created
             if [ ! -f /tmp/keystore.jks ]; then
@@ -283,9 +298,9 @@ jobs:
             # Sign the APK using apksigner
             ${ANDROID_HOME}/build-tools/34.0.0/apksigner sign \
               --ks /tmp/keystore.jks \
-              --ks-key-alias ${{ secrets.ANDROID_KEY_ALIAS }} \
-              --ks-pass pass:${{ secrets.ANDROID_STORE_PASSWORD }} \
-              --key-pass pass:${{ secrets.ANDROID_KEY_PASSWORD }} \
+              --ks-key-alias "$KS_ALIAS" \
+              --ks-pass pass:"$KS_STORE_PASS" \
+              --key-pass pass:"$KS_KEY_PASS" \
               --v1-signing-enabled true \
               --v2-signing-enabled true \
               --out "$SIGNED_APK" \
