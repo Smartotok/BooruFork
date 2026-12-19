@@ -425,6 +425,13 @@
         <!-- Sources Sub-page -->
         <div v-else-if="currentPage === 'sources'" key="sources">
           <div class="space-y-4">
+          <div class="p-4 bg-gray-800 rounded-lg">
+            <h2 class="text-lg font-medium mb-3">Ratings</h2>
+            <p class="text-xs text-gray-400 mb-4">Which ratings the feed shows. General is on by default.</p>
+            <div class="flex flex-wrap gap-2">
+              <button v-for="r in ['general', 'sensitive', 'questionable', 'explicit']" :key="r" @click="toggleRating(r)" class="px-3 py-1 rounded text-sm border" :class="isRatingOn(r) ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-300'">{{ r }}</button>
+            </div>
+          </div>
             <div class="p-4 bg-gray-800 rounded-lg">
               <h2 class="text-lg font-medium mb-3">Booru Sources</h2>
               <p class="text-xs text-gray-400 mb-4">Select one or more sources to search from. Aggregating multiple sources may be slower.</p>
@@ -1253,6 +1260,16 @@ export default {
     },
     toggleInteraction(key) {
       this[key] = !this[key];
+      this.saveSettings();
+    },
+
+    isRatingOn(rating) {
+      return useSettingsStore().ratings.includes(rating);
+    },
+    toggleRating(rating) {
+      const current = [...useSettingsStore().ratings];
+      const next = current.includes(rating) ? current.filter(r => r !== rating) : [...current, rating];
+      this.updateSettings({ ratings: next.length ? next : ['general'] });
       this.saveSettings();
     },
 

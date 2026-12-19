@@ -85,8 +85,7 @@ export const useSettingsStore = defineStore('settings', {
                     activeSource: saved.settings && saved.settings.activeSource ? saved.settings.activeSource : this.activeSource,
                     customSources: saved.settings && saved.settings.customSources ? saved.settings.customSources : this.customSources,
                     avoidedTags: saved.settings && saved.settings.avoidedTags ? saved.settings.avoidedTags : this.avoidedTags,
-                    // Ratings are no longer user-configurable: always query general
-                    ratings: ['general'],
+                    ratings: Array.isArray(saved.settings && saved.settings.ratings) && saved.settings.ratings.length ? saved.settings.ratings : this.ratings,
                     tagAlwaysInclude: saved.settings && Array.isArray(saved.settings.tagAlwaysInclude) ? saved.settings.tagAlwaysInclude : this.tagAlwaysInclude,
                     tagNeverInclude: saved.settings && Array.isArray(saved.settings.tagNeverInclude) ? saved.settings.tagNeverInclude : this.tagNeverInclude,
                     overrideNeverInclude: sanitizeNeverInclude(saved.settings && saved.settings.overrideNeverInclude),

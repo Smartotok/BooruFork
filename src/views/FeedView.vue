@@ -677,7 +677,7 @@ export default {
             postsPerFetch: 20,
             // Ratings are not user- or plugin-configurable: the content
             // policy's (General only)
-            selectedRatings: FEED_RATINGS,
+            selectedRatings: this.feedRatings(),
             whitelist: activeWhitelist,
             blacklist: activeBlacklist,
             existingPostIds: blockedKeys,
@@ -737,6 +737,11 @@ export default {
         });
       }
     },
+    /** The ratings the user picked; General when none are set. */
+    feedRatings() {
+      const picked = useSettingsStore().ratings;
+      return Array.isArray(picked) && picked.length ? [...picked] : [...FEED_RATINGS];
+    },
     /** Identifies the feed a saved runway belongs to. */
     runwayContext() {
       const query = this.$route.query;
@@ -769,7 +774,7 @@ export default {
       const rs = this.recommendationSystem;
       const filters = this.currentFilterSignature();
       // The same content filters a fresh batch would get, plugins included.
-      const contentFilters = await rs.settleContentFilters({ selectedRatings: FEED_RATINGS, blacklist, whitelist });
+      const contentFilters = await rs.settleContentFilters({ selectedRatings: this.feedRatings(), blacklist, whitelist });
       const allowed = posts => excludeDuplicateContent(
         ReportService.filterPosts(rs.applyClientSideFilters(this.passesContentFilters(posts, contentFilters), { whitelist }), blockSets),
         blockedKeys

@@ -32,6 +32,7 @@ const sorted = list => (Array.isArray(list) ? [...list].map(String).sort() : [])
  */
 export function feedFilterSignature(settings = {}, plugins = []) {
   return JSON.stringify({
+    ratings: sorted(settings.ratings),
     alwaysInclude: sorted(settings.tagAlwaysInclude),
     neverInclude: sorted(settings.tagNeverInclude),
     neverIncludeOptions: sorted(settings.overrideNeverInclude),
