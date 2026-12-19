@@ -12,6 +12,66 @@
     <h1 class="text-2xl font-bold mb-8 text-center">Profile</h1>
 
     <div class="max-w-2xl mx-auto space-y-2">
+      <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">App</h2>
+      <router-link
+        to="/profile/settings"
+        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-blue-600/20 flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.585 2.071.436 2.573-1.066z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <div class="text-left">
+            <div class="font-medium">Profile Settings</div>
+            <div class="text-xs text-gray-400">Content, downloads, advanced</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </router-link>
+      <router-link
+        to="/profile/plugins"
+        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-teal-600/20 flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 4a2 2 0 10-4 0v2H6a1 1 0 00-1 1v4h2a2 2 0 110 4H5v4a1 1 0 001 1h4v-2a2 2 0 114 0v2h4a1 1 0 001-1v-4h-2a2 2 0 110-4h2V7a1 1 0 00-1-1h-4V4z"/>
+            </svg>
+          </div>
+          <div class="text-left">
+            <div class="font-medium">Plugins</div>
+            <div class="text-xs text-gray-400">Turn plugins on or off and change their settings</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </router-link>
+      <PluginSlot name="profile.menu" class="space-y-2" />
+      <router-link
+        to="/profile/profiles"
+        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-orange-600/20 flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6-4a4 4 0 11-3-3.87"/>
+            </svg>
+          </div>
+          <div class="text-left">
+            <div class="font-medium">Profiles</div>
+            <div class="text-xs text-gray-400">Switch, create, or delete profiles</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </router-link>
       <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Your activity</h2>
       <router-link
         to="/history"
@@ -157,66 +217,6 @@
         </router-link>
       </div>
       </template>
-      <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">App</h2>
-      <router-link
-        to="/profile/settings"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-blue-600/20 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.585 2.071.436 2.573-1.066z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">Profile Settings</div>
-            <div class="text-xs text-gray-400">Content, downloads, advanced</div>
-          </div>
-        </div>
-        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </router-link>
-      <router-link
-        to="/profile/plugins"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-teal-600/20 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M14 4a2 2 0 10-4 0v2H6a1 1 0 00-1 1v4h2a2 2 0 110 4H5v4a1 1 0 001 1h4v-2a2 2 0 114 0v2h4a1 1 0 001-1v-4h-2a2 2 0 110-4h2V7a1 1 0 00-1-1h-4V4z"/>
-            </svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">Plugins</div>
-            <div class="text-xs text-gray-400">Turn plugins on or off and change their settings</div>
-          </div>
-        </div>
-        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </router-link>
-      <PluginSlot name="profile.menu" class="space-y-2" />
-      <router-link
-        to="/profile/profiles"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-orange-600/20 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6-4a4 4 0 11-3-3.87"/>
-            </svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">Profiles</div>
-            <div class="text-xs text-gray-400">Switch, create, or delete profiles</div>
-          </div>
-        </div>
-        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </router-link>
     </div>
   </div>
 </template>

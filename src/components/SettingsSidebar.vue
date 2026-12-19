@@ -9,172 +9,60 @@
       <!-- Plugin controls (api.ui.addToSlot('feed.sidebar')) -->
       <PluginSlot name="feed.sidebar" class="mb-4 space-y-4" :slot-props="{ post }" />
       
-      <!-- Auto-scroll toggle -->
-      <div class="mb-4">
-        <div class="flex items-center justify-between">
-          <label class="text-sm font-medium">Auto-scroll</label>
-          <button 
-            @click="autoScroll = !autoScroll" 
-            class="relative inline-flex h-6 w-11 items-center rounded-full"
-            :class="autoScroll ? 'bg-pink-600' : 'bg-gray-600'"
-          >
-            <span 
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-              :class="autoScroll ? 'translate-x-6' : 'translate-x-1'"
-            ></span>
-          </button>
-        </div>
-        <div class="mt-2">
-          <label class="text-sm text-gray-400 block mb-1">Seconds between scrolls</label>
-          <input 
-            v-model.number="autoScrollSeconds" 
-            type="number" 
-            min="1" 
+      <!-- Scrolling -->
+      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-1">
+        <h3 class="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Прокрутка</h3>
+        <ToggleRow v-model="autoScroll" label="Auto-scroll" />
+        <div v-if="autoScroll" class="pb-2 pl-3 border-l border-gray-700 ml-1">
+          <label class="text-xs text-gray-400 block mb-1">Seconds between scrolls</label>
+          <input
+            v-model.number="autoScrollSeconds"
+            type="number"
+            min="1"
             max="60"
             class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-pink-600"
           />
+          <ToggleRow v-model="autoScrollWaitForVideo" label="Wait for video to finish" />
         </div>
-        <div class="mt-2" :class="{ 'opacity-50 pointer-events-none': !autoScroll }">
-          <div class="flex items-center justify-between">
-            <label class="text-sm text-gray-400">Wait for video to finish</label>
-            <button 
-              @click="autoScrollWaitForVideo = !autoScrollWaitForVideo" 
-              class="relative inline-flex h-6 w-11 items-center rounded-full"
-              :class="autoScrollWaitForVideo ? 'bg-pink-600' : 'bg-gray-600'"
-            >
-              <span 
-                class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-                :class="autoScrollWaitForVideo ? 'translate-x-6' : 'translate-x-1'"
-              ></span>
-            </button>
-          </div>
-        </div>
-      </div>
+        <ToggleRow v-model="disableScrollAnimation" label="Disable scroll animation" />
+      </section>
 
-      <!-- Disable scroll animation toggle -->
-      <div class="mb-4">
-        <div class="flex items-center justify-between">
-          <label class="text-sm font-medium">Disable scroll animation</label>
-          <button 
-            @click="disableScrollAnimation = !disableScrollAnimation" 
-            class="relative inline-flex h-6 w-11 items-center rounded-full"
-            :class="disableScrollAnimation ? 'bg-pink-600' : 'bg-gray-600'"
-          >
-            <span 
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-              :class="disableScrollAnimation ? 'translate-x-6' : 'translate-x-1'"
-            ></span>
-          </button>
+      <!-- Video -->
+      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-1">
+        <h3 class="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Видео</h3>
+        <ToggleRow v-model="autoplayVideos" label="Autoplay Videos" />
+        <ToggleRow v-model="loopVideos" label="Loop Videos" />
+        <ToggleRow :modelValue="defaultMuted" label="Start Videos Muted" @update:modelValue="defaultMuted = $event; $emit('save-player-preferences')" />
+      </section>
+
+      <!-- Viewing -->
+      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-2">
+        <h3 class="pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Просмотр</h3>
+        <div data-focus-mode-toggle>
+          <ToggleRow v-model="focusMode" label="Focus mode" hint="Прячет кнопки, остаётся только арт" />
         </div>
-      </div>
-      
-      <!-- Autoplay videos toggle -->
-      <div class="mb-4">
-        <div class="flex items-center justify-between">
-          <label class="text-sm font-medium">Autoplay Videos</label>
-          <button 
-            @click="autoplayVideos = !autoplayVideos" 
-            class="relative inline-flex h-6 w-11 items-center rounded-full"
-            :class="autoplayVideos ? 'bg-pink-600' : 'bg-gray-600'"
-          >
-            <span 
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-              :class="autoplayVideos ? 'translate-x-6' : 'translate-x-1'"
-            ></span>
-          </button>
+        <div class="text-sm font-medium mt-1 mb-2">Media Type</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            class="py-2 rounded-lg text-sm border transition-colors"
+            :class="mediaType.images ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-400'"
+            @click="mediaType.images = !mediaType.images"
+          >Images</button>
+          <button
+            type="button"
+            class="py-2 rounded-lg text-sm border transition-colors"
+            :class="mediaType.videos ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-400'"
+            @click="mediaType.videos = !mediaType.videos"
+          >Videos</button>
         </div>
-      </div>
-      
-      <!-- Loop videos toggle -->
-      <div class="mb-4">
-        <div class="flex items-center justify-between">
-          <label class="text-sm font-medium">Loop Videos</label>
-          <button 
-            @click="loopVideos = !loopVideos" 
-            class="relative inline-flex h-6 w-11 items-center rounded-full"
-            :class="loopVideos ? 'bg-pink-600' : 'bg-gray-600'"
-          >
-            <span 
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-              :class="loopVideos ? 'translate-x-6' : 'translate-x-1'"
-            ></span>
-          </button>
-        </div>
-      </div>
-      
-      <!-- Focus mode toggle -->
-      <div class="mb-4">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <label class="text-sm font-medium">Focus mode</label>
-          </div>
-          <button 
-            @click="focusMode = !focusMode" 
-            class="relative inline-flex h-6 w-11 items-center rounded-full shrink-0"
-            :class="focusMode ? 'bg-pink-600' : 'bg-gray-600'"
-            data-focus-mode-toggle
-          >
-            <span 
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-              :class="focusMode ? 'translate-x-6' : 'translate-x-1'"
-            ></span>
-          </button>
-        </div>
-      </div>
-      
-      <!-- Default muted toggle -->
-      <div class="mb-4">
-        <div class="flex items-center justify-between">
-          <label class="text-sm font-medium">Start Videos Muted</label>
-          <button 
-            @click="defaultMuted = !defaultMuted; $emit('save-player-preferences')" 
-            class="relative inline-flex h-6 w-11 items-center rounded-full"
-            :class="defaultMuted ? 'bg-pink-600' : 'bg-gray-600'"
-          >
-            <span 
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-              :class="defaultMuted ? 'translate-x-6' : 'translate-x-1'"
-            ></span>
-          </button>
-        </div>
-      </div>
-      
-      <!-- Media type selection -->
-      <div class="mb-4">
-        <label class="text-sm font-medium block mb-2">Media Type</label>
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-sm">Images</label>
-            <button 
-              @click="mediaType.images = !mediaType.images" 
-              class="relative inline-flex h-6 w-11 items-center rounded-full"
-              :class="mediaType.images ? 'bg-pink-600' : 'bg-gray-600'"
-            >
-              <span 
-                class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-                :class="mediaType.images ? 'translate-x-6' : 'translate-x-1'"
-              ></span>
-            </button>
-          </div>
-          <div class="flex items-center justify-between">
-            <label class="text-sm">Videos</label>
-            <button 
-              @click="mediaType.videos = !mediaType.videos" 
-              class="relative inline-flex h-6 w-11 items-center rounded-full"
-              :class="mediaType.videos ? 'bg-pink-600' : 'bg-gray-600'"
-            >
-              <span 
-                class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-                :class="mediaType.videos ? 'translate-x-6' : 'translate-x-1'"
-              ></span>
-            </button>
-          </div>
-        </div>
-      </div>
-      
+      </section>
+
+      <h3 class="px-1 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Теги</h3>
       <!-- Tag management -->
-      <div class="mb-4">
-        <label class="text-sm font-medium block mb-2">Whitelist Tags</label>
+      <div class="mb-3 rounded-xl bg-gray-900/70 p-3">
+        <label class="text-sm font-medium block mb-1">Whitelist Tags</label>
+        <p class="text-xs text-gray-400 mb-2">Показывать только арты с этими тегами.</p>
         <div class="relative flex mb-2">
           <input 
             v-model="newWhitelistTag" 
@@ -230,8 +118,9 @@
         </div>
       </div>
       
-      <div class="mb-4">
-        <label class="text-sm font-medium block mb-2">Blacklist Tags</label>
+      <div class="mb-3 rounded-xl bg-gray-900/70 p-3">
+        <label class="text-sm font-medium block mb-1">Blacklist Tags</label>
+        <p class="text-xs text-gray-400 mb-2">Скрывать арты с этими тегами.</p>
         <div class="relative flex mb-2">
           <input 
             v-model="newBlacklistTag" 
@@ -277,7 +166,7 @@
           <div 
             v-for="(tag, index) in blacklistTags" 
             :key="index"
-            class="bg-gray-700 px-2 py-1 rounded text-xs flex items-center max-w-full min-w-0"
+            class="bg-red-900/60 px-2 py-1 rounded text-xs flex items-center max-w-full min-w-0"
           >
             <span class="truncate" :title="tag">{{ tag }}</span>
             <button @click="removeBlacklistTag(index)" class="ml-1.5 shrink-0 text-gray-400 hover:text-white" :aria-label="`Remove ${tag}`">
@@ -287,14 +176,14 @@
         </div>
       </div>
       
-      <!-- Recommendations section -->
-      
-      <button 
-        @click="$emit('apply-settings')" 
-        class="w-full bg-pink-600 hover:bg-pink-700 text-white py-2 rounded-md mt-4"
-      >
-        Apply Settings
-      </button>
+      <div class="sticky z-10 -mx-4 px-4 pt-3 pb-2 bg-gradient-to-t from-black via-black/90 to-transparent" style="bottom: calc(4.5rem + env(safe-area-inset-bottom, 0));">
+        <button
+          @click="$emit('apply-settings')"
+          class="w-full bg-pink-600 hover:bg-pink-700 text-white py-3 rounded-xl font-medium"
+        >
+          Apply Settings
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -306,10 +195,11 @@ import { usePlayerStore } from '../stores/player';
 import tagSuggestion, { scoreTag } from '../services/TagSuggestionService';
 import DeepDiveControls from './DeepDiveControls.vue';
 import PluginSlot from './plugins/PluginSlot.vue';
+import ToggleRow from './ToggleRow.vue';
 
 export default {
   name: 'SettingsSidebar',
-  components: { DeepDiveControls, PluginSlot },
+  components: { DeepDiveControls, PluginSlot, ToggleRow },
   props: {
     show: Boolean,
     post: { type: Object, default: null },
@@ -364,8 +254,9 @@ export default {
     },
     /** Add a tag to the list the field belongs to and reset the field. */
     commitTag(which, value) {
-      const tag = String(value == null ? '' : value).trim();
-      if (tag) {
+      // A pasted list ("tag_a, tag_b tag_c") is added tag by tag
+      const tags = String(value == null ? '' : value).split(/[\s,;]+/).filter(Boolean);
+      for (const tag of tags) {
         if (which === 'whitelist') this.addWhitelistTag(tag);
         else this.addBlacklistTag(tag);
       }

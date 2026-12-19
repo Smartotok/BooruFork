@@ -22,12 +22,37 @@
           </div>
         </div>
 
+        <!-- Quick actions -->
+        <div class="grid grid-cols-3 gap-2" data-details-actions>
+          <button
+            @click="openInBrowser"
+            class="py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs text-gray-200 transition-colors"
+            title="Open in browser"
+          >В браузере</button>
+          <button
+            @click="share"
+            class="relative py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs text-gray-200 transition-colors"
+            :title="isMobile ? 'Share post' : 'Copy link'"
+          >
+            Поделиться
+            <span
+              v-if="linkCopied"
+              class="absolute inset-0 bg-green-600 rounded-lg flex items-center justify-center text-white"
+              style="animation: fadeOut 1.5s forwards;"
+            >Copied!</span>
+          </button>
+          <button
+            @click="$emit('report-block')"
+            class="py-2 rounded-lg bg-red-900/40 hover:bg-red-900/70 text-xs text-red-300 transition-colors"
+          >Жалоба</button>
+        </div>
+
         <!-- Tag sections ordered and colored to match Danbooru -->
         <TagSection v-if="post.tag_string_artist" title="Artist Tags" :tagString="post.tag_string_artist" colorClass="bg-pink-900" @tag-click="addTagToWhitelist" />
         <TagSection v-if="post.tag_string_copyright" title="Copyright Tags" :tagString="post.tag_string_copyright" colorClass="bg-[#c797ff] text-gray-900" @tag-click="addTagToWhitelist" />
         <TagSection v-if="post.tag_string_character" title="Character Tags" :tagString="post.tag_string_character" colorClass="bg-green-900" @tag-click="addTagToWhitelist" />
         <TagSection v-if="post.tag_string_general" title="General Tags" :tagString="post.tag_string_general" colorClass="bg-gray-700" @tag-click="addTagToWhitelist" />
-        <TagSection v-if="post.tag_string_meta" title="Meta Tags" :tagString="post.tag_string_meta" colorClass="bg-[#ead084] text-gray-900" @tag-click="addTagToWhitelist" />
+        <details v-if="post.tag_string_meta" class="group"><summary class="cursor-pointer text-sm text-gray-400 py-1">Мета-теги</summary><TagSection title="Meta Tags" :tagString="post.tag_string_meta" colorClass="bg-[#ead084] text-gray-900" @tag-click="addTagToWhitelist" /></details>
 
         <!-- Fallback if specific tags don't exist but master string does -->
         <TagSection
@@ -38,9 +63,9 @@
           @tag-click="addTagToWhitelist"
         />
 
-        <div>
-          <h3 class="text-sm font-medium text-gray-400 mb-1">Information</h3>
-          <ul class="space-y-1 text-sm">
+        <details>
+          <summary class="cursor-pointer text-sm font-medium text-gray-400 py-1">Информация</summary>
+          <ul class="space-y-1 text-sm mt-1">
             <li class="flex justify-between gap-3">
               <span class="text-gray-400 shrink-0">ID</span>
               <span class="text-right">{{ post.id }}</span>
@@ -90,46 +115,7 @@
               <span class="text-right">{{ postStatus }}</span>
             </li>
           </ul>
-        </div>
-
-        <div>
-          <h3 class="text-sm font-medium text-gray-400">Source</h3>
-          <p class="text-pink-400">{{ booruName }}</p>
-        </div>
-
-        <div class="flex justify-between items-center mt-4">
-          <button
-            @click="openInBrowser"
-            class="text-gray-400 hover:text-white transition-colors p-2 rounded-full hover:bg-gray-800"
-            title="Open in browser"
-          >
-            View in Browser
-          </button>
-          <button
-            @click="share"
-            class="relative flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors p-2 rounded-full hover:bg-gray-800"
-            :title="isMobile ? 'Share post' : 'Copy link'"
-          >
-            <Share2 class="h-4 w-4" />
-            Share
-            <span
-              v-if="linkCopied"
-              class="absolute top-0 right-0 bottom-0 left-0 bg-green-600 rounded-full flex items-center justify-center text-white"
-              style="animation: fadeOut 1.5s forwards;"
-            >
-              Copied!
-            </span>
-          </button>
-        </div>
-
-        <div class="border-t border-gray-700 mt-4 pt-4">
-          <button
-            @click="$emit('report-block')"
-            class="w-full text-center py-2 rounded-md text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-900/30 border border-red-900/60 transition-colors"
-          >
-            Report/Block
-          </button>
-        </div>
+        </details>
 
         <!-- Plugin sections (api.ui.addToSlot('post.details')) -->
         <PluginSlot name="post.details" class="space-y-4" :slot-props="{ post }" />
