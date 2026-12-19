@@ -108,6 +108,11 @@ class BooruAdapter {
         return [];
     }
 
+    /** Tag suggestions with post counts when the source gives them. */
+    async autocompleteTags(query, limit = 10) {
+        return (await this.searchTags(query, limit)).map(name => ({ name, count: null }));
+    }
+
     async getTagPage(cursor = null, signal) {
         const params = new URLSearchParams({ limit: '1000' });
         let path;
@@ -219,6 +224,76 @@ export class DanbooruAdapter extends BooruAdapter {
         this.credentials = credentials;
         // Cache for user lookups to avoid repeated API calls
         this.userCache = new Map();
+    }
+
+    /** GET a Danbooru JSON endpoint with the saved login, if any. */
+    async apiJson(path, params = {}) {
+        const query = new URLSearchParams();
+        for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null) query.set(key, String(value));
+        if (this.credentials.userId && this.credentials.apiKey) {
+            query.set('login', this.credentials.userId);
+            query.set('api_key', this.credentials.apiKey);
+        }
+        const response = await httpFetch(`${this.baseUrl}${path}?${query.toString()}`);
+        if (!response.ok) throw await httpError(response);
+        return response.json();
+    }
+
+    get isSignedIn() {
+        return !!(this.credentials.userId && this.credentials.apiKey);
+    }
+
+    /** Tag suggestions ranked by popularity: [{ name, count }]. */
+    async autocompleteTags(query, limit = 10) {
+        const data = await this.apiJson('/autocomplete/tags.json', {
+            'search[query]': query, 'search[type]': 'tag_query', 'search[limit]': limit,
+        });
+        if (!Array.isArray(data)) return [];
+        return data
+            .map(item => ({ name: String((item && (item.value || item.name || item.label)) || '').trim(), count: item && Number.isFinite(item.post_count) ? item.post_count : null }))
+            .filter(tag => tag.name);
+    }
+
+    /** Pools, newest activity first: [{ id, name, post_ids, post_count }]. */
+    async listPools({ query = '', page = 1, limit = 20 } = {}) {
+        const params = { 'search[is_deleted]': 'false', 'search[order]': query ? 'post_count' : 'updated_at', page, limit,
+            only: 'id,name,post_count,post_ids,category' };
+        if (query) params['search[name_matches]'] = `*${query}*`;
+        const data = await this.apiJson('/pools.json', params);
+        return Array.isArray(data) ? data : [];
+    }
+
+    async listFavoriteGroups({ creator, page = 1, limit = 20 }) {
+        const data = await this.apiJson('/favorite_groups.json', {
+            'search[creator_name]': creator, page, limit, only: 'id,name,post_count,post_ids',
+        });
+        return Array.isArray(data) ? data : [];
+    }
+
+    /** Saved searches of the signed-in account: [{ id, query, labels }]. */
+    async listSavedSearches() {
+        const data = await this.apiJson('/saved_searches.json', { limit: 100 });
+        return Array.isArray(data) ? data : [];
+    }
+
+    async listForumTopics({ page = 1, limit = 30 } = {}) {
+        const data = await this.apiJson('/forum_topics.json', { page, limit, only: 'id,title,response_count,updated_at' });
+        return Array.isArray(data) ? data : [];
+    }
+
+    async listForumPosts(topicId, { page = 1, limit = 50 } = {}) {
+        const data = await this.apiJson('/forum_posts.json', {
+            'search[topic_id]': topicId, 'search[order]': 'id', page, limit, only: 'id,body,creator_id,created_at',
+        });
+        return Array.isArray(data) ? data : [];
+    }
+
+    /** Artist tags matching a name, most-posted first: [{ name, count }]. */
+    async searchArtists(query, limit = 30) {
+        const data = await this.apiJson('/tags.json', {
+            'search[name_matches]': `${query}*`, 'search[category]': 1, 'search[order]': 'count', limit, only: 'name,post_count',
+        });
+        return (Array.isArray(data) ? data : []).map(tag => ({ name: tag.name, count: tag.post_count }));
     }
 
     /**

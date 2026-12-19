@@ -1,7 +1,7 @@
 <!--
   Tag search, like Danbooru's posts page: type a tag, pick the exact one from
   the suggestions, and get a grid of matching arts. Tapping one opens it in
-  the post viewer.
+  the post viewer. Searches every active source, or just the ones picked.
 -->
 <template>
   <div class="h-screen overflow-y-auto pb-16 text-white" @scroll.passive="onScroll">
@@ -15,6 +15,7 @@
 
     <div class="p-4 space-y-3">
       <TagInput placeholder="Тег, например hatsune_miku" button-label="Искать" @submit="addTag" />
+      <SourceChips v-model="selectedSources" @update:model-value="tags.length && search()" />
       <div class="flex flex-wrap gap-2">
         <button v-for="tag in tags" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-300 text-sm" @click="removeTag(tag)">{{ tag }} ✕</button>
       </div>
@@ -32,28 +33,27 @@
 import BooruService from '../services/BooruService';
 import PostGrid from '../components/PostGrid.vue';
 import TagInput from '../components/TagInput.vue';
+import SourceChips from '../components/SourceChips.vue';
 import { useSettingsStore } from '../stores/settings';
-import { getSearchSession, setSearchSession } from '../services/searchSession.js';
+import { setSearchSession } from '../services/searchSession.js';
 
 const PAGE_SIZE = 40;
 const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
 
+// The last search, kept while the viewer is open so Back returns to it
+let last = null;
+
 export default {
   name: 'TagSearchView',
-  components: { PostGrid, TagInput },
+  components: { PostGrid, TagInput, SourceChips },
   data() {
-    return { tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '' };
+    return { tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [] };
   },
   mounted() {
-    // Coming back from the viewer: restore the last search
-    const last = getSearchSession();
-    if (last.query) {
-      this.tags = last.query.split(' ');
-      this.posts = last.posts;
-      this.page = last.page;
-      this.done = last.done;
-      this.searched = true;
-    }
+    if (last) Object.assign(this, last);
+  },
+  beforeUnmount() {
+    last = { tags: this.tags, posts: this.posts, page: this.page, done: this.done, searched: this.searched, selectedSources: this.selectedSources };
   },
   methods: {
     addTag(tag) {
@@ -63,7 +63,7 @@ export default {
     removeTag(tag) {
       this.tags = this.tags.filter(t => t !== tag);
       if (this.tags.length) this.search();
-      else { this.posts = []; this.searched = false; setSearchSession({ query: '', posts: [], page: 1, done: false }); }
+      else { this.posts = []; this.searched = false; }
     },
     async search() {
       this.posts = []; this.page = 1; this.done = false; this.error = ''; this.searched = true;
@@ -78,10 +78,11 @@ export default {
     async loadMore() {
       if (this.loading || this.done || !this.tags.length) return;
       this.loading = true;
-      const settings = useSettingsStore();
-      const blocked = settings.blacklistTags || [];
+      const blocked = useSettingsStore().blacklistTags || [];
       try {
-        const batch = await BooruService.getPosts({ tags: this.queryString(), page: this.page, limit: PAGE_SIZE, skipSort: true });
+        const batch = await BooruService.getPosts({
+          tags: this.queryString(), page: this.page, limit: PAGE_SIZE, skipSort: true, sources: this.selectedSources,
+        });
         if (!batch || batch.length === 0) this.done = true;
         const seen = new Set(this.posts.map(p => `${p.source}|${p.id}`));
         const fresh = (batch || []).filter(p => p && p.id && !seen.has(`${p.source}|${p.id}`)
@@ -92,13 +93,13 @@ export default {
         this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e);
       }
       this.loading = false;
-      setSearchSession({ query: this.tags.join(' '), posts: this.posts, page: this.page, done: this.done });
     },
     onScroll(event) {
       const el = event.target;
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 600) this.loadMore();
     },
     open({ post, index }) {
+      setSearchSession({ posts: this.posts });
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: post.id } });
     },
   },

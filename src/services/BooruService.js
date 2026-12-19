@@ -153,7 +153,10 @@ class BooruService {
         if (this.adapters.length === 0) await this.initialize();
         // The sources this request was made against, even if they change
         // while the overrides load.
-        const adapters = this.adapters;
+        const adapters = params.sources && params.sources.length
+            ? this.adapters.filter(adapter => params.sources.includes(adapter.baseUrl))
+            : this.adapters;
+        if (adapters.length === 0) return [];
 
         const [tags, enforce] = await Promise.all([this.applyTagOverrides(params.tags), this.overrideRuleFilter()]);
         params = { ...params, tags };
@@ -326,6 +329,12 @@ class BooruService {
             };
         }));
         return results;
+    }
+
+    /** The first active Danbooru source, or null (pools, forum, ... are Danbooru-only). */
+    async danbooru() {
+        await this.initialize();
+        return this.adapters.find(adapter => adapter.type === 'danbooru') || null;
     }
 
     /**

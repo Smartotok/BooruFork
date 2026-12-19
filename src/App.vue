@@ -305,7 +305,6 @@
       <!-- "..." menu: comments and Danbooru shortcuts -->
       <MoreMenuSheet
         v-if="showMoreMenu"
-        :base-url="danbooruBaseUrl"
         @close="showMoreMenu = false"
         @comments="showMoreMenu = false; openComments(currentPost)"
         @profile="showMoreMenu = false; showProfileStats = true"

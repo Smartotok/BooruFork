@@ -1,7 +1,6 @@
 <!--
-  Bottom sheet behind the "..." button on the feed: comments plus shortcuts
-  to the Danbooru pages (profile, explore, pools, forum, ...). The Danbooru
-  pages open in the system browser, where the user is signed in.
+  Bottom sheet behind the "..." button on the feed: comments plus the
+  Danbooru pages (profile, explore, pools, forum, ...), all shown in the app.
 -->
 <template>
   <Teleport to="body">
@@ -20,7 +19,7 @@
           v-for="item in items"
           :key="item.path"
           class="w-full flex items-center gap-4 px-6 py-3 text-left text-white hover:bg-gray-800"
-          @click="item.path ? open(item.path) : $emit('profile')"
+          @click="choose(item)"
         >
           <span class="w-6 text-center">{{ item.icon }}</span>
           <span class="text-base">{{ item.label }}</span>
@@ -31,34 +30,30 @@
 </template>
 
 <script>
-import { openExternalUrl } from '../services/ShareService.js';
 
 export default {
   name: 'MoreMenuSheet',
-  props: {
-    // Base URL of the Danbooru site to link to
-    baseUrl: { type: String, default: 'https://danbooru.donmai.us' },
-  },
   emits: ['close', 'comments', 'profile'],
   data() {
     return {
       items: [
-        { icon: '👤', label: 'Профиль', path: '' },
-        { icon: '🧭', label: 'Изучать', path: '/explore/posts/popular' },
-        { icon: '🖼️', label: 'Пулы', path: '/pools' },
-        { icon: '🗨️', label: 'Форум', path: '/forum_topics' },
-        { icon: '🔍', label: 'Художники', path: '/artists' },
-        { icon: '❤️', label: 'Избранные', path: '/favorites' },
-        { icon: '🗂️', label: 'Избранные сборники', path: '/favorite_groups' },
-        { icon: '🔎', label: 'Поисковые запросы', path: '/saved_searches' },
-        { icon: '#️⃣', label: 'Чёрный список тегов', path: '/settings' },
+        { icon: '👤', label: 'Профиль', action: 'profile' },
+        { icon: '🧭', label: 'Изучать', to: { name: 'Browse', query: { tags: 'order:rank', title: 'Изучать', tabs: '0', dan: '1' } } },
+        { icon: '🖼️', label: 'Пулы', to: { name: 'Collection', params: { kind: 'pools' } } },
+        { icon: '🗨️', label: 'Форум', to: { name: 'Collection', params: { kind: 'forum' } } },
+        { icon: '🔍', label: 'Художники', to: { name: 'Collection', params: { kind: 'artists' } } },
+        { icon: '❤️', label: 'Избранные', to: { name: 'Collection', params: { kind: 'favorites' } } },
+        { icon: '🗂️', label: 'Избранные сборники', to: { name: 'Collection', params: { kind: 'favgroups' } } },
+        { icon: '🔎', label: 'Поисковые запросы', to: { name: 'Collection', params: { kind: 'saved' } } },
+        { icon: '#️⃣', label: 'Чёрный список тегов', to: { name: 'Collection', params: { kind: 'blacklist' } } },
       ],
     };
   },
   methods: {
-    open(path) {
-      openExternalUrl(this.baseUrl.replace(/\/+$/, '') + path);
+    choose(item) {
+      if (item.action === 'profile') { this.$emit('profile'); return; }
       this.$emit('close');
+      this.$router.push(item.to);
     },
   },
 };

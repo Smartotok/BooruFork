@@ -35,10 +35,17 @@
             <div v-if="joined" class="text-xs text-gray-500 mt-1">На сайте с {{ joined }}</div>
           </div>
           <div class="space-y-2">
-            <div v-for="row in rows" :key="row.label" class="flex items-center justify-between bg-gray-800 rounded-lg px-3 py-2">
+            <component
+              :is="row.tags ? 'button' : 'div'"
+              v-for="row in rows"
+              :key="row.label"
+              class="w-full flex items-center justify-between bg-gray-800 rounded-lg px-3 py-2 text-left"
+              :class="row.tags ? 'hover:bg-gray-700' : ''"
+              @click="row.tags && openPosts(row)"
+            >
               <span class="text-sm text-gray-300">{{ row.label }}</span>
-              <span class="text-sm font-semibold text-white">{{ row.value }}</span>
-            </div>
+              <span class="text-sm font-semibold text-white">{{ row.value }}<span v-if="row.tags" class="ml-2 text-gray-500">›</span></span>
+            </component>
           </div>
           <button v-if="!profile.signedIn" class="mt-4 text-xs text-gray-400 underline" @click="reset">Другой пользователь</button>
         </div>
@@ -82,8 +89,10 @@ export default {
     },
     rows() {
       const user = this.profile.user;
-      const rows = FIELDS.filter(([, key]) => typeof user[key] === 'number').map(([label, key]) => ({ label, value: user[key] }));
-      if (this.profile.favorites !== null) rows.splice(1, 0, { label: 'Избранных постов', value: this.profile.favorites });
+      const rows = FIELDS.filter(([, key]) => typeof user[key] === 'number').map(([label, key]) => ({
+        label, value: user[key], tags: key === 'post_upload_count' ? `user:${user.name}` : '',
+      }));
+      if (this.profile.favorites !== null) rows.splice(1, 0, { label: 'Избранных постов', value: this.profile.favorites, tags: `fav:${user.name}` });
       return rows;
     },
   },
@@ -111,6 +120,12 @@ export default {
     lookup() {
       const name = this.nameInput.trim();
       if (name) this.load(name);
+    },
+    openPosts(row) {
+      const user = this.profile.user;
+      const title = row.tags.startsWith('fav:') ? 'Избранные' : 'Загрузки';
+      this.$emit('close');
+      this.$router.push({ name: 'Browse', query: { tags: row.tags, title, sub: `${user.name} · ${user.level_string || ''}`.trim(), dan: '1' } });
     },
     reset() { this.profile = null; this.error = ''; this.needsName = true; this.loading = false; },
   },

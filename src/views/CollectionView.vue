@@ -1,0 +1,224 @@
+<!--
+  Danbooru's lists as in-app pages: pools and favorite groups as cover tiles,
+  artists, forum topics, saved searches, the account's tag blacklist.
+  Route: /collection/:kind (pools | favgroups | artists | forum | saved |
+  blacklist | favorites). Danbooru only.
+-->
+<template>
+  <div class="h-screen overflow-y-auto pb-16 text-white" @scroll.passive="onScroll">
+    <div class="relative flex items-center justify-center p-4 pb-0">
+      <button class="absolute left-0 text-pink-500 hover:text-pink-400 flex items-center gap-1" @click="back">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span class="text-sm">Back</span>
+      </button>
+      <h1 class="text-2xl font-bold">{{ titles[kind] || 'Danbooru' }}</h1>
+    </div>
+
+    <div class="p-4 space-y-3">
+      <p v-if="noDanbooru" class="text-center text-gray-400 py-8">Для этого нужен Danbooru в списке источников (Настройки → Sources).</p>
+
+      <!-- Needs a user name -->
+      <form v-else-if="needsName" class="space-y-3" @submit.prevent="saveName">
+        <p class="text-sm text-gray-400">Введите имя пользователя Danbooru. Или добавьте логин и API-ключ в настройках источников, чтобы приложение определяло его само.</p>
+        <input v-model="nameInput" placeholder="Имя пользователя" class="w-full bg-gray-800 border border-gray-600 rounded px-3 py-2 text-white" />
+        <button type="submit" class="w-full py-2 rounded bg-pink-600 hover:bg-pink-700 font-medium">Продолжить</button>
+      </form>
+
+      <template v-else>
+        <!-- Search box for pools and artists -->
+        <form v-if="kind === 'pools' || kind === 'artists'" class="flex gap-2" @submit.prevent="search">
+          <input v-model="queryInput" :placeholder="kind === 'pools' ? 'Название пула' : 'Имя художника'"
+            autocapitalize="off" class="flex-1 min-w-0 bg-gray-800 border border-gray-600 rounded px-3 py-2 text-white" />
+          <button type="submit" class="px-4 py-2 rounded bg-pink-600 hover:bg-pink-700 text-sm font-medium">Искать</button>
+        </form>
+
+        <p v-if="error" class="text-center text-red-400 text-sm">{{ error }}</p>
+
+        <!-- Cover tiles: pools, favorite groups -->
+        <div v-if="kind === 'pools' || kind === 'favgroups'" class="grid grid-cols-2 gap-3">
+          <button v-for="item in items" :key="item.id" class="text-left bg-gray-800 rounded-lg overflow-hidden" @click="openPosts(`${kind === 'pools' ? 'pool' : 'favgroup'}:${item.id}`, item.name, `${item.post_count} постов`)">
+            <div class="aspect-square bg-gray-900">
+              <BooruImage v-if="covers[item.id]" :src="covers[item.id]" :alt="item.name" class="w-full h-full object-cover" />
+            </div>
+            <div class="p-2">
+              <div class="text-sm font-medium line-clamp-2 break-words">{{ item.name }}</div>
+              <div class="text-xs text-gray-400">{{ item.post_count }} постов</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Artists -->
+        <div v-else-if="kind === 'artists'" class="space-y-2">
+          <button v-for="item in items" :key="item.name" class="w-full flex items-center justify-between bg-gray-800 rounded-lg px-4 py-3 text-left" @click="openPosts(item.name, item.name.replace(/_/g, ' '), 'Художник')">
+            <span class="truncate">{{ item.name.replace(/_/g, ' ') }}</span>
+            <span class="text-xs text-gray-400 shrink-0 ml-3">{{ item.count }}</span>
+          </button>
+        </div>
+
+        <!-- Saved searches -->
+        <div v-else-if="kind === 'saved'" class="space-y-2">
+          <button v-for="item in items" :key="item.id" class="w-full bg-gray-800 rounded-lg px-4 py-3 text-left break-words" @click="openPosts(item.query, item.query, 'Сохранённый поиск')">{{ item.query }}</button>
+        </div>
+
+        <!-- Forum topics, and one topic's posts -->
+        <div v-else-if="kind === 'forum' && !topic" class="space-y-2">
+          <button v-for="item in items" :key="item.id" class="w-full bg-gray-800 rounded-lg px-4 py-3 text-left" @click="openTopic(item)">
+            <div class="text-sm font-medium break-words">{{ item.title }}</div>
+            <div class="text-xs text-gray-400">Ответов: {{ item.response_count }}</div>
+          </button>
+        </div>
+        <div v-else-if="kind === 'forum' && topic" class="space-y-3">
+          <h2 class="text-lg font-semibold break-words">{{ topic.title }}</h2>
+          <div v-for="post in topicPosts" :key="post.id" class="bg-gray-800 rounded-lg p-3 text-sm whitespace-pre-wrap break-words">{{ post.body }}</div>
+        </div>
+
+        <!-- Blacklist -->
+        <div v-else-if="kind === 'blacklist'" class="space-y-3">
+          <p v-if="blacklistLines.length" class="text-xs text-gray-400">Чёрный список вашего аккаунта Danbooru. Одиночные теги можно перенести в чёрный список приложения.</p>
+          <div v-for="line in blacklistLines" :key="line" class="bg-gray-800 rounded-lg px-4 py-2 text-sm break-words">{{ line }}</div>
+          <button v-if="importable.length" class="w-full py-2 rounded bg-pink-600 hover:bg-pink-700 font-medium" @click="importBlacklist">Добавить {{ importable.length }} тег(ов) в приложение</button>
+          <p v-if="imported" class="text-center text-green-400 text-sm">{{ imported }}</p>
+        </div>
+
+        <p v-if="loading" class="text-center text-gray-400 py-4">Загрузка…</p>
+        <p v-else-if="loaded && !error && empty" class="text-center text-gray-400 py-8">Здесь пока пусто</p>
+      </template>
+    </div>
+  </div>
+</template>
+
+<script>
+import BooruService from '../services/BooruService';
+import BooruImage from '../components/BooruImage.vue';
+import { useSettingsStore } from '../stores/settings';
+import { resolveUserName, setSavedName } from '../services/danbooruUser.js';
+
+const TITLES = {
+  pools: 'Пулы', favgroups: 'Избранные сборники', artists: 'Художники', forum: 'Форум',
+  saved: 'Поисковые запросы', blacklist: 'Чёрный список тегов', favorites: 'Избранные',
+};
+
+export default {
+  name: 'CollectionView',
+  components: { BooruImage },
+  data() {
+    return {
+      titles: TITLES, adapter: null, noDanbooru: false, needsName: false, nameInput: '', userName: '',
+      items: [], covers: {}, page: 1, done: false, loading: false, loaded: false, error: '',
+      queryInput: '', query: '', topic: null, topicPosts: [], blacklistLines: [], imported: '',
+    };
+  },
+  computed: {
+    kind() { return this.$route.params.kind; },
+    empty() {
+      if (this.kind === 'blacklist') return !this.blacklistLines.length;
+      if (this.kind === 'forum' && this.topic) return !this.topicPosts.length;
+      return !this.items.length;
+    },
+    importable() {
+      const current = new Set(useSettingsStore().blacklistTags || []);
+      return [...new Set(this.blacklistLines.map(l => l.trim()).filter(l => /^[^\s:~-][^\s:]*$/.test(l) && !current.has(l)))];
+    },
+  },
+  async mounted() {
+    this.adapter = await BooruService.danbooru();
+    if (!this.adapter) { this.noDanbooru = true; return; }
+    if (this.kind === 'favgroups' || this.kind === 'favorites') {
+      this.userName = await resolveUserName();
+      if (!this.userName) { this.needsName = true; return; }
+    }
+    this.start();
+  },
+  methods: {
+    back() { this.topic ? (this.topic = null) : this.$router.back(); },
+    saveName() {
+      const name = this.nameInput.trim();
+      if (!name) return;
+      setSavedName(name);
+      this.userName = name; this.needsName = false;
+      this.start();
+    },
+    search() { this.query = this.queryInput.trim(); this.start(); },
+    async start() {
+      this.items = []; this.covers = {}; this.page = 1; this.done = false; this.error = ''; this.loaded = false;
+      if (this.kind === 'favorites') {
+        this.$router.replace({ name: 'Browse', query: { tags: `fav:${this.userName}`, title: 'Избранные', sub: this.userName, dan: '1' } });
+        return;
+      }
+      await this.loadMore();
+    },
+    async loadMore() {
+      if (this.loading || this.done || !this.adapter) return;
+      this.loading = true;
+      try {
+        const a = this.adapter;
+        if (this.kind === 'pools') this.add(await a.listPools({ query: this.query, page: this.page }), 20);
+        else if (this.kind === 'favgroups') this.add(await a.listFavoriteGroups({ creator: this.userName, page: this.page }), 20);
+        else if (this.kind === 'forum') this.add(await a.listForumTopics({ page: this.page }), 30);
+        else if (this.kind === 'artists') {
+          if (this.query) { this.items = await a.searchArtists(this.query); }
+          this.done = true;
+        } else if (this.kind === 'saved') {
+          if (!a.isSignedIn) this.error = 'Для сохранённых поисков нужны логин и API-ключ Danbooru (Настройки → Sources).';
+          else this.items = await a.listSavedSearches();
+          this.done = true;
+        } else if (this.kind === 'blacklist') {
+          if (!a.isSignedIn) this.error = 'Для чёрного списка нужны логин и API-ключ Danbooru (Настройки → Sources).';
+          else {
+            const user = await a.getUserProfile();
+            this.blacklistLines = String((user && user.blacklisted_tags) || '').split('\n').map(l => l.trim()).filter(Boolean);
+          }
+          this.done = true;
+        }
+      } catch (e) {
+        this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e);
+        this.done = true;
+      }
+      this.loading = false;
+      this.loaded = true;
+    },
+    add(list, pageSize) {
+      if (list.length < pageSize) this.done = true;
+      const known = new Set(this.items.map(i => i.id));
+      this.items = [...this.items, ...list.filter(i => !known.has(i.id))];
+      this.page += 1;
+      this.loadCovers(list);
+    },
+    // One request for the first post of every tile in the batch
+    async loadCovers(list) {
+      const ids = list.map(i => Array.isArray(i.post_ids) ? i.post_ids[0] : null).filter(Boolean);
+      if (!ids.length) return;
+      try {
+        const posts = await this.adapter.getPosts({ tags: `id:${ids.join(',')}`, page: 1, limit: ids.length, skipSort: true });
+        const byId = new Map(posts.map(p => [Number(p.id), p.preview_file_url || p.file_url]));
+        const next = { ...this.covers };
+        for (const item of list) {
+          const url = byId.get(Number(item.post_ids && item.post_ids[0]));
+          if (url) next[item.id] = url;
+        }
+        this.covers = next;
+      } catch { /* tiles without a cover are still usable */ }
+    },
+    openPosts(tags, title, sub) {
+      this.$router.push({ name: 'Browse', query: { tags, title, sub, dan: '1', tabs: /^(pool|favgroup):/.test(tags) ? '0' : '1' } });
+    },
+    async openTopic(item) {
+      this.topic = item; this.topicPosts = []; this.loading = true;
+      try { this.topicPosts = await this.adapter.listForumPosts(item.id); }
+      catch (e) { this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e); }
+      this.loading = false;
+    },
+    importBlacklist() {
+      const settings = useSettingsStore();
+      const merged = [...new Set([...(settings.blacklistTags || []), ...this.importable])];
+      settings.updateSettings({ blacklistTags: merged });
+      this.imported = 'Добавлено';
+    },
+    onScroll(event) {
+      if (this.topic || !['pools', 'favgroups', 'forum'].includes(this.kind)) return;
+      const el = event.target;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 600) this.loadMore();
+    },
+  },
+};
+</script>
