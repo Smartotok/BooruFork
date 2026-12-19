@@ -242,7 +242,18 @@ jobs:
             rm -rf ~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin || true
           done
 
+      # Forks without signing secrets keep ONE generated key between runs, so
+      # every new APK installs over the previous one and keeps app data.
+      - name: Restore fork signing key
+        id: fork-key
+        if: ${{ !inputs.play-store }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.fork-signing
+          key: fork-signing-key-v1
+
       - name: Sign APK
+        id: sign
         if: ${{ !inputs.play-store }}
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -269,13 +280,22 @@ jobs:
               # Create keystore from base64 secret
               echo "$KS_B64" | base64 -d > /tmp/keystore.jks
             else
-              # Fork without signing secrets: make a throwaway key so the APK installs
-              echo "No signing secrets set, generating a local key"
+              # Fork without signing secrets: one generated key, kept in the
+              # Actions cache so later builds are signed with the same key
               KS_ALIAS=booruramen; KS_STORE_PASS=android123; KS_KEY_PASS=android123
-              keytool -genkeypair -v -keystore /tmp/keystore.jks -alias "$KS_ALIAS" \
-                -keyalg RSA -keysize 2048 -validity 10000 \
-                -storepass "$KS_STORE_PASS" -keypass "$KS_KEY_PASS" \
-                -dname "CN=BooruRamen Fork"
+              if [ -f "$HOME/.fork-signing/keystore.jks" ]; then
+                echo "Using the saved fork signing key"
+                cp "$HOME/.fork-signing/keystore.jks" /tmp/keystore.jks
+              else
+                echo "No signing secrets set and no saved key, generating one"
+                keytool -genkeypair -v -keystore /tmp/keystore.jks -alias "$KS_ALIAS" \
+                  -keyalg RSA -keysize 2048 -validity 10000 \
+                  -storepass "$KS_STORE_PASS" -keypass "$KS_KEY_PASS" \
+                  -dname "CN=BooruRamen Fork"
+                mkdir -p "$HOME/.fork-signing"
+                cp /tmp/keystore.jks "$HOME/.fork-signing/keystore.jks"
+                echo "new_key=true" >> "$GITHUB_OUTPUT"
+              fi
             fi
 
             # Verify keystore was created
@@ -327,6 +347,13 @@ jobs:
             echo "No APK found!"
             exit 1
           fi
+
+      - name: Save fork signing key
+        if: ${{ !inputs.play-store && steps.sign.outputs.new_key == 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.fork-signing
+          key: fork-signing-key-v1
 
       - name: Sign app bundle
         if: ${{ inputs.play-store }}
