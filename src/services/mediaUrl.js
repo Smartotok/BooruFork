@@ -29,6 +29,8 @@ import { clearanceHeaders, clearanceOrigins } from './cloudflareVerify.js';
 // media already in a feed keeps working even if the source is disabled.
 const BUILTIN_REFERER_SOURCES = [
     { host: 'gelbooru.com', referer: 'https://gelbooru.com/' },
+    // Pixiv's image host refuses requests without a pixiv.net Referer.
+    { host: 'pximg.net', referer: 'https://www.pixiv.net/' },
 ];
 
 // Two-part public suffixes (co.uk, com.au, …) so the derived referer and the

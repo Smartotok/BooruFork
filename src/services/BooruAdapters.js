@@ -14,6 +14,7 @@
 
 import { gelbooruTagCache } from './GelbooruTagCache.js';
 import { httpFetch, httpError } from './httpClient.js';
+import { PIXIV_URL, parsePixivQuery, normalizePixivItem, extractPixivItems } from './pixivUtil.js';
 
 /**
  * Hosts the dev server has a dedicated proxy for, keyed by the URL fragment the
@@ -1664,5 +1665,80 @@ export class MoebooruAdapter extends BooruAdapter {
             createdAt: comment.created_at ? new Date(comment.created_at * 1000).toISOString() : new Date().toISOString(),
             score: parseInt(comment.score) || 0
         };
+    }
+}
+
+/**
+ * Pixiv illustrations through the website's own JSON endpoints (Pixiv has no
+ * public API). The optional "API key" field takes the PHPSESSID cookie of a
+ * logged-in browser, which unlocks R-18 results. Images are served from
+ * i.pximg.net and need a Referer; see mediaUrl.js.
+ */
+export class PixivAdapter extends BooruAdapter {
+    constructor(baseUrl = PIXIV_URL, credentials = {}) {
+        super(baseUrl || PIXIV_URL, 'pixiv');
+        this.credentials = credentials;
+    }
+
+    get sessionId() {
+        return String(this.credentials.apiKey || '').replace(/^PHPSESSID=/i, '').trim();
+    }
+
+    headers() {
+        const headers = {
+            Referer: `${PIXIV_URL}/`,
+            Accept: 'application/json',
+            'Accept-Language': 'en',
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+        };
+        if (this.sessionId) headers.Cookie = `PHPSESSID=${this.sessionId}`;
+        return headers;
+    }
+
+    async getPosts({ tags, page, limit }) {
+        const { word, mode } = parsePixivQuery(tags, !!this.sessionId);
+        if (!word) {
+            // The feed asks with no tags when it wants "anything": use a broad tag.
+            return this.fetchSearch('\u30aa\u30ea\u30b8\u30ca\u30eb', mode, page, limit);
+        }
+        return this.fetchSearch(word, mode, page, limit);
+    }
+
+    async fetchSearch(word, mode, page, limit) {
+        const params = new URLSearchParams({
+            word,
+            order: 'date_d',
+            mode,
+            p: String(Math.max(1, Number(page) || 1)),
+            s_mode: 's_tag',
+            type: 'illust_and_ugoira',
+            lang: 'en',
+        });
+        const url = toDevProxiedUrl(`${PIXIV_URL}/ajax/search/illustrations/${encodeURIComponent(word)}?${params.toString()}`);
+        const response = await httpFetch(url, { headers: this.headers(), timeoutMs: POST_REQUEST_TIMEOUT_MS * 2 });
+        if (!response.ok) throw await httpError(response);
+        const json = await response.json();
+        if (json.error) throw new Error(json.message || 'Pixiv returned an error');
+        const posts = extractPixivItems(json).map(item => this.normalizePost(item));
+        return limit ? posts.slice(0, Math.max(Number(limit), 1)) : posts;
+    }
+
+    normalizePost(item) {
+        return normalizePixivItem(item, this.baseUrl);
+    }
+
+    async searchTags(query, limit = 10) {
+        const url = toDevProxiedUrl(`${PIXIV_URL}/rpc/cps.php?keyword=${encodeURIComponent(query)}&lang=en`);
+        const response = await httpFetch(url, { headers: this.headers() });
+        if (!response.ok) return [];
+        const json = await response.json();
+        return (json.candidates || [])
+            .map(entry => String(entry.tag_name || '').replace(/\s+/g, '_'))
+            .filter(Boolean)
+            .slice(0, limit);
+    }
+
+    async getComments() {
+        return [];
     }
 }

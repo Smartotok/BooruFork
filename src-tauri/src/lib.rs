@@ -62,6 +62,14 @@ fn hosts_share_site(a: &str, b: &str) -> bool {
     .count()
     >= MIN_SHARED_SITE_LABELS
 }
+/// Sites whose images live on a different domain than their pages. Pixiv
+/// serves art from pximg.net but only to requests that carry a pixiv.net
+/// Referer.
+fn is_known_cdn_pair(media_host: &str, referer_host: &str) -> bool {
+  let on_site = |host: &str, site: &str| host == site || host.ends_with(&format!(".{site}"));
+  on_site(media_host, "pximg.net") && on_site(referer_host, "pixiv.net")
+}
+
 static TEMP_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Validate a media URL together with the referer its booru expects.
@@ -94,7 +102,7 @@ fn booru_media_request(
   if parsed_referer.scheme() != "https" {
     return Err("Only HTTPS referer URLs are allowed".to_string());
   }
-  if !hosts_share_site(&host, &referer_host) {
+  if !hosts_share_site(&host, &referer_host) && !is_known_cdn_pair(&host, &referer_host) {
     return Err("Media URL must belong to the booru's own site".to_string());
   }
 
@@ -492,6 +500,14 @@ mod tests {
     .is_err());
     // A different address on the same scheme is still a different site.
     assert!(booru_media_request("https://127.0.0.2/i.jpg", "https://127.0.0.1/").is_err());
+  }
+
+  #[test]
+  fn media_url_accepts_pixiv_images_only_with_a_pixiv_referer() {
+    let url = "https://i.pximg.net/img-master/img/2023/05/01/12/00/00/1_p0_master1200.jpg";
+    assert!(booru_media_request(url, "https://www.pixiv.net/").is_ok());
+    assert!(booru_media_request(url, "https://gelbooru.com/").is_err());
+    assert!(booru_media_request("https://pximg.net.evil.test/a.jpg", "https://www.pixiv.net/").is_err());
   }
 
   #[test]

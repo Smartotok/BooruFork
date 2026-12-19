@@ -12,7 +12,7 @@
  * Manages active Booru adapters and provides a unified interface for fetching posts.
  */
 
-import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter } from './BooruAdapters';
+import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter, PixivAdapter } from './BooruAdapters';
 import { registerRefererMediaSources } from './mediaUrl.js';
 import StorageService from './StorageService';
 import { applyNeverInclude } from './overrideRules.js';
@@ -91,6 +91,8 @@ class BooruService {
                 return new GelbooruAdapter(source.url, credentials);
             case 'moebooru':
                 return new MoebooruAdapter(source.url, credentials);
+            case 'pixiv':
+                return new PixivAdapter(source.url, credentials);
             default:
                 console.warn(`Unknown source type: ${source.type}, falling back to Danbooru`);
                 return new DanbooruAdapter(source.url || 'https://danbooru.donmai.us', credentials);

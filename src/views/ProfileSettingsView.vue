@@ -433,7 +433,8 @@
                     <div v-if="editingAuth === source.url" class="bg-gray-800 p-2 rounded mt-2 text-xs space-y-2 border border-gray-700">
                       <p class="text-gray-400">Authentication (Optional)</p>
                       <input v-model="source.userId" placeholder="User ID" class="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-white" />
-                      <input v-model="source.apiKey" placeholder="API Key" type="password" class="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-white" />
+                      <p v-if="source.type === 'pixiv'" class="text-gray-500">Pixiv: поле ниже необязательно. Для R-18 вставьте значение cookie PHPSESSID из вашего браузера, где вы вошли в Pixiv.</p>
+                      <input v-model="source.apiKey" :placeholder="source.type === 'pixiv' ? 'PHPSESSID (необязательно)' : 'API Key'" type="password" class="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-white" />
                       <div class="flex justify-end mt-2">
                         <button
                           @click="testAuth(source)"
@@ -934,7 +935,7 @@ import ReportService from '../services/ReportService';
 import RecommendationSystem, { COMMON_TAGS } from '../services/RecommendationSystem';
 
 import BooruService from '../services/BooruService';
-import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter } from '../services/BooruAdapters';
+import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter, PixivAdapter } from '../services/BooruAdapters';
 import { detectBooruEngine } from '../services/BooruEngineDetector';
 import DownloadService from '../services/DownloadService';
 import { THEME_PRESETS, FONT_OPTIONS, DEFAULT_CUSTOM_THEME, buildCustomTheme, getThemePreview, applyTheme } from '../services/ThemeService';
@@ -1097,6 +1098,7 @@ export default {
       { name: 'Danbooru', type: 'danbooru', url: 'https://danbooru.donmai.us' },
       { name: 'Safebooru', type: 'gelbooru', url: 'https://safebooru.org' },
       { name: 'Gelbooru', type: 'gelbooru', url: 'https://gelbooru.com' },
+      { name: 'Pixiv', type: 'pixiv', url: 'https://www.pixiv.net' },
     ];
     this.predefinedSources = defaultSources;
 
@@ -1482,6 +1484,8 @@ export default {
           adapter = new GelbooruAdapter(source.url, credentials);
         } else if (source.type === 'moebooru') {
           adapter = new MoebooruAdapter(source.url);
+        } else if (source.type === 'pixiv') {
+          adapter = new PixivAdapter(source.url, credentials);
         } else {
           adapter = new DanbooruAdapter(source.url, credentials);
         }
