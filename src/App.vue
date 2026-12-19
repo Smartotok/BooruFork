@@ -292,15 +292,23 @@
         </button>
 
         <button
-          @click="openComments(currentPost)"
+          @click="showMoreMenu = true"
           class="p-3 rounded-full bg-black bg-opacity-70 hover:bg-blue-600 transition-colors backdrop-blur-sm"
         >
-          <MessageCircle class="h-6 w-6" />
+          <MoreHorizontal class="h-6 w-6" />
         </button>
 
         <!-- Plugin buttons (api.ui.addToSlot('feed.actions')) -->
         <PluginSlot name="feed.actions" class="flex flex-col items-center gap-4" :slot-props="{ post: currentPost }" />
       </div>
+
+      <!-- "..." menu: comments and Danbooru shortcuts -->
+      <MoreMenuSheet
+        v-if="showMoreMenu"
+        :base-url="danbooruBaseUrl"
+        @close="showMoreMenu = false"
+        @comments="showMoreMenu = false; openComments(currentPost)"
+      />
 
       <!-- Comments Sheet -->
       <CommentsSheet
@@ -339,7 +347,7 @@
 </template>
 
 <script>
-import { Settings, Heart, ThumbsDown, Star, MessageCircle } from 'lucide-vue-next';
+import { Settings, Heart, ThumbsDown, Star, MoreHorizontal } from 'lucide-vue-next';
 import { mapState, mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from './stores/settings';
 import { usePlayerStore } from './stores/player';
@@ -354,6 +362,7 @@ import DownloadService from './services/DownloadService.js';
 
 import BottomNavBar from './components/BottomNavBar.vue';
 import CommentsSheet from './components/CommentsSheet.vue';
+import MoreMenuSheet from './components/MoreMenuSheet.vue';
 import PostDetailsSidebar from './components/PostDetailsSidebar.vue';
 import ReportBlockModal from './components/ReportBlockModal.vue';
 import SettingsSidebar from './components/SettingsSidebar.vue';
@@ -381,9 +390,10 @@ export default {
     Heart,
     ThumbsDown,
     Star,
-    MessageCircle,
+    MoreHorizontal,
     BottomNavBar,
     CommentsSheet,
+    MoreMenuSheet,
     PostDetailsSidebar,
     ReportBlockModal,
     SettingsSidebar,
@@ -412,6 +422,7 @@ export default {
 
       // Comments sheet state
       commentsPost: null,
+      showMoreMenu: false,
       commentsSheetHeight: 0,
 
       // Report/Block splash state
@@ -616,6 +627,10 @@ export default {
   },
   methods: {
     // Map store actions
+    danbooruBaseUrl() {
+      const src = this.activeSource;
+      return src && src.type === 'danbooru' && src.url ? src.url : 'https://danbooru.donmai.us';
+    },
     ...mapActions(useSettingsStore, {
         addWhitelistTagAction: 'addWhitelistTag',
         removeWhitelistTag: 'removeWhitelistTag',
