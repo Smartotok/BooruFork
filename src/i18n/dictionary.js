@@ -9,6 +9,9 @@ export const PAIRS = [
   // Navigation
   ['Feed', 'Лента'], ['Profile', 'Профиль'], ['Settings', 'Настройки'], ['Back', 'Назад'], ['Close', 'Закрыть'],
   ['More', 'Ещё'], ['More options', 'Другие действия'], ['Cancel', 'Отмена'], ['Save', 'Сохранить'],
+  ['Copy backup text', 'Скопировать резервную копию'], ['Import from text', 'Импорт из текста'], ['Share backup', 'Поделиться копией'],
+  ['Paste the backup text here', 'Вставьте сюда текст резервной копии'], ['Switch to the imported profile', 'Переключиться на импортированный профиль'],
+  ['Backup copied. Paste it into a note or message to keep it.', 'Копия скопирована. Вставьте её в заметку или сообщение, чтобы сохранить.'],
   ['Create', 'Создать'], ['Import', 'Импорт'], ['Retry', 'Повторить'], ['Done', 'Готово'], ['OK', 'ОК'],
   ['Add', 'Добавить'], ['Clear', 'Очистить'], ['Confirm', 'Подтвердить'], ['Refresh', 'Обновить'],
   ['Install', 'Установить'], ['Update', 'Обновить'], ['Ignore', 'Пропустить'], ['Try again', 'Повторить'],
@@ -30,7 +33,7 @@ export const PAIRS = [
 
   // Settings root + pages
   ['UI', 'Интерфейс'], ['Theme, colors, gestures', 'Тема, цвета, жесты'], ['Content', 'Контент'],
-  ['Sources, tags, query overrides', 'Источники, теги, правила запросов'], ['Download', 'Загрузки'],
+  ['Sources, tags, ratings', 'Источники, теги, рейтинги'], ['Download', 'Загрузки'],
   ['Save location, auto-download', 'Папка сохранения, автозагрузка'], ['Advanced', 'Дополнительно'],
   ['Debug, history, clear data', 'Отладка, история, очистка данных'],
   ['Sources', 'Источники'], ['Select booru sources to search from', 'Выберите источники для поиска'],

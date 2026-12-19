@@ -34,6 +34,34 @@ const EXPORT_TABLES = [
 ];
 const MAX_PROFILE_NAME = 40;
 
+// Small per-device settings that live outside the profile database but are
+// part of "my setup": interface language and the Danbooru profile name.
+export const EXTRA_KEYS = ['booruramen.language', 'booruramen.danbooruProfileName'];
+
+export const collectExtras = () => {
+    const extras = {};
+    if (!hasLocalStorage()) return extras;
+    for (const key of EXTRA_KEYS) {
+        try {
+            const value = localStorage.getItem(key);
+            if (value) extras[key] = value;
+        } catch { /* storage may be blocked */ }
+    }
+    return extras;
+};
+
+/** Restore extras without overwriting anything the user already chose here. */
+export const applyExtras = (extras) => {
+    if (!extras || typeof extras !== 'object' || !hasLocalStorage()) return;
+    for (const key of EXTRA_KEYS) {
+        const value = extras[key];
+        if (typeof value !== 'string' || !value) continue;
+        try {
+            if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+        } catch { /* storage may be blocked */ }
+    }
+};
+
 // The default profile keeps the original database name so existing
 // installations adopt their current data as the "Default" profile.
 export const DEFAULT_PROFILE_ID = 'default';
@@ -339,6 +367,7 @@ export const dumpProfile = async (profileId) => {
         version: EXPORT_VERSION,
         exportedAt: Date.now(),
         profile: { name: profile.name, createdAt: profile.createdAt },
+        extras: collectExtras(),
         data
     };
 };
@@ -354,6 +383,7 @@ export const dumpAllProfiles = async () => {
         format: EXPORT_FORMAT,
         version: EXPORT_VERSION,
         exportedAt: Date.now(),
+        extras: collectExtras(),
         profiles
     };
 };
@@ -395,6 +425,7 @@ export const importProfilesFromJson = async (text) => {
         throw new Error('That file is not valid JSON.');
     }
     const entries = normalizeExport(payload);
+    applyExtras(payload.extras);
     const imported = [];
     for (const entry of entries) {
         const wanted = String(entry.profile.name || '').trim().slice(0, MAX_PROFILE_NAME)

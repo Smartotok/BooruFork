@@ -22,9 +22,33 @@
         <span class="text-gray-500">›</span>
       </router-link>
 
+      <div class="bg-gray-800 rounded-lg p-4">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <div class="font-medium">Рекомендации v2</div>
+            <div class="text-xs text-gray-400 mt-1">{{ v2 ? 'Включена новая версия (v2).' : 'Включена прежняя версия (v1).' }}</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="v2"
+            class="relative shrink-0 w-12 h-7 rounded-full transition-colors"
+            :class="v2 ? 'bg-pink-600' : 'bg-gray-600'"
+            @click="setV2(!v2)"
+          >
+            <span class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white transition-transform" :class="v2 ? 'translate-x-5' : ''"></span>
+          </button>
+        </div>
+        <ul class="text-xs text-gray-400 mt-3 space-y-1 list-disc pl-4">
+          <li>запоминает художников и персонажей: долгий просмотр и лайки повышают их, быстрые пролистывания понижают;</li>
+          <li>три быстрых пропуска подряд одного художника убирают его на несколько дней;</li>
+          <li>чуть чаще показывает свежие и высоко оценённые арты.</li>
+        </ul>
+      </div>
+
       <div class="bg-gray-800 rounded-lg p-4 space-y-3">
         <h2 class="text-lg font-medium text-green-400">Мне нравятся</h2>
-        <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться в ленте чаще. Остальное из ленты не пропадёт.</p>
+        <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться в ленте чаще. Можно вставить сразу список: 1girl, black_thighhighs.</p>
         <TagInput placeholder="Добавить тег…" :exclude="liked" @submit="add('liked', $event)" />
         <div class="flex flex-wrap gap-2">
           <button v-for="tag in liked" :key="tag" class="px-3 py-1 rounded-full bg-green-600/20 text-green-300 text-sm" @click="remove('liked', tag)">{{ tag }} ✕</button>
@@ -34,13 +58,15 @@
 
       <div class="bg-gray-800 rounded-lg p-4 space-y-3">
         <h2 class="text-lg font-medium text-red-400">Мне не нравятся</h2>
-        <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться реже. Чтобы скрывать их полностью, используйте чёрный список в настройках.</p>
+        <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться реже. Список тоже можно вставить целиком. Чтобы скрыть их совсем, используйте чёрный список.</p>
         <TagInput placeholder="Добавить тег…" :exclude="disliked" @submit="add('disliked', $event)" />
         <div class="flex flex-wrap gap-2">
           <button v-for="tag in disliked" :key="tag" class="px-3 py-1 rounded-full bg-red-600/20 text-red-300 text-sm" @click="remove('disliked', tag)">{{ tag }} ✕</button>
           <span v-if="!disliked.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
       </div>
+
+      <TagOverridesCard />
     </div>
   </div>
 </template>
@@ -49,17 +75,19 @@
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import TagInput from '../components/TagInput.vue';
+import TagOverridesCard from '../components/TagOverridesCard.vue';
 
 export default {
   name: 'RecommendationSettingsView',
-  components: { TagInput },
+  components: { TagInput, TagOverridesCard },
   data() {
-    return { liked: [], disliked: [] };
+    return { liked: [], disliked: [], v2: true };
   },
   async mounted() {
     const preferences = await StorageService.getPreferences();
     this.liked = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.disliked = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
+    this.v2 = preferences.rankingVersion !== 'v1';
   },
   methods: {
     add(which, tag) {
@@ -73,7 +101,17 @@ export default {
       this[which] = this[which].filter(t => t !== tag);
       this.save();
     },
-    async save() {
+    async setV2(on) {
+      this.v2 = on;
+      await StorageService.storePreferences({ rankingVersion: on ? 'v2' : 'v1' });
+      RecommendationSystem.updateUserProfile().catch(() => {});
+    },
+    save() {
+      // A pasted list adds several tags in a row: save once afterwards
+      clearTimeout(this.saveTimer);
+      this.saveTimer = setTimeout(() => this.persist(), 0);
+    },
+    async persist() {
       await StorageService.storePreferences({ likedTags: this.liked, dislikedTags: this.disliked });
       // The feed rebuilds its profile only on change; apply now
       RecommendationSystem.updateUserProfile().catch(() => {});

@@ -58,7 +58,9 @@ export default {
   methods: {
     addTag(tag) {
       if (!this.tags.includes(tag)) this.tags = [...this.tags, tag];
-      this.search();
+      // A pasted list adds several tags in a row: search once afterwards
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => this.search(), 0);
     },
     removeTag(tag) {
       this.tags = this.tags.filter(t => t !== tag);

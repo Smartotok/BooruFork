@@ -178,6 +178,12 @@
           <span class="font-medium">Export all</span>
         </button>
       </div>
+      <button
+        v-if="lastImportedId"
+        data-profile-action="switch-imported"
+        @click="switchToImported"
+        class="w-full p-3 bg-green-700 hover:bg-green-600 rounded-lg font-medium"
+      >Switch to the imported profile</button>
       <input
         ref="importInput"
         data-profile-action="import-input"
@@ -278,6 +284,7 @@ export default {
       confirmTarget: null,
       deleting: false,
       switching: false,
+      lastImportedId: null,
       longPressTimer: null,
       suppressNextClick: false,
     };
@@ -358,6 +365,19 @@ export default {
       this.refresh();
       this.setFeedback(`Renamed to "${name}".`);
     },
+    async saveJsonFile(payload, filename) {
+      const text = JSON.stringify(payload, null, 2);
+      try {
+        const file = new File([text], filename, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+      this.downloadJson(payload, filename);
+    },
     downloadJson(payload, filename) {
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -377,7 +397,7 @@ export default {
       try {
         const payload = await dumpProfile(profile.id);
         const slug = profile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'profile';
-        this.downloadJson(payload, this.exportFileName(`profile-${slug}`));
+        await this.saveJsonFile(payload, this.exportFileName(`profile-${slug}`));
         this.setFeedback(`Exported "${profile.name}".`);
       } catch (e) {
         this.setFeedback(`Export failed: ${e && e.message ? e.message : 'unknown error'}`, true);
@@ -386,7 +406,7 @@ export default {
     async exportAll() {
       try {
         const payload = await dumpAllProfiles();
-        this.downloadJson(payload, this.exportFileName('profiles'));
+        await this.saveJsonFile(payload, this.exportFileName('profiles'));
         this.setFeedback(`Exported ${payload.profiles.length} profile${payload.profiles.length === 1 ? '' : 's'}.`);
       } catch (e) {
         this.setFeedback(`Export failed: ${e && e.message ? e.message : 'unknown error'}`, true);
@@ -403,12 +423,21 @@ export default {
       if (!file) return;
       try {
         const text = await file.text();
-        const imported = await importProfilesFromJson(text);
-        this.refresh();
-        this.setFeedback(`Imported ${imported.length} profile${imported.length === 1 ? '' : 's'}.`);
+        await this.runImport(text);
       } catch (e) {
         this.setFeedback(e && e.message ? e.message : 'Import failed.', true);
       }
+    },
+    async runImport(text) {
+      const imported = await importProfilesFromJson(text);
+      this.refresh();
+      this.lastImportedId = imported.length ? imported[0].id : null;
+      this.setFeedback(`Imported ${imported.length} profile${imported.length === 1 ? '' : 's'}.`);
+    },
+    switchToImported() {
+      if (!this.lastImportedId) return;
+      this.switching = true;
+      switchProfile(this.lastImportedId);
     },
     openCreate() {
       this.creating = true;

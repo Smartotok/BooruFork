@@ -9,6 +9,7 @@ import { postKey } from '../services/postKey.js';
 import { SessionInterest, interactionSignal, PROFILE_HALF_LIFE_HOURS } from '../services/SessionInterest.js';
 import { DeepDiveInterest } from '../services/DeepDiveInterest.js';
 import { DwellBaseline, dwellEngagement, engagementLabel, focusPostOnTag, isVideoPost, SKIP_LABEL, TOGGLE_TYPES } from '../services/signals.js';
+import { EntityMemory } from '../services/rankingV2.js';
 
 import { diversify } from '../services/Diversity.js';
 import { GlobalTagGraph } from '../services/GlobalTagGraph.js';
@@ -72,6 +73,9 @@ export class RecommendationWorkerCore {
     this.avoidedTags = [...COMMON_TAGS];
     this.likedTags = [];
     this.dislikedTags = [];
+    this.rankingVersion = 'v2';
+    this.entityMemory = new EntityMemory();
+    this.entityMemoryReady = false;
     this.lastUpdateTime = 0;
     this.postScoreCache = new Map();
     this.strategyCursors = {};
@@ -208,8 +212,10 @@ export class RecommendationWorkerCore {
     // Tags the user added by hand: a soft nudge on ranking, never a filter
     this.likedTags = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.dislikedTags = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
+    this.rankingVersion = preferences.rankingVersion === 'v1' ? 'v1' : 'v2';
 
     const resetTimestamp = preferences.recommendationResetTime || 0;
+    await this.loadEntityMemory(preferences, resetTimestamp);
     const now = Date.now();
     let interactions = [];
     let isIncremental = false;
@@ -434,6 +440,7 @@ export class RecommendationWorkerCore {
     }
 
     await StorageService.storeProfileSnapshot(snapshot);
+    await this.saveEntityMemory();
     this.normalizeScores();
   }
 
@@ -545,6 +552,7 @@ export class RecommendationWorkerCore {
     this.postScoreCache.clear();
     this.resetExploreSession();
     this.dwellBaseline = new DwellBaseline();
+    this.entityMemory = new EntityMemory();
     this.impressions.clear();
     this.tagGraph = new GlobalTagGraph();
     if (this.mlInitialized) {
@@ -649,6 +657,9 @@ export class RecommendationWorkerCore {
       }
     });
     if (!diving && !passiveDwell) this.creditStrategy(postData, interactionType, value, engagement);
+    if (!diving && !passiveDwell && learnedPost) {
+      this.entityMemory.record(learnedPost, interactionSignal(interactionType, value, engagement));
+    }
     this.profileDirty = true;
 
     this.postScoreCache.clear();
@@ -748,6 +759,34 @@ export class RecommendationWorkerCore {
   }
 
   /**
+   * Ranking v2 memory of artists and characters: loaded from the saved
+   * snapshot, or built once from the stored history.
+   */
+  async loadEntityMemory(preferences, resetTimestamp) {
+    if (this.entityMemoryReady) return;
+    this.entityMemoryReady = true;
+    if (preferences.rankingMemory?.entities && !resetTimestamp) {
+      this.entityMemory = new EntityMemory(preferences.rankingMemory);
+      return;
+    }
+    const memory = new EntityMemory();
+    try {
+      const rows = (await StorageService.getInteractions())
+        .filter(row => row.timestamp > resetTimestamp && row.metadata?.post && !row.metadata.deepDive && !row.metadata.autoScroll)
+        .sort((a, b) => a.timestamp - b.timestamp);
+      for (const row of rows) memory.record(learningPost(row.metadata.post), interactionSignal(row.type, row.value, row.metadata.engagement), row.timestamp);
+    } catch { /* an empty memory still works */ }
+    this.entityMemory = memory;
+    await this.saveEntityMemory();
+  }
+
+  async saveEntityMemory() {
+    try {
+      await StorageService.storePreferences({ rankingMemory: this.entityMemory.snapshot() });
+    } catch { /* memory is rebuilt from interactions if it could not be saved */ }
+  }
+
+  /**
    * Multiplier from the tags the user picked by hand: each liked tag on a
    * post lifts it (up to 2.25x), each disliked tag lowers it (down to 0.064x).
    */
@@ -767,7 +806,8 @@ export class RecommendationWorkerCore {
     // Ranking multiplier from plugins (feedHooks.applyScoreHook), already
     // clamped there; checked again since it arrives on the post.
     const pluginWeight = Number.isFinite(post._pluginWeight) ? Math.min(MAX_SCORE_WEIGHT, Math.max(0, post._pluginWeight)) : 1;
-    const weight = pluginWeight * this.manualTagWeight(post);
+    const v2 = this.rankingVersion === 'v2' ? this.entityMemory.weight(post) : 1;
+    const weight = pluginWeight * this.manualTagWeight(post) * v2;
     // A dive asks for more of the same; normal browsing tires of repeats.
     if (this.deepDive.active) return blended * weight;
     return blended * weight * (1 - SATIATION_WEIGHT * this.sessionInterest.satiation(post, this.avoidedTags));

@@ -16,6 +16,7 @@
         spellcheck="false"
         class="flex-1 min-w-0 bg-gray-800 border border-gray-600 rounded px-3 py-2 text-white"
         @input="onInput"
+        @paste="onPaste"
       />
       <button type="submit" class="px-4 py-2 rounded bg-pink-600 hover:bg-pink-700 text-white text-sm font-medium">{{ buttonLabel }}</button>
     </form>
@@ -53,6 +54,15 @@ export default {
     format(count) {
       return count >= 1000 ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k` : String(count);
     },
+    onPaste(event) {
+      const text = (event.clipboardData && event.clipboardData.getData('text')) || '';
+      // More than one tag pasted: add them all right away
+      if (/[\s,;]/.test(text.trim())) {
+        event.preventDefault();
+        this.query = text;
+        this.onSubmit();
+      }
+    },
     onInput() {
       clearTimeout(this.timer);
       const query = clean(this.query);
@@ -70,6 +80,14 @@ export default {
       if (remote.length) this.items = remote;
     },
     onSubmit() {
+      // A pasted list ("1girl, black_thighhighs solo") is added tag by tag
+      const parts = this.query.split(/[\s,;]+/).map(clean).filter(Boolean);
+      if (parts.length > 1) {
+        for (const tag of [...new Set(parts)]) if (!this.exclude.includes(tag)) this.$emit('submit', tag);
+        this.query = '';
+        this.items = [];
+        return;
+      }
       const typed = clean(this.query);
       if (!typed) return;
       const exact = this.items.find(item => item.name === typed);

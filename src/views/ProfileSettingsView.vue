@@ -75,7 +75,7 @@
                 </div>
                 <div class="text-left">
                   <div class="font-medium">Content</div>
-                  <div class="text-xs text-gray-400">Sources, tags, query overrides</div>
+                  <div class="text-xs text-gray-400">Sources, tags, ratings</div>
                 </div>
               </div>
               <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
@@ -377,63 +377,6 @@
                 </button>
               </div>
               <p v-if="saveMessage" class="text-green-400 text-xs mt-2 text-right">{{ saveMessage }}</p>
-            </div>
-
-            <!-- Tag Query Overrides (inline, no sub-page) -->
-            <div class="p-4 bg-gray-800 rounded-lg">
-              <div class="mb-3">
-                <label class="font-medium">Tag Query Overrides</label>
-                <p class="text-xs text-gray-400 mt-1">
-                  Modify every search query right before it is sent to the booru source,
-                  and check every post that comes back. Separate tags with spaces.
-                </p>
-              </div>
-              <div class="mb-3">
-                <label class="text-sm font-medium">Always Include</label>
-                <p class="text-xs text-gray-500 mt-0.5 mb-1">Added to the query if not already present.</p>
-                <textarea
-                  v-model="alwaysIncludeInput"
-                  class="w-full h-16 bg-gray-900 border border-gray-700 rounded p-2 text-sm text-gray-200 focus:border-pink-500 focus:outline-none"
-                  placeholder="e.g. meme animated..."
-                  @keydown.space.stop
-                ></textarea>
-              </div>
-              <div class="mb-3">
-                <label class="text-sm font-medium">Never Include</label>
-                <p class="text-xs text-gray-500 mt-0.5 mb-1">Removed from the query before it is sent.</p>
-                <textarea
-                  v-model="neverIncludeInput"
-                  class="w-full h-16 bg-gray-900 border border-gray-700 rounded p-2 text-sm text-gray-200 focus:border-pink-500 focus:outline-none"
-                  placeholder="e.g. meme comic..."
-                  @keydown.space.stop
-                ></textarea>
-              </div>
-              <div class="mb-3">
-                <label class="text-sm font-medium">Never Include Classifications</label>
-                <p class="text-xs text-gray-500 mt-0.5 mb-1">Posts the source classifies this way are never shown.</p>
-                <div class="flex flex-wrap gap-2">
-                  <button
-                    v-for="option in neverIncludeOptions"
-                    :key="option"
-                    type="button"
-                    @click="toggleNeverIncludeOption(option)"
-                    :aria-pressed="neverIncludeSelection.includes(option)"
-                    :class="neverIncludeSelection.includes(option) ? 'bg-pink-600 border-pink-500 text-white' : 'bg-gray-900 border-gray-700 text-gray-300 hover:border-gray-500'"
-                    class="px-3 py-1 rounded-full border text-xs capitalize transition"
-                  >
-                    {{ option }}
-                  </button>
-                </div>
-              </div>
-              <div class="flex justify-end">
-                <button
-                  @click="saveTagOverrides"
-                  class="px-4 py-2 bg-pink-600 hover:bg-pink-700 rounded text-white text-sm font-medium transition"
-                >
-                  Save Overrides
-                </button>
-              </div>
-              <p v-if="overrideSaveMessage" class="text-green-400 text-xs mt-2 text-right">{{ overrideSaveMessage }}</p>
             </div>
           </div>
         </div>
@@ -991,7 +934,6 @@ import ReportService from '../services/ReportService';
 import RecommendationSystem, { COMMON_TAGS } from '../services/RecommendationSystem';
 
 import BooruService from '../services/BooruService';
-import { NEVER_INCLUDE_OPTIONS } from '../services/overrideRules.js';
 import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter } from '../services/BooruAdapters';
 import { detectBooruEngine } from '../services/BooruEngineDetector';
 import DownloadService from '../services/DownloadService';
@@ -1021,12 +963,6 @@ export default {
       avoidedTagsInput: '',
       saveMessage: '',
 
-      // Tag query overrides
-      alwaysIncludeInput: '',
-      neverIncludeInput: '',
-      neverIncludeOptions: NEVER_INCLUDE_OPTIONS,
-      neverIncludeSelection: [],
-      overrideSaveMessage: '',
       updatesFromStore: false,
 
       // Navigation
@@ -1084,7 +1020,6 @@ export default {
   computed: {
     ...mapWritableState(useSettingsStore, [
       'disableHistory', 'debugMode', 'customSources', 'activeSource',
-      'tagAlwaysInclude', 'tagNeverInclude', 'overrideNeverInclude',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
       'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',
@@ -1149,9 +1084,6 @@ export default {
     useUpdaterStore().detectStoreManaged().then(managed => { this.updatesFromStore = managed; });
     // Ensure the settings store is loaded before reading override tags
     await useSettingsStore().initialize();
-    this.alwaysIncludeInput = (this.tagAlwaysInclude || []).join(' ');
-    this.neverIncludeInput = (this.tagNeverInclude || []).join(' ');
-    this.neverIncludeSelection = [...(this.overrideNeverInclude || [])];
 
     const preferences = await StorageService.getPreferences();
 
@@ -1189,7 +1121,7 @@ export default {
     this.checkAllAuthStatus();
   },
   methods: {
-    ...mapActions(useSettingsStore, ['updateSettings', 'saveSettings', 'setTagOverrides', 'setTheme', 'setCustomThemeValue']),
+    ...mapActions(useSettingsStore, ['updateSettings', 'saveSettings', 'setTheme', 'setCustomThemeValue']),
 
     // Theme management
     selectTheme(themeId) {
@@ -1214,25 +1146,6 @@ export default {
         this.slideDirection = 'slide-right';
         this.navigationStack.pop();
       }
-    },
-
-    // Tag query overrides
-    toggleNeverIncludeOption(option) {
-      this.neverIncludeSelection = this.neverIncludeSelection.includes(option)
-        ? this.neverIncludeSelection.filter(selected => selected !== option)
-        : [...this.neverIncludeSelection, option];
-    },
-    saveTagOverrides() {
-      const parseTags = (input) => [...new Set(
-        input.split(/[\s,]+/).map(t => t.trim()).filter(t => t.length > 0)
-      )];
-      const alwaysInclude = parseTags(this.alwaysIncludeInput);
-      const neverInclude = parseTags(this.neverIncludeInput);
-      this.setTagOverrides({ alwaysInclude, neverInclude, neverIncludeOptions: this.neverIncludeSelection });
-      this.alwaysIncludeInput = alwaysInclude.join(' ');
-      this.neverIncludeInput = neverInclude.join(' ');
-      this.overrideSaveMessage = 'Overrides saved!';
-      setTimeout(() => { this.overrideSaveMessage = ''; }, 3000);
     },
 
     // Reported & Blocked management
