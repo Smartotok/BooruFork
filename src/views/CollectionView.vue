@@ -75,8 +75,20 @@
         <!-- Blacklist -->
         <div v-else-if="kind === 'blacklist'" class="space-y-3">
           <p v-if="blacklistLines.length" class="text-xs text-gray-400">Чёрный список вашего аккаунта Danbooru. Одиночные теги можно перенести в чёрный список приложения.</p>
-          <div v-for="line in blacklistLines" :key="line" class="bg-gray-800 rounded-lg px-4 py-2 text-sm break-words">{{ line }}</div>
-          <button v-if="importable.length" class="w-full py-2 rounded bg-pink-600 hover:bg-pink-700 font-medium" @click="importBlacklist">Добавить {{ importable.length }} тег(ов) в приложение</button>
+          <div v-for="line in blacklistLines.filter(l => !importable.includes(l))" :key="line" class="bg-gray-800 rounded-lg px-4 py-2 text-sm break-words">{{ line }}</div>
+          <div v-if="importable.length" class="space-y-2">
+            <p class="text-xs text-gray-400">Отметьте, какие теги перенести. ai_generated, guro и coprophagia по умолчанию выключены.</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="tag in importable"
+                :key="tag"
+                class="px-3 py-1 rounded-full text-sm border"
+                :class="isOff(tag) ? 'border-gray-600 text-gray-400' : 'bg-pink-600 border-pink-600 text-white'"
+                @click="toggleTag(tag)"
+              >{{ tag }}</button>
+            </div>
+          </div>
+          <button v-if="selectedImport.length" class="w-full py-2 rounded bg-pink-600 hover:bg-pink-700 font-medium" @click="importBlacklist">Добавить {{ selectedImport.length }} тег(ов) в приложение</button>
           <p v-if="imported" class="text-center text-green-400 text-sm">{{ imported }}</p>
         </div>
 
@@ -106,6 +118,7 @@ export default {
       titles: TITLES, adapter: null, noDanbooru: false, needsName: false, nameInput: '', userName: '',
       items: [], covers: {}, page: 1, done: false, loading: false, loaded: false, error: '',
       queryInput: '', query: '', topic: null, topicPosts: [], blacklistLines: [], imported: '',
+      switchedOff: ['ai_generated', 'guro', 'coprophagia'],
     };
   },
   computed: {
@@ -115,6 +128,7 @@ export default {
       if (this.kind === 'forum' && this.topic) return !this.topicPosts.length;
       return !this.items.length;
     },
+    selectedImport() { return this.importable.filter(tag => !this.switchedOff.includes(tag)); },
     importable() {
       const current = new Set(useSettingsStore().blacklistTags || []);
       return [...new Set(this.blacklistLines.map(l => l.trim()).filter(l => /^[^\s:~-][^\s:]*$/.test(l) && !current.has(l)))];
@@ -208,9 +222,13 @@ export default {
       catch (e) { this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e); }
       this.loading = false;
     },
+    isOff(tag) { return this.switchedOff.includes(tag); },
+    toggleTag(tag) {
+      this.switchedOff = this.isOff(tag) ? this.switchedOff.filter(t => t !== tag) : [...this.switchedOff, tag];
+    },
     importBlacklist() {
       const settings = useSettingsStore();
-      const merged = [...new Set([...(settings.blacklistTags || []), ...this.importable])];
+      const merged = [...new Set([...(settings.blacklistTags || []), ...this.selectedImport])];
       settings.updateSettings({ blacklistTags: merged });
       this.imported = 'Добавлено';
     },

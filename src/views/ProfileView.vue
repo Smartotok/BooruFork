@@ -128,6 +128,7 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
+      <template v-if="hasDanbooru">
       <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Danbooru</h2>
       <div class="grid grid-cols-2 gap-2">
         <router-link :to="{ name: 'Browse', query: { tags: 'order:rank', title: 'Изучать', tabs: '0', dan: '1' } }" class="flex items-center gap-2 p-3 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors">
@@ -155,6 +156,7 @@
           <span class="text-lg">#️⃣</span><span class="text-sm font-medium">Чёрный список тегов</span>
         </router-link>
       </div>
+      </template>
       <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">App</h2>
       <router-link
         to="/profile/settings"
@@ -221,10 +223,18 @@
 
 <script>/* global __APP_VERSION__, __APP_BUILD__ */
 import PluginSlot from '../components/plugins/PluginSlot.vue';
+import BooruService from '../services/BooruService';
 
 export default {
   name: 'ProfileView',
   components: { PluginSlot },
+  data() {
+    return { hasDanbooru: false };
+  },
+  async created() {
+    // The Danbooru shortcuts only make sense while Danbooru is an active source
+    try { this.hasDanbooru = !!(await BooruService.danbooru()); } catch { this.hasDanbooru = false; }
+  },
   computed: {
     appVersion() {
       return __APP_VERSION__;

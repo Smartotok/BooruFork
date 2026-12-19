@@ -268,39 +268,39 @@
         <button 
           v-if="showLikeButton"
           @click="toggleLike(currentPost)"
-          class="p-3 rounded-full bg-black bg-opacity-70 hover:bg-pink-600 transition-colors backdrop-blur-sm"
+          class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-pink-600 transition-colors backdrop-blur-sm"
           :class="{ 'bg-pink-600': currentPost.liked }"
         >
           <Heart :fill="currentPost.liked ? 'currentColor' : 'none'" class="h-6 w-6" />
-          <span class="block text-[10px] leading-3 mt-0.5">Нравится</span>
+          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Нравится</span>
         </button>
         
         <button 
           v-if="showDislikeButton"
           @click="toggleDislike(currentPost)"
-          class="p-3 rounded-full bg-black bg-opacity-70 hover:bg-gray-900 transition-colors backdrop-blur-sm"
+          class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-gray-900 transition-colors backdrop-blur-sm"
           :class="{ 'bg-gray-700': currentPost.disliked }"
         >
           <ThumbsDown :fill="currentPost.disliked ? 'currentColor' : 'none'" class="h-6 w-6" />
-          <span class="block text-[10px] leading-3 mt-0.5">Не то</span>
+          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Не то</span>
         </button>
         
         <button
           v-if="showFavoriteButton"
           @click="toggleFavorite(currentPost)"
-          class="p-3 rounded-full bg-black bg-opacity-70 hover:bg-yellow-600 transition-colors backdrop-blur-sm"
+          class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-yellow-600 transition-colors backdrop-blur-sm"
           :class="{ 'bg-yellow-600': currentPost.favorited }"
         >
           <Star :fill="currentPost.favorited ? 'currentColor' : 'none'" class="h-6 w-6" />
-          <span class="block text-[10px] leading-3 mt-0.5">В избранное</span>
+          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Избранное</span>
         </button>
 
         <button
           @click="showMoreMenu = true"
-          class="p-3 rounded-full bg-black bg-opacity-70 hover:bg-blue-600 transition-colors backdrop-blur-sm"
+          class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-blue-600 transition-colors backdrop-blur-sm"
         >
           <MoreHorizontal class="h-6 w-6" />
-          <span class="block text-[10px] leading-3 mt-0.5">Ещё</span>
+          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Ещё</span>
         </button>
 
         <!-- Plugin buttons (api.ui.addToSlot('feed.actions')) -->
