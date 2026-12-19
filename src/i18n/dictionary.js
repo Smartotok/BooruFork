@@ -12,6 +12,7 @@ export const PAIRS = [
   ['Copy backup text', 'Скопировать резервную копию'], ['Import from text', 'Импорт из текста'], ['Share backup', 'Поделиться копией'],
   ['Paste the backup text here', 'Вставьте сюда текст резервной копии'], ['Switch to the imported profile', 'Переключиться на импортированный профиль'],
   ['Backup copied. Paste it into a note or message to keep it.', 'Копия скопирована. Вставьте её в заметку или сообщение, чтобы сохранить.'],
+  ['Нравится', 'Like'], ['Не то', 'Not this'], ['В избранное', 'Favorite'], ['Ещё', 'More'], ['Неизвестный автор', 'Unknown artist'],
   ['Create', 'Создать'], ['Import', 'Импорт'], ['Retry', 'Повторить'], ['Done', 'Готово'], ['OK', 'ОК'],
   ['Add', 'Добавить'], ['Clear', 'Очистить'], ['Confirm', 'Подтвердить'], ['Refresh', 'Обновить'],
   ['Install', 'Установить'], ['Update', 'Обновить'], ['Ignore', 'Пропустить'], ['Try again', 'Повторить'],

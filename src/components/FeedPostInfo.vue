@@ -1,0 +1,41 @@
+<!--
+  Left side of the feed: a compact card over the picture with who drew it,
+  which character it shows, the rating, the score and the source. Tapping it
+  opens the full details panel.
+-->
+<template>
+  <button
+    type="button"
+    class="fixed left-3 z-[15] max-w-[62%] text-left rounded-xl bg-black/60 backdrop-blur-sm px-3 py-2 active:bg-black/80 transition-colors"
+    :style="{ bottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0))' }"
+    data-feed-info
+    @click="$emit('open')"
+  >
+    <div class="flex items-center gap-2">
+      <span class="shrink-0 w-5 h-5 rounded text-[11px] font-bold flex items-center justify-center" :class="rating.color" :title="rating.label">{{ rating.letter }}</span>
+      <span class="font-semibold text-sm truncate">{{ artist || 'Неизвестный автор' }}</span>
+    </div>
+    <div v-if="character" class="text-xs text-gray-300 truncate mt-0.5">{{ character }}</div>
+    <div class="flex items-center gap-3 text-xs text-gray-400 mt-1">
+      <span>★ {{ post.score ?? 0 }}</span>
+      <span v-if="post.fav_count != null">♥ {{ post.fav_count }}</span>
+      <span class="text-pink-300 truncate">{{ source }}</span>
+    </div>
+  </button>
+</template>
+
+<script>
+import { artistName, characterLine, ratingInfo, sourceLabel } from '../services/feedInfo';
+
+export default {
+  name: 'FeedPostInfo',
+  props: { post: { type: Object, required: true } },
+  emits: ['open'],
+  computed: {
+    artist() { return artistName(this.post); },
+    character() { return characterLine(this.post); },
+    rating() { return ratingInfo(this.post.rating); },
+    source() { return sourceLabel(this.post.source); },
+  },
+};
+</script>

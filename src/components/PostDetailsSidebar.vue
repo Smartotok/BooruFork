@@ -7,6 +7,21 @@
       <h2 class="text-xl font-bold mb-4">Post Details</h2>
 
       <div class="space-y-4" v-if="post">
+        <!-- At a glance: author, character, rating, score, source -->
+        <div class="rounded-xl bg-gray-900/70 p-3" data-details-summary>
+          <div class="flex items-center gap-2">
+            <span class="shrink-0 w-6 h-6 rounded text-xs font-bold flex items-center justify-center" :class="summaryRating.color">{{ summaryRating.letter }}</span>
+            <span class="font-semibold truncate">{{ summaryArtist || 'Неизвестный автор' }}</span>
+          </div>
+          <div v-if="summaryCharacter" class="text-sm text-gray-300 mt-1">{{ summaryCharacter }}</div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-400 mt-2">
+            <span>★ {{ post.score ?? 0 }}</span>
+            <span v-if="post.fav_count != null">♥ {{ post.fav_count }}</span>
+            <span>{{ summaryRating.label }}</span>
+            <span class="text-pink-300">{{ booruName }}</span>
+          </div>
+        </div>
+
         <!-- Tag sections ordered and colored to match Danbooru -->
         <TagSection v-if="post.tag_string_artist" title="Artist Tags" :tagString="post.tag_string_artist" colorClass="bg-pink-900" @tag-click="addTagToWhitelist" />
         <TagSection v-if="post.tag_string_copyright" title="Copyright Tags" :tagString="post.tag_string_copyright" colorClass="bg-[#c797ff] text-gray-900" @tag-click="addTagToWhitelist" />
@@ -140,6 +155,7 @@
 
 <script>
 import TagSection from './TagSection.vue';
+import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
 import PluginSlot from './plugins/PluginSlot.vue';
 import { Share2 } from 'lucide-vue-next';
 import { isTauri } from '../services/DownloadService';
@@ -208,6 +224,9 @@ export default {
       }
       return 'Active';
     },
+    summaryRating() { return ratingInfo(this.post?.rating); },
+    summaryArtist() { return artistName(this.post); },
+    summaryCharacter() { return characterLine(this.post); },
     booruName() {
       const source = this.post?.source;
       if (!source) return 'Unknown';

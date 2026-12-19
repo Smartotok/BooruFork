@@ -263,6 +263,7 @@
         :style="{ bottom: `calc(6.5rem + env(safe-area-inset-bottom, 0))` }"
         v-if="currentPost"
       >
+        <FeedSourceTiles :post="currentPost" />
         <!-- Each action button can be hidden on its own (Profile > UI) -->
         <button 
           v-if="showLikeButton"
@@ -271,6 +272,7 @@
           :class="{ 'bg-pink-600': currentPost.liked }"
         >
           <Heart :fill="currentPost.liked ? 'currentColor' : 'none'" class="h-6 w-6" />
+          <span class="block text-[10px] leading-3 mt-0.5">Нравится</span>
         </button>
         
         <button 
@@ -280,6 +282,7 @@
           :class="{ 'bg-gray-700': currentPost.disliked }"
         >
           <ThumbsDown :fill="currentPost.disliked ? 'currentColor' : 'none'" class="h-6 w-6" />
+          <span class="block text-[10px] leading-3 mt-0.5">Не то</span>
         </button>
         
         <button
@@ -289,6 +292,7 @@
           :class="{ 'bg-yellow-600': currentPost.favorited }"
         >
           <Star :fill="currentPost.favorited ? 'currentColor' : 'none'" class="h-6 w-6" />
+          <span class="block text-[10px] leading-3 mt-0.5">В избранное</span>
         </button>
 
         <button
@@ -296,11 +300,20 @@
           class="p-3 rounded-full bg-black bg-opacity-70 hover:bg-blue-600 transition-colors backdrop-blur-sm"
         >
           <MoreHorizontal class="h-6 w-6" />
+          <span class="block text-[10px] leading-3 mt-0.5">Ещё</span>
         </button>
 
         <!-- Plugin buttons (api.ui.addToSlot('feed.actions')) -->
         <PluginSlot name="feed.actions" class="flex flex-col items-center gap-4" :slot-props="{ post: currentPost }" />
       </div>
+
+      <!-- Left: who drew it, rating, score, source; tap for the full panel -->
+      <FeedPostInfo
+        v-if="currentPost && $route.name === 'Home'"
+        :post="currentPost"
+        :class="focusChromeClass"
+        @open="togglePostDetails"
+      />
 
       <!-- "..." menu: comments and Danbooru shortcuts -->
       <MoreMenuSheet
@@ -351,6 +364,8 @@
 
 <script>
 import { Settings, Heart, ThumbsDown, Star, MoreHorizontal } from 'lucide-vue-next';
+import FeedPostInfo from './components/FeedPostInfo.vue';
+import FeedSourceTiles from './components/FeedSourceTiles.vue';
 import { mapState, mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from './stores/settings';
 import { usePlayerStore } from './stores/player';
@@ -395,6 +410,8 @@ export default {
     ThumbsDown,
     Star,
     MoreHorizontal,
+    FeedPostInfo,
+    FeedSourceTiles,
     BottomNavBar,
     CommentsSheet,
     MoreMenuSheet,
