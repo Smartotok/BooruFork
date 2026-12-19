@@ -8,6 +8,8 @@ import PostViewerView from '../views/PostViewerView.vue';
 import ProfileView from '../views/ProfileView.vue';
 import ProfileSettingsView from '../views/ProfileSettingsView.vue';
 import ProfileAnalyticsView from '../views/ProfileAnalyticsView.vue';
+import RecommendationSettingsView from '../views/RecommendationSettingsView.vue';
+import TagSearchView from '../views/TagSearchView.vue';
 import ProfilesView from '../views/ProfilesView.vue';
 import PluginsView from '../views/PluginsView.vue';
 import PluginBrowserView from '../views/PluginBrowserView.vue';
@@ -58,6 +60,16 @@ const routes = [
     path: '/profile/analytics',
     name: 'ProfileAnalytics',
     component: ProfileAnalyticsView,
+  },
+  {
+    path: '/profile/recommendations',
+    name: 'RecommendationSettings',
+    component: RecommendationSettingsView,
+  },
+  {
+    path: '/profile/search',
+    name: 'TagSearch',
+    component: TagSearchView,
   },
   {
     path: '/profile/profiles',

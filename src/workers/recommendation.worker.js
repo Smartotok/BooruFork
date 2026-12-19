@@ -70,6 +70,8 @@ export class RecommendationWorkerCore {
     this.ratingPreferences = null;
     this.mediaTypePreferences = null;
     this.avoidedTags = [...COMMON_TAGS];
+    this.likedTags = [];
+    this.dislikedTags = [];
     this.lastUpdateTime = 0;
     this.postScoreCache = new Map();
     this.strategyCursors = {};
@@ -203,6 +205,9 @@ export class RecommendationWorkerCore {
     } else {
       this.avoidedTags = [...COMMON_TAGS];
     }
+    // Tags the user added by hand: a soft nudge on ranking, never a filter
+    this.likedTags = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
+    this.dislikedTags = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
 
     const resetTimestamp = preferences.recommendationResetTime || 0;
     const now = Date.now();
@@ -563,6 +568,9 @@ export class RecommendationWorkerCore {
     } else {
       this.avoidedTags = [...COMMON_TAGS];
     }
+    // Tags the user added by hand: a soft nudge on ranking, never a filter
+    this.likedTags = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
+    this.dislikedTags = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
 
     this.initializeDefaultProfile();
     this.postScoreCache.clear();
@@ -739,11 +747,27 @@ export class RecommendationWorkerCore {
     return this.blendRankingScore(score, post);
   }
 
+  /**
+   * Multiplier from the tags the user picked by hand: each liked tag on a
+   * post lifts it (up to 2.25x), each disliked tag lowers it (down to 0.064x).
+   */
+  manualTagWeight(post) {
+    if (!this.likedTags?.length && !this.dislikedTags?.length) return 1;
+    const tags = new Set((post.tag_string || '').split(/\s+/).filter(Boolean));
+    let weight = 1;
+    let liked = 0;
+    for (const tag of this.likedTags) if (tags.has(tag) && liked++ < 2) weight *= 1.5;
+    let disliked = 0;
+    for (const tag of this.dislikedTags) if (tags.has(tag) && disliked++ < 3) weight *= 0.4;
+    return weight;
+  }
+
   blendRankingScore(score, post) {
     const blended = this.deepDive.blend(this.sessionInterest.blend(score, post, this.avoidedTags), post, this.avoidedTags, tagEmbedding);
     // Ranking multiplier from plugins (feedHooks.applyScoreHook), already
     // clamped there; checked again since it arrives on the post.
-    const weight = Number.isFinite(post._pluginWeight) ? Math.min(MAX_SCORE_WEIGHT, Math.max(0, post._pluginWeight)) : 1;
+    const pluginWeight = Number.isFinite(post._pluginWeight) ? Math.min(MAX_SCORE_WEIGHT, Math.max(0, post._pluginWeight)) : 1;
+    const weight = pluginWeight * this.manualTagWeight(post);
     // A dive asks for more of the same; normal browsing tires of repeats.
     if (this.deepDive.active) return blended * weight;
     return blended * weight * (1 - SATIATION_WEIGHT * this.sessionInterest.satiation(post, this.avoidedTags));

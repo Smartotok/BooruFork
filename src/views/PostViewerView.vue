@@ -135,6 +135,7 @@ import {
 import BooruImage from '../components/BooruImage.vue';
 import PostActionBurst from '../components/PostActionBurst.vue';
 import { Pause, Play } from 'lucide-vue-next';
+import { getSearchSession } from '../services/searchSession.js';
 import { postGestureMixin } from '../mixins/postGestureMixin';
 
 // How long the play glyph lingers while popping out after an unpause: the
@@ -244,12 +245,14 @@ export default {
           .map(i => i.metadata.post);
       } else if (this.source === 'reported') {
         postData = await ReportService.getReportedPosts();
+      } else if (this.source === 'search') {
+        postData = getSearchSession().posts;
       }
       this.posts = postData.filter(p => p && p.id);
       // Apply user filters (ratings, media type, tag whitelist/blacklist).
       // Skipped for reported posts: it's a management view and must stay in
       // sync with the unfiltered grid in ReportedPostsView.
-      if (this.source !== 'reported') {
+      if (this.source !== 'reported' && this.source !== 'search') {
         this.posts = await this.filterPostsBySettings(this.posts);
       }
       // Pause any videos that are still in the DOM from before filtering
