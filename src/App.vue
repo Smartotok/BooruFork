@@ -11,6 +11,14 @@
   <div class="min-h-screen bg-black text-white">
     <div class="h-screen relative overflow-hidden">
     
+      <!-- Tapping the art (anywhere outside the side panels) closes them -->
+      <div
+        v-if="showPostDetails || showSettingsSidebar"
+        class="absolute inset-0 z-40"
+        data-side-panel-backdrop
+        @click="closeSidePanels"
+      ></div>
+
       <!-- Post details sidebar -->
       <PostDetailsSidebar
         :show="showPostDetails"
@@ -815,6 +823,10 @@ export default {
                 this.linkCopied = false;
             }, 1500);
         });
+    },
+    closeSidePanels() {
+      this.showPostDetails = false;
+      this.showSettingsSidebar = false;
     },
     togglePostDetails() {
       this.showPostDetails = !this.showPostDetails;

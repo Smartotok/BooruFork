@@ -176,7 +176,7 @@
         </div>
       </div>
       
-      <div class="sticky z-10 -mx-4 px-4 pt-3 pb-2 bg-gradient-to-t from-black via-black/90 to-transparent" style="bottom: calc(4.5rem + env(safe-area-inset-bottom, 0));">
+      <div class="mt-4">
         <button
           @click="$emit('apply-settings')"
           class="w-full bg-pink-600 hover:bg-pink-700 text-white py-3 rounded-xl font-medium"
