@@ -87,6 +87,7 @@
       <!-- Tag management -->
       <div class="mb-3 rounded-xl bg-gray-900/70 p-3">
         <label class="text-sm font-medium block mb-1">Whitelist Tags</label>
+        <p class="text-xs text-gray-400 mb-1">Тег с ~ в начале (~cat) значит «или»: достаточно одного из таких тегов.</p>
         <p class="text-xs text-gray-400 mb-2">Показывать только арты с этими тегами.</p>
         <div class="mb-2">
           <TagInput placeholder="Add tag..." :exclude="whitelistTags" @submit="commitTag('whitelist', $event)" />

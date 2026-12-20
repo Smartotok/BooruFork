@@ -9,6 +9,7 @@
  */
 import StorageService from '../services/StorageService';
 import { postMatchesMedia } from '../services/mediaKinds';
+import { whitelistMatches } from '../services/whitelist';
 export const postFilterMixin = {
   methods: {
     async filterPostsBySettings(posts) {
@@ -31,7 +32,7 @@ export const postFilterMixin = {
 
         // Filter by Whitelist Tags
         if (settings.whitelistTags && settings.whitelistTags.length > 0) {
-          if (!settings.whitelistTags.every(tag => postTags.has(tag))) {
+          if (!whitelistMatches(postTags, settings.whitelistTags)) {
             return false;
           }
         }

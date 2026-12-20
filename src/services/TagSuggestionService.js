@@ -130,13 +130,13 @@ export class TagSuggestionService {
    * Danbooru's search box): [{ name, count }]. Slow or failing sources are
    * skipped after a few seconds.
    */
-  async popularSuggest(query, limit = 10) {
+  async popularSuggest(query, limit = 10, category = '') {
     const q = normalizeTag(query).replace(/\s+/g, '_'); if (!q) return [];
     const generation = this.generation;
     const lists = await Promise.all(this.adapters.map(adapter => {
       let timer;
       return Promise.race([
-        adapter.autocompleteTags(q, limit).catch(() => []),
+        adapter.autocompleteTags(q, limit, category).catch(() => []),
         new Promise(resolve => { timer = setTimeout(() => resolve([]), 3000); }),
       ]).finally(() => clearTimeout(timer));
     }));
@@ -149,7 +149,7 @@ export class TagSuggestionService {
       else if (tag.count !== null) known.count = (known.count || 0) + tag.count;
     }
     const result = [...merged.values()].sort((a, b) => (b.count ?? -1) - (a.count ?? -1)).slice(0, limit);
-    this.ingestTags(result.map(tag => tag.name), this.sources[0]);
+    if (!category) this.ingestTags(result.map(tag => tag.name), this.sources[0]);
     return result;
   }
   markRemoteQuery(query) { this.lastRemoteQuery = normalizeTag(query); }

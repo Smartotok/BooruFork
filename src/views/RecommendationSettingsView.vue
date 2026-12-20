@@ -77,7 +77,7 @@
       <div class="bg-gray-800 rounded-lg p-4 space-y-3" data-favorite-artists>
         <h2 class="text-lg font-medium text-pink-300">Любимые авторы</h2>
         <p class="text-xs text-gray-400">Арты этих художников поднимаются в ленте заметно выше и попадают на страницу «Для вас». Вводите имя так, как оно записано в теге (например kantoku).</p>
-        <TagInput placeholder="Добавить автора…" :exclude="artists" @submit="addArtist" />
+        <TagInput placeholder="Добавить автора…" category="artist" :exclude="artists" @submit="addArtist" />
         <div class="flex flex-wrap gap-2">
           <button v-for="tag in artists" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-200 text-sm" @click="removeArtist(tag)">{{ tag }} ✕</button>
           <span v-if="!artists.length" class="text-sm text-gray-500">Пока пусто</span>

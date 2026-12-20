@@ -85,6 +85,8 @@ const TAG_LOOKUP_RETRY_MS = 10 * 60 * 1000;
 // otherwise hold up every strategy in the batch until the network gave up.
 export const POST_REQUEST_TIMEOUT_MS = 6000;
 
+export const TAG_CATEGORY_IDS = { artist: 1, copyright: 3, character: 4 };
+
 const POOL_RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e', g: 'g', s: 's', q: 'q', e: 'e' };
 /** "g,s" for the ratings picked in settings, or '' when no filtering is needed. */
 export function poolRatingCodes(ratings) {
@@ -344,7 +346,18 @@ export class DanbooruAdapter extends BooruAdapter {
     }
 
     /** Tag suggestions ranked by popularity: [{ name, count }]. */
-    async autocompleteTags(query, limit = 10) {
+    async autocompleteTags(query, limit = 10, category = '') {
+        // One kind of tag only (artist / character / copyright): most-used first
+        const id = TAG_CATEGORY_IDS[category];
+        if (id !== undefined) {
+            const rows = await this.apiJson('/tags.json', {
+                'search[name_matches]': `${query}*`, 'search[category]': id, 'search[order]': 'count',
+                'search[hide_empty]': 'true', limit, only: 'name,post_count',
+            });
+            return (Array.isArray(rows) ? rows : [])
+                .map(row => ({ name: String((row && row.name) || '').trim(), count: row && Number.isFinite(row.post_count) ? row.post_count : null }))
+                .filter(tag => tag.name);
+        }
         const data = await this.apiJson('/autocomplete/tags.json', {
             'search[query]': query, 'search[type]': 'tag_query', 'search[limit]': limit,
         });

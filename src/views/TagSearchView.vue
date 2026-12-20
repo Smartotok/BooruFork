@@ -14,7 +14,17 @@
     </div>
 
     <div class="p-4 space-y-3">
-      <TagInput placeholder="Тег, например hatsune_miku" button-label="Искать" @submit="addTag" />
+      <div class="flex gap-2 overflow-x-auto" data-search-kinds>
+        <button
+          v-for="kind in kinds"
+          :key="kind.id"
+          type="button"
+          class="shrink-0 px-3 py-1.5 rounded-full text-sm border transition-colors"
+          :class="kind.id === kindId ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-300'"
+          @click="kindId = kind.id"
+        >{{ kind.label }}</button>
+      </div>
+      <TagInput :key="kindId" :category="kindId" :placeholder="currentKind.placeholder" button-label="Искать" @submit="addTag" />
       <SourceChips v-model="selectedSources" @update:model-value="tags.length && search()" />
       <div class="flex flex-wrap gap-2">
         <button v-for="tag in tags" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-300 text-sm" @click="removeTag(tag)">{{ tag }} ✕</button>
@@ -40,6 +50,13 @@ import { setSearchSession } from '../services/searchSession.js';
 const PAGE_SIZE = 40;
 const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
 
+const SEARCH_KINDS = [
+  { id: '', label: 'Все теги', placeholder: 'Тег, например hatsune_miku' },
+  { id: 'character', label: 'Персонажи', placeholder: 'Персонаж, например hatsune_miku' },
+  { id: 'artist', label: 'Авторы', placeholder: 'Автор, например kantoku' },
+  { id: 'copyright', label: 'Франшизы', placeholder: 'Франшиза, например vocaloid' },
+];
+
 // The last search, kept while the viewer is open so Back returns to it
 let last = null;
 
@@ -47,13 +64,16 @@ export default {
   name: 'TagSearchView',
   components: { PostGrid, TagInput, SourceChips },
   data() {
-    return { tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [] };
+    return { kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [] };
   },
   mounted() {
     if (last) Object.assign(this, last);
   },
   beforeUnmount() {
     last = { tags: this.tags, posts: this.posts, page: this.page, done: this.done, searched: this.searched, selectedSources: this.selectedSources };
+  },
+  computed: {
+    currentKind() { return SEARCH_KINDS.find(k => k.id === this.kindId) || SEARCH_KINDS[0]; },
   },
   methods: {
     addTag(tag) {

@@ -14,6 +14,7 @@
 
 import StorageService from './StorageService';
 import { filetypeTerm } from './mediaKinds';
+import { whitelistMatches } from './whitelist';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -330,7 +331,7 @@ class RecommendationSystem {
       if (blacklist.some(tag => tagString.includes(' ' + String(tag).toLowerCase() + ' '))) return false;
 
       if (whitelist.length > 0) {
-        if (!whitelist.every(tag => tagString.includes(' ' + String(tag).toLowerCase() + ' '))) {
+        if (!whitelistMatches(new Set(tagString.trim().split(' ')), whitelist)) {
           return false;
         }
       }

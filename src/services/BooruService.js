@@ -13,6 +13,7 @@
  */
 
 import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter, PixivAdapter } from './BooruAdapters';
+import { orTermsForGelbooru, dropOrTerms } from './whitelist.js';
 import { resolveQuery } from './tagAliases.js';
 import { registerRefererMediaSources } from './mediaUrl.js';
 import StorageService from './StorageService';
@@ -168,6 +169,11 @@ class BooruService {
      */
     async paramsForAdapter(adapter, params) {
         if (!params.tags || adapter.type === 'danbooru' || adapter.type === 'pixiv') return params;
+        // OR tags (~tag) are written differently per engine
+        if (params.tags.includes('~')) {
+            const adapted = adapter.type === 'gelbooru' ? orTermsForGelbooru(params.tags) : dropOrTerms(params.tags);
+            params = { ...params, tags: adapted };
+        }
         try {
             const dictionary = await this.aliasDictionary();
             const tags = await Promise.race([
