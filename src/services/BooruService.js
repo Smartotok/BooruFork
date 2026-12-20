@@ -63,8 +63,21 @@ class BooruService {
 
     async setActiveSources(sources, save = true) {
         console.log(`Setting active Booru sources:`, sources);
+        // A broken saved entry must not take every source down with it
+        let usable = (Array.isArray(sources) ? sources : []).filter(s => s && s.url);
+        if (usable.length === 0) usable = [{ type: 'danbooru', url: 'https://danbooru.donmai.us', name: 'Danbooru' }];
+        const built = [];
+        for (const source of usable) {
+            try { built.push({ source, adapter: this.createAdapter(source) }); }
+            catch (error) { console.warn('[BooruService] Skipping source', source && source.name, error.message); }
+        }
+        if (built.length === 0) {
+            const fallback = { type: 'danbooru', url: 'https://danbooru.donmai.us', name: 'Danbooru' };
+            built.push({ source: fallback, adapter: this.createAdapter(fallback) });
+        }
+        sources = built.map(b => b.source);
         this.activeSources = sources;
-        this.adapters = sources.map(source => this.createAdapter(source));
+        this.adapters = built.map(b => b.adapter);
 
         // Tell the media layer which custom sources need a Referer-carrying
         // fetch (hotlink-protected engines), so their images load in both the

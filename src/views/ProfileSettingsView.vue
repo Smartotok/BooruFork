@@ -560,6 +560,9 @@
                     Save Sources
                   </button>
                 </div>
+                <button @click="resetSources" class="mt-2 w-full text-xs text-gray-400 underline" data-reset-sources>
+                  Вернуть источники по умолчанию (Danbooru)
+                </button>
               </div>
 
               <!-- Connection Test Results -->
@@ -923,7 +926,14 @@
   </div>
 </template>
 
-<script>/* global __APP_VERSION__, __APP_BUILD__ */
+<script>
+const DEFAULT_SOURCES = [
+  { name: 'Danbooru', type: 'danbooru', url: 'https://danbooru.donmai.us' },
+  { name: 'Safebooru', type: 'gelbooru', url: 'https://safebooru.org' },
+  { name: 'Gelbooru', type: 'gelbooru', url: 'https://gelbooru.com' },
+  { name: 'Pixiv', type: 'pixiv', url: 'https://www.pixiv.net' },
+];
+/* global __APP_VERSION__, __APP_BUILD__ */
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { useInteractionsStore } from '../stores/interactions';
@@ -971,7 +981,7 @@ export default {
       slideDirection: 'slide-left',
 
       // Source Management
-      predefinedSources: [],
+      predefinedSources: DEFAULT_SOURCES.map(s => ({ ...s })),
       localActiveSources: [],
       showAddSource: false,
       newSource: { name: '', url: '', type: 'gelbooru' },
@@ -1083,10 +1093,12 @@ export default {
   },
   async mounted() {
     useUpdaterStore().detectStoreManaged().then(managed => { this.updatesFromStore = managed; });
-    // Ensure the settings store is loaded before reading override tags
-    await useSettingsStore().initialize();
+    // Ensure the settings store is loaded before reading override tags. A
+    // failure here must not leave the page without its sources.
+    try { await useSettingsStore().initialize(); } catch (error) { console.warn('[Settings] initialize failed:', error); }
 
-    const preferences = await StorageService.getPreferences();
+    let preferences = {};
+    try { preferences = (await StorageService.getPreferences()) || {}; } catch (error) { console.warn('[Settings] preferences unreadable:', error); }
 
     if (preferences.avoidedTags && Array.isArray(preferences.avoidedTags)) {
       this.avoidedTagsInput = preferences.avoidedTags.join(' ');
@@ -1094,15 +1106,11 @@ export default {
       this.avoidedTagsInput = COMMON_TAGS.join(' ');
     }
 
-    const defaultSources = [
-      { name: 'Danbooru', type: 'danbooru', url: 'https://danbooru.donmai.us' },
-      { name: 'Safebooru', type: 'gelbooru', url: 'https://safebooru.org' },
-      { name: 'Gelbooru', type: 'gelbooru', url: 'https://gelbooru.com' },
-      { name: 'Pixiv', type: 'pixiv', url: 'https://www.pixiv.net' },
-    ];
-    this.predefinedSources = defaultSources;
+    const defaultSources = this.predefinedSources;
 
-    this.localActiveSources = preferences.activeSources || (this.activeSource ? [this.activeSource] : [defaultSources[0]]);
+    this.localActiveSources = (Array.isArray(preferences.activeSources) && preferences.activeSources.length > 0)
+      ? preferences.activeSources
+      : (this.activeSource ? [this.activeSource] : [defaultSources[0]]);
 
     const sourceConfigs = preferences.sourceConfigs || {};
     // Restore saved credentials for both built-in and custom sources. The
@@ -1348,6 +1356,14 @@ export default {
         this.localActiveSources.splice(activeIndex, 1);
       }
       this.saveSettings();
+    },
+    // Recovery when the saved sources are broken and no art loads
+    async resetSources() {
+      this.localActiveSources = [this.predefinedSources[0]];
+      try {
+        await BooruService.setActiveSources([{ ...this.predefinedSources[0] }]);
+        this.checkAllSourceStatus();
+      } catch (error) { console.warn('[Settings] reset sources failed:', error); }
     },
     async saveSources() {
       if (this.localActiveSources.length === 0) {

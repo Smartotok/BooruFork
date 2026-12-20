@@ -22,6 +22,7 @@
       :src="inFlowStage.src"
       :alt="alt"
       :class="{ 'h-full': true }"
+      :style="coverPreviewStyle"
       v-bind="$attrs"
       @load="onInFlowLoad"
       @error="onInFlowError"
@@ -109,6 +110,15 @@ export default {
     },
     previewInFlow() {
       return this.inFlowStage.kind === 'preview';
+    },
+    // Once the original is up the preview underneath is hidden (after the fade
+    // finishes). Otherwise transparent or animated images (GIF, PNG, WebP)
+    // show the still preview through their clear pixels: a ghost image.
+    coverPreviewStyle() {
+      if (this.fullLoaded && this.previewInFlow && this.fullStage) {
+        return { opacity: 0, transition: 'opacity 0s linear 0.25s' };
+      }
+      return null;
     },
     sampleStage() {
       if (!this.loadSample) return null;
