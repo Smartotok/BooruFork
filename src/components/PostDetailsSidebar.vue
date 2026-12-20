@@ -48,11 +48,11 @@
         </div>
 
         <!-- Tag sections ordered and colored to match Danbooru -->
-        <TagSection v-if="tagGroups.artist" title="Artist Tags" :tagString="tagGroups.artist" colorClass="bg-pink-900" @tag-click="addTagToWhitelist" />
-        <TagSection v-if="tagGroups.copyright" title="Copyright Tags" :tagString="tagGroups.copyright" colorClass="bg-[#c797ff] text-gray-900" @tag-click="addTagToWhitelist" />
-        <TagSection v-if="tagGroups.character" title="Character Tags" :tagString="tagGroups.character" colorClass="bg-green-900" @tag-click="addTagToWhitelist" />
-        <TagSection v-if="tagGroups.general" title="General Tags" :tagString="tagGroups.general" colorClass="bg-gray-700" @tag-click="addTagToWhitelist" />
-        <details v-if="tagGroups.meta" class="group"><summary class="cursor-pointer text-sm text-gray-400 py-1">Мета-теги</summary><TagSection title="Meta Tags" :tagString="tagGroups.meta" colorClass="bg-[#ead084] text-gray-900" @tag-click="addTagToWhitelist" /></details>
+        <TagSection v-if="tagGroups.artist" title="Artist Tags" :tagString="tagGroups.artist" colorClass="bg-pink-900" @tag-click="openTagMenu" />
+        <TagSection v-if="tagGroups.copyright" title="Copyright Tags" :tagString="tagGroups.copyright" colorClass="bg-[#c797ff] text-gray-900" @tag-click="openTagMenu" />
+        <TagSection v-if="tagGroups.character" title="Character Tags" :tagString="tagGroups.character" colorClass="bg-green-900" @tag-click="openTagMenu" />
+        <TagSection v-if="tagGroups.general" title="General Tags" :tagString="tagGroups.general" colorClass="bg-gray-700" @tag-click="openTagMenu" />
+        <details v-if="tagGroups.meta" class="group"><summary class="cursor-pointer text-sm text-gray-400 py-1">Мета-теги</summary><TagSection title="Meta Tags" :tagString="tagGroups.meta" colorClass="bg-[#ead084] text-gray-900" @tag-click="openTagMenu" /></details>
 
         <!-- Fallback if specific tags don't exist but master string does -->
         <TagSection
@@ -60,7 +60,7 @@
           title="All Tags"
           :tagString="post.tag_string"
           colorClass="bg-gray-700"
-          @tag-click="addTagToWhitelist"
+          @tag-click="openTagMenu"
         />
 
         <details>
@@ -136,12 +136,17 @@
         {{ tagPop.text }}
       </div>
     </Teleport>
+    <TagRadialMenu v-if="tagMenu" :tag="tagMenu.tag" :x="tagMenu.x" :y="tagMenu.y" @pick="onTagAction" @close="tagMenu = null" />
   </div>
 </template>
 
 <script>
 import TagSection from './TagSection.vue';
 import { normalizeMedia } from '../services/mediaKinds';
+import TagRadialMenu from './TagRadialMenu.vue';
+import StorageService from '../services/StorageService';
+import RecommendationSystem from '../services/RecommendationSystem';
+import { nextTagLists, TAG_ACTION_MESSAGES } from '../services/tagActions';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
 import PluginSlot from './plugins/PluginSlot.vue';
@@ -154,7 +159,7 @@ import { useInteractionsStore } from '../stores/interactions';
 export default {
   name: 'PostDetailsSidebar',
   mixins: [liveCategoriesMixin],
-  components: { TagSection, Share2, PluginSlot },
+  components: { TagSection, Share2, PluginSlot, TagRadialMenu },
   props: {
     show: Boolean,
     post: Object,
@@ -164,6 +169,7 @@ export default {
     return {
       linkCopied: false,
       tagPop: null,
+      tagMenu: null,
     };
   },
   computed: {
@@ -246,6 +252,29 @@ export default {
     // "I like what this post has" to "show me more of it". The feed is
     // refreshed straight away so the new filter is visible without an
     // Apply Settings round trip.
+    // Tapping a tag opens the round menu around the finger
+    openTagMenu(tag, event) {
+      if (!tag) return;
+      const e = event || {};
+      this.tagMenu = { tag, x: Number.isFinite(e.clientX) ? e.clientX : window.innerWidth / 2, y: Number.isFinite(e.clientY) ? e.clientY : window.innerHeight / 2 };
+    },
+    async onTagAction(action) {
+      const menu = this.tagMenu;
+      this.tagMenu = null;
+      if (!menu) return;
+      const { tag } = menu;
+      const pseudoEvent = { clientX: menu.x, clientY: menu.y };
+      if (action === 'search') { this.addTagToWhitelist(tag, pseudoEvent); return; }
+      const settings = useSettingsStore();
+      try {
+        if (action === 'block') settings.addBlacklistTag(tag);
+        const prefs = (await StorageService.getPreferences()) || {};
+        await StorageService.storePreferences(nextTagLists(prefs, action, tag));
+        if (this.post) useInteractionsStore().logInteraction({ postId: this.post.id, type: 'tagTap', value: action === 'dislike' || action === 'block' ? -1 : 1, metadata: { post: this.post, tag } });
+        RecommendationSystem.updateUserProfile().catch(() => {});
+      } catch { /* the tap still gets its feedback below */ }
+      this.showTagPop(TAG_ACTION_MESSAGES[action](tag), pseudoEvent);
+    },
     addTagToWhitelist(tag, event) {
       if (!tag) return;
       const settings = useSettingsStore();

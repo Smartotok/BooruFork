@@ -89,12 +89,13 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TagInput, TagOverridesCard },
   data() {
-    return { liked: [], disliked: [], v2: true };
+    return { liked: [], disliked: [], boosted: [], v2: true };
   },
   async mounted() {
     const preferences = await StorageService.getPreferences();
     this.liked = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.disliked = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
+    this.boosted = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
     this.v2 = preferences.rankingVersion !== 'v1';
   },
   methods: {
@@ -120,7 +121,7 @@ export default {
       this.saveTimer = setTimeout(() => this.persist(), 0);
     },
     async persist() {
-      await StorageService.storePreferences({ likedTags: this.liked, dislikedTags: this.disliked });
+      await StorageService.storePreferences({ likedTags: this.liked, dislikedTags: this.disliked, boostedTags: this.boosted.filter(t => this.liked.includes(t)) });
       // The feed rebuilds its profile only on change; apply now
       RecommendationSystem.updateUserProfile().catch(() => {});
     },

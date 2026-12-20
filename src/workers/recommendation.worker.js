@@ -73,6 +73,7 @@ export class RecommendationWorkerCore {
     this.avoidedTags = [...COMMON_TAGS];
     this.likedTags = [];
     this.dislikedTags = [];
+    this.boostedTags = [];
     this.rankingVersion = 'v2';
     this.entityMemory = new EntityMemory();
     this.entityMemoryReady = false;
@@ -212,6 +213,7 @@ export class RecommendationWorkerCore {
     // Tags the user added by hand: a soft nudge on ranking, never a filter
     this.likedTags = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.dislikedTags = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
+    this.boostedTags = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
     this.rankingVersion = preferences.rankingVersion === 'v1' ? 'v1' : 'v2';
 
     const resetTimestamp = preferences.recommendationResetTime || 0;
@@ -579,6 +581,7 @@ export class RecommendationWorkerCore {
     // Tags the user added by hand: a soft nudge on ranking, never a filter
     this.likedTags = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.dislikedTags = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
+    this.boostedTags = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
 
     this.initializeDefaultProfile();
     this.postScoreCache.clear();
@@ -788,14 +791,15 @@ export class RecommendationWorkerCore {
 
   /**
    * Multiplier from the tags the user picked by hand: each liked tag on a
-   * post lifts it (up to 2.25x), each disliked tag lowers it (down to 0.064x).
+   * post lifts it (up to 2.25x; "more of this" tags lift 2.2x each), each disliked tag lowers it (down to 0.064x).
    */
   manualTagWeight(post) {
     if (!this.likedTags?.length && !this.dislikedTags?.length) return 1;
     const tags = new Set((post.tag_string || '').split(/\s+/).filter(Boolean));
     let weight = 1;
     let liked = 0;
-    for (const tag of this.likedTags) if (tags.has(tag) && liked++ < 2) weight *= 1.5;
+    const boosted = new Set(this.boostedTags || []);
+    for (const tag of this.likedTags) if (tags.has(tag) && liked++ < 2) weight *= boosted.has(tag) ? 2.2 : 1.5;
     let disliked = 0;
     for (const tag of this.dislikedTags) if (tags.has(tag) && disliked++ < 3) weight *= 0.4;
     return weight;

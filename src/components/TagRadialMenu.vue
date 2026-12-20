@@ -1,0 +1,56 @@
+<!--
+  A round menu that opens around the tapped tag: five actions on a circle.
+  Emits 'pick' with the action id and 'close'.
+-->
+<template>
+  <Teleport to="body">
+    <div class="fixed inset-0 z-[80]" role="dialog" aria-label="Действия с тегом" data-tag-radial @click.self="$emit('close')">
+      <div class="absolute inset-0 bg-black/50" @click="$emit('close')"></div>
+      <div class="absolute" :style="{ left: cx + 'px', top: cy + 'px' }">
+        <div class="absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full bg-gray-900/95 border border-pink-600 flex items-center justify-center text-center px-2 text-xs font-medium text-white break-all leading-tight" data-tag-radial-center>{{ tag.replace(/_/g, ' ') }}</div>
+        <button
+          v-for="(item, i) in items"
+          :key="item.id"
+          type="button"
+          class="absolute -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-gray-800 border border-gray-600 active:bg-pink-600 text-white flex flex-col items-center justify-center shadow-lg"
+          :style="{ left: pos[i].x + 'px', top: pos[i].y + 'px' }"
+          :data-tag-action="item.id"
+          @click="$emit('pick', item.id)"
+        >
+          <span class="text-xl leading-none">{{ item.icon }}</span>
+          <span class="text-[10px] mt-0.5 leading-none">{{ item.label }}</span>
+        </button>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<script>
+import { TAG_ACTIONS } from '../services/tagActions';
+
+const RADIUS = 96;
+const EDGE = RADIUS + 44;
+
+export default {
+  name: 'TagRadialMenu',
+  props: {
+    tag: { type: String, required: true },
+    x: { type: Number, default: 0 },
+    y: { type: Number, default: 0 },
+  },
+  emits: ['pick', 'close'],
+  computed: {
+    items() { return TAG_ACTIONS; },
+    // Keep the whole circle on the screen
+    cx() { return Math.min(Math.max(this.x, EDGE), Math.max(EDGE, window.innerWidth - EDGE)); },
+    cy() { return Math.min(Math.max(this.y, EDGE), Math.max(EDGE, window.innerHeight - EDGE)); },
+    pos() {
+      const n = TAG_ACTIONS.length;
+      return TAG_ACTIONS.map((_, i) => {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        return { x: Math.cos(angle) * RADIUS, y: Math.sin(angle) * RADIUS };
+      });
+    },
+  },
+};
+</script>

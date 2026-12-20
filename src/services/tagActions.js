@@ -1,0 +1,40 @@
+// What tapping a tag in the post details can do. The manual lists live in the
+// recommendation preferences: liked (x1.5), "more of this" (liked + boosted,
+// stronger) and disliked. Blocking and searching use the feed's own lists.
+
+export const TAG_ACTIONS = [
+  { id: 'more', icon: '🔥', label: 'Больше' },
+  { id: 'like', icon: '👍', label: 'Нравится' },
+  { id: 'search', icon: '🔍', label: 'В поиск' },
+  { id: 'block', icon: '🚫', label: 'Блок' },
+  { id: 'dislike', icon: '👎', label: 'Не нравится' },
+];
+
+const without = (list, tag) => list.filter(t => t !== tag);
+const withTag = (list, tag) => (list.includes(tag) ? list : [...list, tag]);
+
+/** New { likedTags, dislikedTags, boostedTags } after one action on one tag. */
+export function nextTagLists(prefs, action, tag) {
+  let liked = Array.isArray(prefs && prefs.likedTags) ? prefs.likedTags : [];
+  let disliked = Array.isArray(prefs && prefs.dislikedTags) ? prefs.dislikedTags : [];
+  let boosted = Array.isArray(prefs && prefs.boostedTags) ? prefs.boostedTags : [];
+  if (action === 'more') {
+    liked = withTag(liked, tag); boosted = withTag(boosted, tag); disliked = without(disliked, tag);
+  } else if (action === 'like') {
+    liked = withTag(liked, tag); boosted = without(boosted, tag); disliked = without(disliked, tag);
+  } else if (action === 'dislike' || action === 'block') {
+    disliked = action === 'dislike' ? withTag(disliked, tag) : without(disliked, tag);
+    liked = without(liked, tag); boosted = without(boosted, tag);
+  }
+  // Boosted tags are always liked ones
+  boosted = boosted.filter(t => liked.includes(t));
+  return { likedTags: liked, dislikedTags: disliked, boostedTags: boosted };
+}
+
+export const TAG_ACTION_MESSAGES = {
+  more: tag => `Буду показывать больше «${tag}»`,
+  like: tag => `«${tag}» нравится`,
+  dislike: tag => `«${tag}» не нравится`,
+  block: tag => `«${tag}» в чёрном списке`,
+  search: tag => `«${tag}» добавлен в поиск`,
+};

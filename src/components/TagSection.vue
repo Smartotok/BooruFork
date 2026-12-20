@@ -8,7 +8,7 @@
         class="px-2 py-0.5 rounded text-xs cursor-pointer hover:opacity-80 transition-opacity"
         :class="colorClass"
         :data-tag="tag"
-        :title="`Add '${tag}' to whitelist`"
+        :title="`Actions for '${tag}'`"
         @click="$emit('tag-click', tag, $event)"
       >
         {{ tag }}
@@ -35,7 +35,7 @@
 export default {
   name: 'TagSection',
   // tag-click fires with the tag name so the host (the Post Details sidebar)
-  // can send it straight to the whitelist.
+  // can open its round action menu.
   emits: ['tag-click'],
   props: {
     title: String,
