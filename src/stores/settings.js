@@ -10,6 +10,7 @@ export const useSettingsStore = defineStore('settings', {
         // 'vertical' = endless scroll, 'horizontal' = swipe left/right page by page
         scrollStyle: 'vertical',
         dislikeAutoAdvance: true,
+        freezeRecommendations: false,
         autoScrollSeconds: 5,
         autoScrollWaitForVideo: true,
         autoScrollSpeed: 'medium',
@@ -181,6 +182,7 @@ export const useSettingsStore = defineStore('settings', {
                     autoScroll: this.autoScroll,
                     scrollStyle: this.scrollStyle,
                     dislikeAutoAdvance: this.dislikeAutoAdvance,
+                    freezeRecommendations: this.freezeRecommendations,
                     autoScrollSeconds: this.autoScrollSeconds,
                     autoScrollWaitForVideo: this.autoScrollWaitForVideo,
                     autoScrollSpeed: this.autoScrollSpeed,

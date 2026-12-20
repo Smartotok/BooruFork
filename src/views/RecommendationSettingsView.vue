@@ -128,6 +128,8 @@
         </div>
       </div>
 
+      <TagRulesCard />
+
       <TagOverridesCard />
     </div>
   </div>
@@ -139,10 +141,11 @@ import RecommendationSystem from '../services/RecommendationSystem';
 import TagInput from '../components/TagInput.vue';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
+import TagRulesCard from '../components/TagRulesCard.vue';
 
 export default {
   name: 'RecommendationSettingsView',
-  components: { TagInput, TagOverridesCard },
+  components: { TagInput, TagOverridesCard, TagRulesCard },
   data() {
     return { liked: [], disliked: [], boosted: [], artists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },

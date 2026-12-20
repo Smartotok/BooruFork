@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import StorageService from '../services/StorageService'
 import RecommendationSystem, { deepDiveState } from '../services/RecommendationSystem'
+import { useSettingsStore } from './settings'
 
 // The only interactions getPostStatus reads. Views and watch time make up
 // most of the history and each carries a full post copy.
@@ -27,7 +28,15 @@ export const useInteractionsStore = defineStore('interactions', {
             const diving = interaction.metadata?.deepDive ?? deepDiveState.active
             // Route real UI interactions through the session learner before
             // persistence; recording here separately would lose its weight.
-            try {
+            if (useSettingsStore().freezeRecommendations) {
+                // Frozen: the like / favorite / dislike marks still show on the
+                // post, but nothing is learned from them, and watch time is dropped
+                if (STATUS_TYPES.includes(interaction.type)) {
+                    await StorageService.storeInteraction({ ...interaction, metadata: { ...interaction.metadata, profileWeight: 0, frozen: true } })
+                } else {
+                    return
+                }
+            } else try {
                 await RecommendationSystem.trackInteraction(interaction.postId, interaction.type, interaction.value, interaction.metadata?.post, false, { deepDive: diving, mediaDuration: interaction.metadata?.mediaDuration, tag: interaction.metadata?.tag, autoScroll: interaction.metadata?.autoScroll })
             } catch (error) {
                 console.warn('[Interactions] Session learner unavailable:', error.message)

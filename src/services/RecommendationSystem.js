@@ -15,6 +15,7 @@
 import StorageService from './StorageService';
 import { filetypeTerm } from './mediaKinds';
 import { whitelistMatches } from './whitelist';
+import { passesRules } from './tagRules';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -348,9 +349,20 @@ class RecommendationSystem {
    * leaking other content. Posts without a rating are kept: every built-in
    * adapter fills one in.
    */
+  /** Read the user's tag rules ("if tag A then ...") for the filter below. */
+  async loadTagRules() {
+    try {
+      const preferences = (await StorageService.getPreferences()) || {};
+      this.tagRules = Array.isArray(preferences.tagRules) ? preferences.tagRules : [];
+    } catch { this.tagRules = this.tagRules || []; }
+  }
+
   applyContentFilters(posts, { blacklist = [], selectedRatings = [] } = {}) {
     const ratingCodes = new Set(selectedRatings.map(rating => RATING_CODES[rating] || rating));
-    const allowed = this.applyClientSideFilters(posts, { blacklist });
+    let allowed = this.applyClientSideFilters(posts, { blacklist });
+    if (this.tagRules && this.tagRules.length) {
+      allowed = allowed.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules));
+    }
     if (ratingCodes.size === 0) return allowed;
     return allowed.filter(post => !post.rating || ratingCodes.has(RATING_CODES[post.rating] || post.rating));
   }
@@ -375,6 +387,7 @@ class RecommendationSystem {
   }
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {
+    await this.loadTagRules();
     const modeGeneration = deepDiveState.generation;
     const poolEpoch = this.poolEpoch;
     // Override rules and plugins this batch is fetched under; its posts carry
