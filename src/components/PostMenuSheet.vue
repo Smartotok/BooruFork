@@ -41,7 +41,7 @@ export default {
   },
   emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile'],
   data() {
-    return { favorited: null, busy: false, notice: '', noticeError: false, adapter: null };
+    return { favorited: null, vote: 0, busy: false, notice: '', noticeError: false, adapter: null };
   },
   computed: {
     isDanbooru() {
@@ -57,6 +57,8 @@ export default {
       ];
       if (this.isDanbooru) {
         items.push({ id: 'favorite', icon: this.favorited ? '💔' : '⭐', label: this.favorited ? 'Убрать из любимого' : 'Добавить в любимое' });
+        items.push({ id: 'voteUp', icon: '👍', label: this.vote === 1 ? 'Оценка + (поставлена)' : 'Оценить +' });
+        items.push({ id: 'voteDown', icon: '👎', label: this.vote === -1 ? 'Оценка − (поставлена)' : 'Оценить −' });
         items.push({ id: 'history', icon: '🕘', label: 'Открыть историю тегов' });
       }
       items.push(
@@ -94,7 +96,31 @@ export default {
           this.say((await copyToClipboard(this.postUrl)) ? 'Ссылка скопирована.' : 'Не удалось скопировать ссылку.', false);
           break;
         case 'favorite': await this.toggleFavorite(); break;
+        case 'voteUp': await this.castVote(1); break;
+        case 'voteDown': await this.castVote(-1); break;
       }
+    },
+    async castVote(score) {
+      if (!this.adapter) this.adapter = await BooruService.danbooru();
+      if (!this.adapter || !this.adapter.isSignedIn) {
+        this.say('Чтобы ставить оценки, войдите в Danbooru: Настройки профиля → Источники → значок ключа.', true);
+        return;
+      }
+      this.busy = true;
+      try {
+        if (this.vote === score) {
+          await this.adapter.unvotePost(this.post.id);
+          this.vote = 0;
+          this.say('Оценка убрана.');
+        } else {
+          await this.adapter.votePost(this.post.id, score);
+          this.vote = score;
+          this.say(score > 0 ? 'Поставлено +1.' : 'Поставлено −1.');
+        }
+      } catch (e) {
+        this.say('Не получилось: ' + (e && e.message ? e.message : 'ошибка сети'), true);
+      }
+      this.busy = false;
     },
     async toggleFavorite() {
       if (!this.adapter) this.adapter = await BooruService.danbooru();

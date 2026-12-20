@@ -332,10 +332,12 @@ export default {
       };
     },
     containerStyle() {
+      // Page-by-page mode turns the vertical drag off: swipes change the page
+      const paged = this.scrollStyle === 'horizontal' ? 'overflow-y: hidden; ' : '';
       if (this.disableScrollAnimation) {
-        return 'scroll-snap-stop: always; overscroll-behavior-y: contain';
+        return paged + 'scroll-snap-stop: always; overscroll-behavior-y: contain';
       }
-      return '';
+      return paged;
     },
     // Alias to match template if needed, or just updated template to use 'muted'
     // The template uses 'isMuted' prop, so we alias it or change template.
@@ -1109,6 +1111,20 @@ export default {
       if (action !== 'next' && action !== 'previous') return;
       event.preventDefault();
       this.scrollToPostIndex(this.currentPostIndex + (action === 'next' ? 1 : -1));
+    },
+    // Swipe left = next post, swipe right = previous (page-by-page mode).
+    onPageSwipe(dx) {
+      const container = this.$refs.feedContainer;
+      if (!container || container.clientHeight === 0) return;
+      const target = this.currentPostIndex + (dx < 0 ? 1 : -1);
+      if (target < 0 || target > this.lastScrollIndex) return;
+      container.scrollTo({ top: target * container.clientHeight, behavior: 'auto' });
+      if (!this.disableScrollAnimation && typeof container.animate === 'function') {
+        container.animate(
+          [{ transform: `translateX(${dx < 0 ? '22%' : '-22%'})`, opacity: 0.35 }, { transform: 'translateX(0)', opacity: 1 }],
+          { duration: 200, easing: 'ease-out' },
+        );
+      }
     },
     scrollToPostIndex(index) {
       const container = this.$refs.feedContainer;

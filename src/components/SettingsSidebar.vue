@@ -12,6 +12,22 @@
       <!-- Scrolling -->
       <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-1">
         <h3 class="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Прокрутка</h3>
+        <div class="text-sm font-medium mt-2 mb-2">Стиль прокрутки</div>
+        <div class="grid grid-cols-2 gap-2 mb-2" data-scroll-style>
+          <button
+            type="button"
+            class="py-2 rounded-lg text-sm border transition-colors"
+            :class="scrollStyle !== 'horizontal' ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-400'"
+            @click="scrollStyle = 'vertical'"
+          >Лента ↕</button>
+          <button
+            type="button"
+            class="py-2 rounded-lg text-sm border transition-colors"
+            :class="scrollStyle === 'horizontal' ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-400'"
+            @click="scrollStyle = 'horizontal'"
+          >Свайп ↔</button>
+        </div>
+        <p class="text-xs text-gray-400 mb-1">{{ scrollStyle === 'horizontal' ? 'Листайте пальцем влево и вправо: влево — следующий арт, вправо — предыдущий.' : 'Бесконечная лента: листайте вверх и вниз.' }}</p>
         <ToggleRow v-model="autoScroll" label="Auto-scroll" />
         <div v-if="autoScroll" class="pb-2 pl-3 border-l border-gray-700 ml-1">
           <label class="text-xs text-gray-400 block mb-1">Seconds between scrolls</label>
@@ -222,7 +238,7 @@ export default {
   computed: {
     ...mapWritableState(useSettingsStore, [
       'autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos',
-      'mediaType', 'whitelistTags', 'blacklistTags', 'focusMode'
+      'mediaType', 'whitelistTags', 'blacklistTags', 'focusMode', 'scrollStyle'
     ]),
     ...mapWritableState(usePlayerStore, ['defaultMuted']),
   },

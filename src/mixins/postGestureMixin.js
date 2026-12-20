@@ -66,8 +66,12 @@ export const postGestureMixin = {
       'swipeRightToFavorite',
       'swipeLeftToDislike',
       'holdToSeek',
+      'scrollStyle',
     ]),
-    ...mapState(useEffectsStore, ['bursts'])
+    ...mapState(useEffectsStore, ['bursts']),
+    pagedSwipes() {
+      return this.scrollStyle === 'horizontal';
+    },
   },
   methods: {
     /** Burst queued for this post, or null when there is nothing to play. */
@@ -163,7 +167,7 @@ export const postGestureMixin = {
     onMediaPointerDown(post, event) {
       if (!post) return;
       // No gesture armed: leave the pointer alone so scrolling stays native.
-      if (!this.swipeRightToFavorite && !this.swipeLeftToDislike && !this.holdToSeek) return;
+      if (!this.pagedSwipes && !this.swipeRightToFavorite && !this.swipeLeftToDislike && !this.holdToSeek) return;
       if (event.button !== undefined && event.button !== 0) return;
 
       // Deliberately NO setPointerCapture here: capturing on every press
@@ -251,6 +255,11 @@ export const postGestureMixin = {
       if (Math.abs(dx) < SWIPE_MIN_PX) return;
 
       this._suppressTaps();
+      if (this.pagedSwipes) {
+        // Page-by-page mode: a swipe turns the page instead of liking
+        if (typeof this.onPageSwipe === 'function') this.onPageSwipe(dx);
+        return;
+      }
       if (dx > 0) {
         if (this.swipeRightToFavorite) this.$emit('post-favorite-request', g.post);
       } else if (this.swipeLeftToDislike) {

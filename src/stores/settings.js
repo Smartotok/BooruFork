@@ -7,6 +7,8 @@ export const useSettingsStore = defineStore('settings', {
     state: () => ({
         // Default values - will be overwritten by initialize()
         autoScroll: false,
+        // 'vertical' = endless scroll, 'horizontal' = swipe left/right page by page
+        scrollStyle: 'vertical',
         autoScrollSeconds: 5,
         autoScrollWaitForVideo: true,
         autoScrollSpeed: 'medium',
@@ -173,6 +175,7 @@ export const useSettingsStore = defineStore('settings', {
             await StorageService.saveAppSettings({
                 settings: {
                     autoScroll: this.autoScroll,
+                    scrollStyle: this.scrollStyle,
                     autoScrollSeconds: this.autoScrollSeconds,
                     autoScrollWaitForVideo: this.autoScrollWaitForVideo,
                     autoScrollSpeed: this.autoScrollSpeed,

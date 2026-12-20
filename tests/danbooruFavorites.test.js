@@ -45,3 +45,18 @@ describe('Danbooru favorites', () => {
     expect(await adapter.isFavorited(42)).toBe(false);
   });
 });
+
+describe('Danbooru post votes', () => {
+  it('upvotes, downvotes and takes a vote back', async () => {
+    calls.length = 0;
+    const adapter = new DanbooruAdapter('https://danbooru.donmai.us', { userId: 'me', apiKey: 'key' });
+    await adapter.votePost(7, 1);
+    await adapter.votePost(7, -1);
+    await adapter.unvotePost(7);
+    expect(calls[0]).toMatchObject({ method: 'POST' });
+    expect(calls[0].url).toContain('/posts/7/votes.json?score=1');
+    expect(calls[1].url).toContain('score=-1');
+    expect(calls[2]).toMatchObject({ method: 'DELETE' });
+    expect(calls[2].url).toContain('/posts/7/votes.json');
+  });
+});

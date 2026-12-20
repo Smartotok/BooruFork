@@ -278,6 +278,16 @@ export class DanbooruAdapter extends BooruAdapter {
         await this.apiWrite('DELETE', `/favorites/${encodeURIComponent(postId)}.json`);
     }
 
+    /** Upvote (+1) or downvote (-1) a post. */
+    async votePost(postId, score) {
+        await this.apiWrite('POST', `/posts/${encodeURIComponent(postId)}/votes.json`, { score });
+    }
+
+    /** Take back the signed-in user's vote on a post. */
+    async unvotePost(postId) {
+        await this.apiWrite('DELETE', `/posts/${encodeURIComponent(postId)}/votes.json`);
+    }
+
     /** Tag edit history of a post, newest first: [{ version, updated_at, added_tags, removed_tags }]. */
     async listPostVersions(postId, limit = 30) {
         const data = await this.apiJson('/post_versions.json', { 'search[post_id]': postId, limit });
