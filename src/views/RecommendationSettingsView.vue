@@ -22,6 +22,14 @@
         <span class="text-gray-500">›</span>
       </router-link>
 
+      <router-link to="/profile/recommendations/for-you" class="flex items-center justify-between p-4 rounded-lg bg-gradient-to-r from-pink-700 to-purple-700 hover:from-pink-600 hover:to-purple-600">
+        <div>
+          <div class="font-semibold">✨ Для вас</div>
+          <div class="text-xs text-pink-100">Всё, что может понравиться. Здесь ваши теги и вкусы влияют сильнее, чем в ленте.</div>
+        </div>
+        <span class="text-pink-100">›</span>
+      </router-link>
+
       <div class="bg-gray-800 rounded-lg p-4">
         <div class="flex items-center justify-between gap-4">
           <div>

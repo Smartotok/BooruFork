@@ -9,6 +9,7 @@ import ProfileView from '../views/ProfileView.vue';
 import ProfileSettingsView from '../views/ProfileSettingsView.vue';
 import ProfileAnalyticsView from '../views/ProfileAnalyticsView.vue';
 import RecommendationSettingsView from '../views/RecommendationSettingsView.vue';
+import ForYouView from '../views/ForYouView.vue';
 import TagSearchView from '../views/TagSearchView.vue';
 import PostBrowseView from '../views/PostBrowseView.vue';
 import CollectionView from '../views/CollectionView.vue';
@@ -67,6 +68,11 @@ const routes = [
     path: '/profile/recommendations',
     name: 'RecommendationSettings',
     component: RecommendationSettingsView,
+  },
+  {
+    path: '/profile/recommendations/for-you',
+    name: 'ForYou',
+    component: ForYouView,
   },
   {
     path: '/browse',

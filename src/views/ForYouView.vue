@@ -1,0 +1,116 @@
+<!--
+  "For you": a grid of everything the app thinks you may like, built from the
+  tags you added by hand and the tags it has learned. Here that taste counts
+  for more than in the feed (see rankPosts' `strong` option).
+-->
+<template>
+  <div class="h-screen overflow-y-auto pb-16 text-white" @scroll.passive="onScroll">
+    <div class="relative flex items-center justify-center p-4 pb-0">
+      <button class="absolute left-0 text-pink-500 hover:text-pink-400 flex items-center gap-1" @click="$router.back()">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span class="text-sm">Back</span>
+      </button>
+    </div>
+    <div class="px-4 pt-2 text-center">
+      <h1 class="text-2xl font-bold">✨ Для вас</h1>
+      <p v-if="seeds.length" class="text-xs text-gray-400 mt-1 break-words">По вашим тегам: {{ seeds.slice(0, 8).join(', ') }}</p>
+    </div>
+
+    <div class="px-4 my-3 flex gap-2 justify-center">
+      <button class="px-4 py-1.5 rounded-full text-sm border border-gray-600 text-gray-200" @click="reload">Обновить</button>
+    </div>
+    <div class="px-4 mb-2"><SourceChips v-model="selectedSources" @update:model-value="reload" /></div>
+
+    <p v-if="error" class="text-center text-red-400 text-sm px-4 py-3">{{ error }}</p>
+    <p v-else-if="loaded && !seeds.length" class="text-center text-gray-400 px-6 py-8">
+      Пока не из чего подбирать. Добавьте любимые теги в «Рекомендациях» или поставьте несколько лайков в ленте.
+    </p>
+    <p v-else-if="loaded && !loading && !posts.length" class="text-center text-gray-400 py-8">Ничего не нашлось. Попробуйте «Обновить».</p>
+    <PostGrid v-if="posts.length" :posts="posts" @post-clicked="open" />
+    <p v-if="loading" class="text-center text-gray-400 py-4">Подбираем…</p>
+  </div>
+</template>
+
+<script>
+import BooruService from '../services/BooruService';
+import RecommendationSystem from '../services/RecommendationSystem';
+import StorageService from '../services/StorageService';
+import PostGrid from '../components/PostGrid.vue';
+import SourceChips from '../components/SourceChips.vue';
+import { useSettingsStore } from '../stores/settings';
+import { setSearchSession } from '../services/searchSession.js';
+import { buildForYouQueries } from '../services/forYou.js';
+
+const PAGE_SIZE = 30;
+const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
+
+export default {
+  name: 'ForYouView',
+  components: { PostGrid, SourceChips },
+  data() {
+    return { posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
+  },
+  mounted() { this.reload(); },
+  methods: {
+    ratingSuffix() {
+      const codes = (useSettingsStore().ratings || ['general']).map(r => RATING_CODES[r]).filter(Boolean);
+      return codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
+    },
+    async loadSeeds() {
+      const preferences = (await StorageService.getPreferences()) || {};
+      const liked = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
+      let learned = [];
+      try { learned = await RecommendationSystem.getRecommendedTags(10); } catch { /* no model yet */ }
+      return [...new Set([...liked, ...learned])].filter(Boolean);
+    },
+    async reload() {
+      this.posts = []; this.round = 0; this.emptyRounds = 0; this.done = false; this.error = ''; this.loaded = false;
+      this.seeds = await this.loadSeeds();
+      if (!this.seeds.length) { this.loaded = true; return; }
+      await this.loadMore();
+    },
+    async loadMore() {
+      if (this.loading || this.done || !this.seeds.length) return;
+      this.loading = true;
+      const settings = useSettingsStore();
+      const blocked = settings.blacklistTags || [];
+      const queries = buildForYouQueries(this.seeds, this.round, this.ratingSuffix());
+      try {
+        const settled = await Promise.allSettled(queries.map(query => BooruService.getPosts({
+          tags: query.tags, page: query.page, limit: PAGE_SIZE, skipSort: true, sources: this.selectedSources,
+        })));
+        if (settled.every(r => r.status === 'rejected')) throw settled[0].reason;
+        const seen = new Set(this.posts.map(p => `${p.source}|${p.id}`));
+        const fresh = [];
+        for (const result of settled) {
+          if (result.status !== 'fulfilled') continue;
+          for (const p of result.value || []) {
+            const key = p && `${p.source}|${p.id}`;
+            if (!p || !p.id || seen.has(key)) continue;
+            if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;
+            seen.add(key); fresh.push(p);
+          }
+        }
+        let ranked = fresh;
+        try { ranked = await RecommendationSystem.rankPosts(fresh, this.posts.slice(-8), { strong: true }); } catch { /* keep fetch order */ }
+        this.posts = [...this.posts, ...ranked];
+        this.emptyRounds = fresh.length ? 0 : this.emptyRounds + 1;
+        if (this.emptyRounds >= 3) this.done = true;
+        this.round += 1;
+      } catch (e) {
+        this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e);
+      }
+      this.loading = false;
+      this.loaded = true;
+    },
+    onScroll(event) {
+      const el = event.target;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 600) this.loadMore();
+    },
+    open({ post, index }) {
+      setSearchSession({ posts: this.posts });
+      this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: post.id } });
+    },
+  },
+};
+</script>

@@ -1087,15 +1087,18 @@ export class RecommendationWorkerCore {
    *   app came back after a long pause): lead with the most confident
    *   non-exploration picks.
    */
-  rankPosts(posts, context = [], { opener = false } = {}) {
+  rankPosts(posts, context = [], { opener = false, strong = false } = {}) {
     if (!posts || posts.length === 0) return [];
     // Exploration is chosen deliberately at feed assembly; a flat bonus per
     // strategy here would override the model on every re-rank.
     const scoredPosts = posts.map(post => {
-      const score = this.scorePost(post);
+      let score = this.scorePost(post);
+      if (strong) score = this.strongScore(score, post);
       post._score = Math.round(score * 1e4) / 1e4;
       return { post, score };
     });
+    // "For you" page: taste counts for more and repeats are tolerated
+    if (strong) return diversify(scoredPosts, context, { lambda: 0.25 }).map(sp => sp.post);
     if (this.deepDive.active) return diversify(scoredPosts, context, { lambda: 0.1 }).map(sp => sp.post);
     if (!opener) return diversify(scoredPosts, context).map(sp => sp.post);
     this.openerSlotsLeft();
@@ -1105,6 +1108,15 @@ export class RecommendationWorkerCore {
     this.slotsServed = opening.length;
     const rest = diversify(scoredPosts.filter(item => !opening.includes(item)), [...context, ...opening.map(item => item.post)]);
     return [...opening, ...rest].map(sp => sp.post);
+  }
+
+  /**
+   * The "For you" ranking: the hand-picked liked/disliked tags and the learned
+   * artist/character taste count a second time on top of the normal score.
+   */
+  strongScore(score, post) {
+    const taste = this.manualTagWeight(post) * (this.rankingVersion === 'v2' ? this.entityMemory.weight(post) : 1);
+    return score >= 0 ? score * taste : score / taste;
   }
 
   summarizeTagScores(limit = 10) {
