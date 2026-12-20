@@ -26,3 +26,15 @@ describe('pool rating filter', () => {
     expect(pools).toEqual([{ id: 1 }]);
   });
 });
+
+describe('pools by tag', () => {
+  it('asks for pools whose posts match a tag and the ratings, biggest first', async () => {
+    const a = new DanbooruAdapter({ url: 'https://danbooru.donmai.us' });
+    const calls = [];
+    a.apiJson = vi.fn(async (path, params) => { calls.push(params); return [{ id: 7 }]; });
+    const pools = await a.listPools({ tagMatch: 'kantoku', ratings: ['general', 'sensitive'] });
+    expect(calls[0]['search[post_tags_match]']).toBe('kantoku rating:g,s');
+    expect(calls[0]['search[order]']).toBe('post_count');
+    expect(pools).toEqual([{ id: 7 }]);
+  });
+});

@@ -368,12 +368,18 @@ export class DanbooruAdapter extends BooruAdapter {
     }
 
     /** Pools, newest activity first: [{ id, name, post_ids, post_count }]. */
-    async listPools({ query = '', page = 1, limit = 20, ratings = [] } = {}) {
+    async listPools({ query = '', page = 1, limit = 20, ratings = [], tagMatch = '' } = {}) {
         const params = { 'search[is_deleted]': 'false', 'search[order]': query ? 'post_count' : 'updated_at', page, limit,
             only: 'id,name,post_count,post_ids,category' };
         if (query) params['search[name_matches]'] = `*${query}*`;
         // Only pools that hold at least one post of the chosen ratings (all four = no filter)
         const codes = poolRatingCodes(ratings);
+        if (tagMatch) {
+            // Pools holding posts with this tag (and the chosen ratings), biggest first
+            const rows = await this.apiJson('/pools.json', { ...params, 'search[order]': 'post_count',
+                'search[post_tags_match]': `${tagMatch}${codes ? ` rating:${codes}` : ''}` });
+            return Array.isArray(rows) ? rows : [];
+        }
         if (codes) {
             try {
                 const filtered = await this.apiJson('/pools.json', { ...params, 'search[post_tags_match]': `rating:${codes}` });

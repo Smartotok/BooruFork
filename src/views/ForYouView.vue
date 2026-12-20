@@ -21,6 +21,8 @@
     </div>
     <div class="px-4 mb-2"><SourceChips v-model="selectedSources" @update:model-value="reload()" /></div>
 
+    <RecommendedPools :seeds="seeds" />
+
     <p v-if="error" class="text-center text-red-400 text-sm px-4 py-3">{{ error }}</p>
     <p v-else-if="loaded && !seeds.length" class="text-center text-gray-400 px-6 py-8">
       Пока не из чего подбирать. Добавьте любимые теги в «Рекомендациях» или поставьте несколько лайков в ленте.
@@ -37,6 +39,7 @@ import RecommendationSystem from '../services/RecommendationSystem';
 import StorageService from '../services/StorageService';
 import PostGrid from '../components/PostGrid.vue';
 import SourceChips from '../components/SourceChips.vue';
+import RecommendedPools from '../components/RecommendedPools.vue';
 import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
@@ -52,7 +55,7 @@ const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit
 
 export default {
   name: 'ForYouView',
-  components: { PostGrid, SourceChips },
+  components: { PostGrid, SourceChips, RecommendedPools },
   data() {
     return { viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
   },
