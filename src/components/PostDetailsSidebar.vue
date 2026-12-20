@@ -48,15 +48,15 @@
         </div>
 
         <!-- Tag sections ordered and colored to match Danbooru -->
-        <TagSection v-if="post.tag_string_artist" title="Artist Tags" :tagString="post.tag_string_artist" colorClass="bg-pink-900" @tag-click="addTagToWhitelist" />
-        <TagSection v-if="post.tag_string_copyright" title="Copyright Tags" :tagString="post.tag_string_copyright" colorClass="bg-[#c797ff] text-gray-900" @tag-click="addTagToWhitelist" />
-        <TagSection v-if="post.tag_string_character" title="Character Tags" :tagString="post.tag_string_character" colorClass="bg-green-900" @tag-click="addTagToWhitelist" />
-        <TagSection v-if="post.tag_string_general" title="General Tags" :tagString="post.tag_string_general" colorClass="bg-gray-700" @tag-click="addTagToWhitelist" />
-        <details v-if="post.tag_string_meta" class="group"><summary class="cursor-pointer text-sm text-gray-400 py-1">Мета-теги</summary><TagSection title="Meta Tags" :tagString="post.tag_string_meta" colorClass="bg-[#ead084] text-gray-900" @tag-click="addTagToWhitelist" /></details>
+        <TagSection v-if="tagGroups.artist" title="Artist Tags" :tagString="tagGroups.artist" colorClass="bg-pink-900" @tag-click="addTagToWhitelist" />
+        <TagSection v-if="tagGroups.copyright" title="Copyright Tags" :tagString="tagGroups.copyright" colorClass="bg-[#c797ff] text-gray-900" @tag-click="addTagToWhitelist" />
+        <TagSection v-if="tagGroups.character" title="Character Tags" :tagString="tagGroups.character" colorClass="bg-green-900" @tag-click="addTagToWhitelist" />
+        <TagSection v-if="tagGroups.general" title="General Tags" :tagString="tagGroups.general" colorClass="bg-gray-700" @tag-click="addTagToWhitelist" />
+        <details v-if="tagGroups.meta" class="group"><summary class="cursor-pointer text-sm text-gray-400 py-1">Мета-теги</summary><TagSection title="Meta Tags" :tagString="tagGroups.meta" colorClass="bg-[#ead084] text-gray-900" @tag-click="addTagToWhitelist" /></details>
 
         <!-- Fallback if specific tags don't exist but master string does -->
         <TagSection
-          v-if="!post.tag_string_artist && !post.tag_string_character && !post.tag_string_general && post.tag_string"
+          v-if="!tagGroups.artist && !tagGroups.character && !tagGroups.general && post.tag_string"
           title="All Tags"
           :tagString="post.tag_string"
           colorClass="bg-gray-700"
@@ -141,6 +141,7 @@
 
 <script>
 import TagSection from './TagSection.vue';
+import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
 import PluginSlot from './plugins/PluginSlot.vue';
 import { Share2 } from 'lucide-vue-next';
@@ -151,6 +152,7 @@ import { useInteractionsStore } from '../stores/interactions';
 
 export default {
   name: 'PostDetailsSidebar',
+  mixins: [liveCategoriesMixin],
   components: { TagSection, Share2, PluginSlot },
   props: {
     show: Boolean,

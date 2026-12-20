@@ -1164,7 +1164,7 @@ export class GelbooruAdapter extends BooruAdapter {
                     // Not cached as general (0): that would label these tags
                     // general for good. They are retried after a cooldown.
                     console.warn(`[Gelbooru] Tag API returned ${response.status}`);
-                    for (const tag of batch) this.failedTagLookups.set(tag, Date.now());
+                    await this.categoriesFromDanbooru(batch);
                     continue;
                 }
 
@@ -1195,10 +1195,39 @@ export class GelbooruAdapter extends BooruAdapter {
             } catch (error) {
                 // Not cached; retried after a cooldown
                 console.error('[Gelbooru] Error fetching tag categories:', error);
-                for (const tag of batch) this.failedTagLookups.set(tag, Date.now());
+                await this.categoriesFromDanbooru(batch);
             }
             // Note: With IndexedDB, saves happen incrementally via setCategory
         }
+    }
+
+    /**
+     * Gelbooru's tag API often wants a login. Danbooru numbers its tag
+     * categories the same way (1 artist, 3 copyright, 4 character, 5 meta) and
+     * knows most of the same tags, so it fills in when Gelbooru will not say.
+     * Tags Danbooru does not know are retried later, never cached as general.
+     */
+    async categoriesFromDanbooru(tags) {
+        const found = new Set();
+        try {
+            for (let i = 0; i < tags.length; i += 100) {
+                const batch = tags.slice(i, i + 100);
+                const params = new URLSearchParams({ 'search[name_comma]': batch.join(','), only: 'name,category', limit: '1000' });
+                const response = await httpFetch(`https://danbooru.donmai.us/tags.json?${params.toString()}`);
+                if (!response.ok) continue;
+                const data = await response.json();
+                if (!Array.isArray(data)) continue;
+                for (const tag of data) {
+                    if (tag && tag.name && Number.isInteger(tag.category)) {
+                        gelbooruTagCache.setCategory(tag.name, tag.category);
+                        found.add(tag.name);
+                    }
+                }
+            }
+        } catch (error) {
+            console.warn('[Gelbooru] Danbooru category fallback failed:', error);
+        }
+        for (const tag of tags) if (!found.has(tag)) this.failedTagLookups.set(tag, Date.now());
     }
 
     async getPosts({ tags, page, limit, sort, skipSort }) {

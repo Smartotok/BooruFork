@@ -26,14 +26,16 @@
 
 <script>
 import { artistName, characterLine, ratingInfo, sourceLabel } from '../services/feedInfo';
+import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 
 export default {
   name: 'FeedPostInfo',
+  mixins: [liveCategoriesMixin],
   props: { post: { type: Object, required: true } },
   emits: ['open'],
   computed: {
-    artist() { return artistName(this.post); },
-    character() { return characterLine(this.post); },
+    artist() { return artistName({ tag_string_artist: this.tagGroups.artist }); },
+    character() { return characterLine({ tag_string_character: this.tagGroups.character }); },
     rating() { return ratingInfo(this.post.rating); },
     source() { return sourceLabel(this.post.source); },
   },

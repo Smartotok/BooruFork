@@ -61,9 +61,13 @@ describe('Gelbooru tag categories', () => {
     expect(gelbooruTagCache.setCategory).not.toHaveBeenCalled();
     expect(gelbooruTagCache.getCategory('uncached_tag_a')).toBeNull();
 
+    // Gelbooru refused, so Danbooru was asked as a fallback (it refused too here)
+    expect(fetchSpy.mock.calls[1][0]).toContain('danbooru.donmai.us/tags.json');
+    const callsAfterFirst = fetchSpy.mock.calls.length;
+
     // Within the cooldown the failed tag is not requested again
     await adapter.fetchTagCategories(['uncached_tag_a']);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(callsAfterFirst);
   });
 });
 
