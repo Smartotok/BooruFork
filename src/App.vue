@@ -324,12 +324,21 @@
       />
 
       <!-- "..." menu: comments and Danbooru shortcuts -->
-      <MoreMenuSheet
-        v-if="showMoreMenu"
+      <PostMenuSheet
+        v-if="showMoreMenu && currentPost"
+        :post="currentPost"
+        :slideshow="autoScroll"
         @close="showMoreMenu = false"
         @comments="showMoreMenu = false; openComments(currentPost)"
+        @tags="showMoreMenu = false; showPostDetails = true"
+        @original="showMoreMenu = false; showOriginal = true"
+        @history="showMoreMenu = false; showTagHistory = true"
+        @slideshow="toggleSlideshow"
+        @settings="showMoreMenu = false; showSettingsSidebar = true"
         @profile="showMoreMenu = false; showProfileStats = true"
       />
+      <TagHistorySheet v-if="showTagHistory && currentPost" :post="currentPost" @close="showTagHistory = false" />
+      <OriginalImageSheet v-if="showOriginal && currentPost" :post="currentPost" @close="showOriginal = false" />
 
       <!-- Danbooru profile stats -->
       <ProfileStatsSheet v-if="showProfileStats" @close="showProfileStats = false" />
@@ -388,7 +397,9 @@ import DownloadService from './services/DownloadService.js';
 
 import BottomNavBar from './components/BottomNavBar.vue';
 import CommentsSheet from './components/CommentsSheet.vue';
-import MoreMenuSheet from './components/MoreMenuSheet.vue';
+import PostMenuSheet from './components/PostMenuSheet.vue';
+import TagHistorySheet from './components/TagHistorySheet.vue';
+import OriginalImageSheet from './components/OriginalImageSheet.vue';
 import ProfileStatsSheet from './components/ProfileStatsSheet.vue';
 import PostDetailsSidebar from './components/PostDetailsSidebar.vue';
 import ReportBlockModal from './components/ReportBlockModal.vue';
@@ -422,7 +433,9 @@ export default {
     FeedSourceTiles,
     BottomNavBar,
     CommentsSheet,
-    MoreMenuSheet,
+    PostMenuSheet,
+    TagHistorySheet,
+    OriginalImageSheet,
     ProfileStatsSheet,
     PostDetailsSidebar,
     ReportBlockModal,
@@ -439,6 +452,8 @@ export default {
       currentPost: null,
       currentVideoElement: null,
       showPostDetails: false,
+      showTagHistory: false,
+      showOriginal: false,
       linkCopied: false,
       showSettingsSidebar: false,
       newWhitelistTag: '',
@@ -823,6 +838,11 @@ export default {
                 this.linkCopied = false;
             }, 1500);
         });
+    },
+    toggleSlideshow() {
+      this.autoScroll = !this.autoScroll;
+      this.saveSettings();
+      this.showMoreMenu = false;
     },
     closeSidePanels() {
       this.showPostDetails = false;

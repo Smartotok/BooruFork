@@ -240,6 +240,50 @@ export class DanbooruAdapter extends BooruAdapter {
         return response.json();
     }
 
+    /** Send a write request (favorite, unfavorite) with the saved login. */
+    async apiWrite(method, path, params = {}) {
+        if (!this.isSignedIn) throw new Error('Нужен вход в Danbooru: добавьте логин и API-ключ в настройках источников.');
+        const query = new URLSearchParams();
+        for (const [key, value] of Object.entries(params)) query.set(key, String(value));
+        query.set('login', this.credentials.userId);
+        query.set('api_key', this.credentials.apiKey);
+        const response = await httpFetch(`${this.baseUrl}${path}?${query.toString()}`, { method });
+        if (!response.ok) throw await httpError(response);
+        return response;
+    }
+
+    /** Is this post in the signed-in account's favorites? null when it cannot be checked. */
+    async isFavorited(postId) {
+        if (!this.isSignedIn) return null;
+        try {
+            const data = await this.apiJson('/favorites.json', {
+                'search[post_id]': postId, 'search[user_name]': this.credentials.userId, limit: 1,
+            });
+            return Array.isArray(data) ? data.length > 0 : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async addFavorite(postId) {
+        try {
+            await this.apiWrite('POST', '/favorites.json', { post_id: postId });
+        } catch (e) {
+            // Danbooru refuses a duplicate favorite; the post is in favorites either way
+            if (!/already/i.test(String(e && e.message))) throw e;
+        }
+    }
+
+    async removeFavorite(postId) {
+        await this.apiWrite('DELETE', `/favorites/${encodeURIComponent(postId)}.json`);
+    }
+
+    /** Tag edit history of a post, newest first: [{ version, updated_at, added_tags, removed_tags }]. */
+    async listPostVersions(postId, limit = 30) {
+        const data = await this.apiJson('/post_versions.json', { 'search[post_id]': postId, limit });
+        return Array.isArray(data) ? data : [];
+    }
+
     get isSignedIn() {
         return !!(this.credentials.userId && this.credentials.apiKey);
     }

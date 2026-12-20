@@ -1,0 +1,134 @@
+<!--
+  The feed's "More" menu: actions for the open post, in the style of
+  Boorusama's menu: comments, Danbooru favorite, tag history, copy link,
+  open in browser, tags, original image, slideshow, settings.
+-->
+<template>
+  <Teleport to="body">
+    <div class="fixed inset-0 z-[60] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="More">
+      <div class="absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
+      <div class="relative bg-gray-900 rounded-t-2xl border-t border-gray-700 shadow-2xl max-h-[85vh] overflow-y-auto pb-6">
+        <div class="w-10 h-1 bg-gray-600 rounded-full mx-auto my-3"></div>
+        <p v-if="notice" class="mx-4 mb-2 px-3 py-2 rounded-lg text-sm" :class="noticeError ? 'bg-red-900/60 text-red-200' : 'bg-green-900/60 text-green-200'">{{ notice }}</p>
+        <button
+          v-for="item in visibleItems"
+          :key="item.id"
+          class="w-full flex items-center gap-4 px-6 py-3 text-left text-white hover:bg-gray-800 disabled:opacity-50"
+          :disabled="busy"
+          :data-more-item="item.id"
+          @click="run(item)"
+        >
+          <span class="w-6 text-center">{{ item.icon }}</span>
+          <span class="text-base">{{ item.label }}</span>
+        </button>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<script>
+import BooruService from '../services/BooruService';
+import { copyToClipboard } from '../services/ShareService';
+import { hostOf } from '../services/feedInfo';
+
+const isTauri = () => typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__;
+
+export default {
+  name: 'PostMenuSheet',
+  props: {
+    post: { type: Object, default: null },
+    slideshow: { type: Boolean, default: false },
+  },
+  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile'],
+  data() {
+    return { favorited: null, busy: false, notice: '', noticeError: false, adapter: null };
+  },
+  computed: {
+    isDanbooru() {
+      return !!this.post && hostOf(this.post.source || '').endsWith('donmai.us');
+    },
+    postUrl() {
+      if (!this.post) return '';
+      return this.post.post_url || (this.post.id ? `https://danbooru.donmai.us/posts/${this.post.id}` : '');
+    },
+    visibleItems() {
+      const items = [
+        { id: 'comments', icon: '💬', label: 'Комментарии' },
+      ];
+      if (this.isDanbooru) {
+        items.push({ id: 'favorite', icon: this.favorited ? '💔' : '⭐', label: this.favorited ? 'Убрать из любимого' : 'Добавить в любимое' });
+        items.push({ id: 'history', icon: '🕘', label: 'Открыть историю тегов' });
+      }
+      items.push(
+        { id: 'copy', icon: '📋', label: 'Копировать ссылку' },
+        { id: 'browser', icon: '🌐', label: 'Открыть в браузере' },
+        { id: 'tags', icon: '🏷️', label: 'Просмотр тегов' },
+        { id: 'original', icon: '🖼️', label: 'Просмотреть оригинальное изображение' },
+        { id: 'slideshow', icon: this.slideshow ? '⏹️' : '▶️', label: this.slideshow ? 'Остановить слайд-шоу' : 'Слайд-шоу' },
+      );
+      if (this.isDanbooru) items.push({ id: 'profile', icon: '👤', label: 'Профиль Danbooru' });
+      items.push({ id: 'settings', icon: '⚙️', label: 'Настройки' });
+      return items;
+    },
+  },
+  async mounted() {
+    if (!this.isDanbooru) return;
+    try {
+      this.adapter = await BooruService.danbooru();
+      if (this.adapter && this.post && this.post.id) this.favorited = await this.adapter.isFavorited(this.post.id);
+    } catch { /* the toggle just stays "add" */ }
+  },
+  methods: {
+    say(text, error = false) { this.notice = text; this.noticeError = error; },
+    async run(item) {
+      switch (item.id) {
+        case 'comments': this.$emit('comments'); break;
+        case 'tags': this.$emit('tags'); break;
+        case 'original': this.$emit('original'); break;
+        case 'history': this.$emit('history'); break;
+        case 'slideshow': this.$emit('slideshow'); break;
+        case 'settings': this.$emit('settings'); break;
+        case 'profile': this.$emit('profile'); break;
+        case 'browser': await this.openExternal(this.postUrl); this.$emit('close'); break;
+        case 'copy':
+          this.say((await copyToClipboard(this.postUrl)) ? 'Ссылка скопирована.' : 'Не удалось скопировать ссылку.', false);
+          break;
+        case 'favorite': await this.toggleFavorite(); break;
+      }
+    },
+    async toggleFavorite() {
+      if (!this.adapter) this.adapter = await BooruService.danbooru();
+      if (!this.adapter || !this.adapter.isSignedIn) {
+        this.say('Чтобы добавлять в любимое, войдите в Danbooru: Настройки профиля → Источники → значок ключа.', true);
+        return;
+      }
+      this.busy = true;
+      try {
+        if (this.favorited) {
+          await this.adapter.removeFavorite(this.post.id);
+          this.favorited = false;
+          this.say('Убрано из любимого на Danbooru.');
+        } else {
+          await this.adapter.addFavorite(this.post.id);
+          this.favorited = true;
+          this.say('Добавлено в любимое на Danbooru.');
+        }
+      } catch (e) {
+        this.say('Не получилось: ' + (e && e.message ? e.message : 'ошибка сети'), true);
+      }
+      this.busy = false;
+    },
+    async openExternal(url) {
+      if (!url) return;
+      if (isTauri()) {
+        try {
+          const { openUrl } = await import('@tauri-apps/plugin-opener');
+          await openUrl(url);
+          return;
+        } catch { /* fall through to window.open */ }
+      }
+      window.open(url, '_blank', 'noopener');
+    },
+  },
+};
+</script>
