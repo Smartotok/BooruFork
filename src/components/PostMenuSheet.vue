@@ -7,9 +7,19 @@
   <Teleport to="body">
     <div class="fixed inset-0 z-[60] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="More">
       <div class="absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
-      <div class="relative bg-gray-900 rounded-t-2xl border-t border-gray-700 shadow-2xl max-h-[85vh] overflow-y-auto pb-6">
-        <div class="w-10 h-1 bg-gray-600 rounded-full mx-auto my-3"></div>
-        <p v-if="notice" class="mx-4 mb-2 px-3 py-2 rounded-lg text-sm" :class="noticeError ? 'bg-red-900/60 text-red-200' : 'bg-green-900/60 text-green-200'">{{ notice }}</p>
+      <div class="relative bg-gray-900 rounded-t-2xl border-t border-gray-700 shadow-2xl flex flex-col" style="max-height: 80vh; max-height: 80dvh">
+        <div class="shrink-0 pt-3 pb-2"><div class="w-10 h-1 bg-gray-600 rounded-full mx-auto"></div></div>
+        <p v-if="notice" class="shrink-0 mx-4 mb-2 px-3 py-2 rounded-lg text-sm" :class="noticeError ? 'bg-red-900/60 text-red-200' : 'bg-green-900/60 text-green-200'">{{ notice }}</p>
+        <!-- The list scrolls on its own; touches must not reach the feed's swipe handlers -->
+        <div
+          class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6"
+          style="touch-action: pan-y; -webkit-overflow-scrolling: touch"
+          data-more-scroll
+          @touchstart.stop
+          @touchmove.stop
+          @touchend.stop
+          @wheel.stop
+        >
         <button
           v-for="item in visibleItems"
           :key="item.id"
@@ -21,6 +31,7 @@
           <span class="w-6 text-center">{{ item.icon }}</span>
           <span class="text-base">{{ item.label }}</span>
         </button>
+        </div>
       </div>
     </div>
   </Teleport>
@@ -39,7 +50,7 @@ export default {
     post: { type: Object, default: null },
     slideshow: { type: Boolean, default: false },
   },
-  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile'],
+  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen'],
   data() {
     return { favorited: null, vote: 0, busy: false, notice: '', noticeError: false, adapter: null };
   },
@@ -66,6 +77,7 @@ export default {
         { id: 'browser', icon: '🌐', label: 'Открыть в браузере' },
         { id: 'tags', icon: '🏷️', label: 'Просмотр тегов' },
         { id: 'original', icon: '🖼️', label: 'Просмотреть оригинальное изображение' },
+        { id: 'fullscreen', icon: '⛶', label: 'Полный экран' },
         { id: 'slideshow', icon: this.slideshow ? '⏹️' : '▶️', label: this.slideshow ? 'Остановить слайд-шоу' : 'Слайд-шоу' },
       );
       if (this.isDanbooru) items.push({ id: 'profile', icon: '👤', label: 'Профиль Danbooru' });
@@ -90,6 +102,7 @@ export default {
         case 'history': this.$emit('history'); break;
         case 'slideshow': this.$emit('slideshow'); break;
         case 'settings': this.$emit('settings'); break;
+        case 'fullscreen': this.$emit('fullscreen'); break;
         case 'profile': this.$emit('profile'); break;
         case 'browser': await this.openExternal(this.postUrl); this.$emit('close'); break;
         case 'copy':

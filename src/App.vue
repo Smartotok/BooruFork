@@ -323,6 +323,17 @@
         @open="togglePostDetails"
       />
 
+      <!-- Full screen: the one button that stays, to get back -->
+      <button
+        v-if="fullscreen"
+        type="button"
+        class="fixed right-2 z-[70] w-9 h-9 rounded-full bg-black/40 text-white/70 text-lg flex items-center justify-center active:bg-black/70"
+        :style="{ top: 'calc(0.5rem + env(safe-area-inset-top, 0))' }"
+        aria-label="Выйти из полного экрана"
+        data-fullscreen-exit
+        @click="fullscreen = false"
+      >⤡</button>
+
       <!-- "..." menu: comments and Danbooru shortcuts -->
       <PostMenuSheet
         v-if="showMoreMenu && currentPost"
@@ -335,6 +346,7 @@
         @history="showMoreMenu = false; showTagHistory = true"
         @slideshow="toggleSlideshow"
         @settings="showMoreMenu = false; showSettingsSidebar = true"
+        @fullscreen="showMoreMenu = false; fullscreen = true"
         @profile="showMoreMenu = false; showProfileStats = true"
       />
       <TagHistorySheet v-if="showTagHistory && currentPost" :post="currentPost" @close="showTagHistory = false" />
@@ -396,6 +408,7 @@ import { isTypingTarget, shortcutFor } from './services/keyboardShortcuts.js';
 import DownloadService from './services/DownloadService.js';
 
 import BottomNavBar from './components/BottomNavBar.vue';
+import { setSystemFullscreen } from './services/fullscreen';
 import CommentsSheet from './components/CommentsSheet.vue';
 import PostMenuSheet from './components/PostMenuSheet.vue';
 import TagHistorySheet from './components/TagHistorySheet.vue';
@@ -578,6 +591,14 @@ export default {
         clearTimeout(this._hideControlsTimer);
       }
     },
+    fullscreen(on) {
+      setSystemFullscreen(on);
+      if (on) {
+        this.showPostDetails = false;
+        this.showSettingsSidebar = false;
+        this.showMoreMenu = false;
+      }
+    },
     focusMode(enabled) {
       clearTimeout(this._focusImageTimer);
       this.focusImageRevealed = false;
@@ -597,14 +618,15 @@ export default {
     // Computed style for router-view container that adjusts for comments sheet
     routerViewContainerStyle() {
       return {
-        paddingTop: 'env(safe-area-inset-top, 0)',
-        paddingBottom: 'calc(3.5rem + env(safe-area-inset-bottom, 0))',
+        paddingTop: this.fullscreen ? '0' : 'env(safe-area-inset-top, 0)',
+        paddingBottom: this.fullscreen ? '0' : 'calc(3.5rem + env(safe-area-inset-bottom, 0))',
         '--comments-sheet-height': `${this.commentsSheetHeight}px`
       };
     },
     // Map settings store state
     ...mapWritableState(useSettingsStore, [
       'autoScroll',
+      'fullscreen',
       'autoScrollSeconds',
       'autoScrollWaitForVideo',
       'autoScrollSpeed',
@@ -660,7 +682,7 @@ export default {
     // Chrome Focus mode fades out while the user is idle. The class itself is
     // always present so the opacity transition runs on both directions.
     focusChromeClass() {
-      return this.focusMode && this.focusUiHidden
+      return this.fullscreen || (this.focusMode && this.focusUiHidden)
         ? 'focus-chrome focus-chrome-hidden'
         : 'focus-chrome';
     },

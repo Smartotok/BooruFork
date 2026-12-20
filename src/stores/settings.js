@@ -28,6 +28,9 @@ export const useSettingsStore = defineStore('settings', {
         // Focus mode: chrome fades out when the user stops interacting and
         // snaps back on the next touch (see App.vue).
         focusMode: false,
+        // Full screen: system bars and all app buttons hidden. Not saved:
+        // every launch starts normal so the way out is never lost.
+        fullscreen: false,
         // "Why this post" chip on discovery picks
         showWhyChips: true,
         // Feed gestures: each one is armed by its own switch — no master

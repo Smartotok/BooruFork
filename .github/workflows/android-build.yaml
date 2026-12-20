@@ -129,11 +129,21 @@ jobs:
           import android.content.pm.PackageManager
           import android.os.Build
           import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.View
+          import android.view.ViewGroup
+          import android.webkit.JavascriptInterface
+          import android.webkit.WebView
+          import androidx.core.view.WindowCompat
+          import androidx.core.view.WindowInsetsCompat
+          import androidx.core.view.WindowInsetsControllerCompat
 
           class MainActivity : TauriActivity() {
             override fun onCreate(savedInstanceState: Bundle?) {
               super.onCreate(savedInstanceState)
               requestLegacyStoragePermissionIfNeeded()
+              attachNativeBridge(0)
             }
 
             private fun requestLegacyStoragePermissionIfNeeded() {
@@ -141,6 +151,49 @@ jobs:
                 checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
               ) {
                 requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 1)
+              }
+            }
+
+            // window.BooruNative.setFullscreen(true/false): hides or shows the status and
+            // navigation bars. The WebView is created by Tauri, so look for it a few times.
+            private fun findWebView(view: View): WebView? {
+              if (view is WebView) return view
+              if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                  val found = findWebView(view.getChildAt(i))
+                  if (found != null) return found
+                }
+              }
+              return null
+            }
+
+            private fun attachNativeBridge(attempt: Int) {
+              val webView = findWebView(window.decorView)
+              if (webView != null) {
+                webView.addJavascriptInterface(FullscreenBridge(), "BooruNative")
+                // A bridge added after the page has loaded only shows up on the next load.
+                if (attempt > 0 && webView.progress >= 100) webView.reload()
+                return
+              }
+              if (attempt < 50) {
+                Handler(Looper.getMainLooper()).postDelayed({ attachNativeBridge(attempt + 1) }, 200)
+              }
+            }
+
+            inner class FullscreenBridge {
+              @JavascriptInterface
+              fun setFullscreen(on: Boolean) {
+                runOnUiThread {
+                  val controller = WindowCompat.getInsetsController(window, window.decorView)
+                  if (on) {
+                    WindowCompat.setDecorFitsSystemWindows(window, false)
+                    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                  } else {
+                    controller.show(WindowInsetsCompat.Type.systemBars())
+                    WindowCompat.setDecorFitsSystemWindows(window, true)
+                  }
+                }
               }
             }
           }
