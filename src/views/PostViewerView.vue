@@ -1,6 +1,6 @@
 <template>
   <div class="h-full w-full relative overflow-hidden">
-    <div class="h-full overflow-y-auto snap-y snap-mandatory" ref="viewerContainer">
+    <div class="h-full overflow-y-auto snap-y snap-mandatory" style="overscroll-behavior-y: contain" ref="viewerContainer">
       <div v-if="loading" class="h-full flex items-center justify-center">
         <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-pink-600"></div>
       </div>
@@ -15,7 +15,7 @@
         v-for="(post, index) in posts"
         :key="post.id"
         :data-post-key="post.id"
-        class="h-full w-full snap-start flex items-center justify-center relative touch-manipulation"
+        class="h-full w-full snap-start snap-always flex items-center justify-center relative touch-manipulation"
         @click="onMediaTap(post, $event)"
       >
         <!-- Post media -->
