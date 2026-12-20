@@ -1,0 +1,117 @@
+// Mini AI assistant: the user's own API key, a tiny JSON protocol.
+// The model never touches anything itself: it answers with a text and a list
+// of actions, and `applyAiActions` maps them to the same tag lists the round
+// tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
+import { httpFetch } from './httpClient.js';
+import { nextTagLists } from './tagActions.js';
+
+export const AI_PROVIDERS = {
+  openai: { label: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', kind: 'openai' },
+  openrouter: { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openai/gpt-4o-mini', kind: 'openai' },
+  gemini: { label: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.0-flash', kind: 'openai' },
+  groq: { label: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile', kind: 'openai' },
+  anthropic: { label: 'Anthropic (Claude)', url: 'https://api.anthropic.com/v1/messages', model: 'claude-haiku-4-5', kind: 'anthropic' },
+  custom: { label: 'Свой (OpenAI-совместимый)', url: '', model: '', kind: 'openai' },
+};
+
+export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArtist', 'ratePost'];
+
+const SYSTEM = `Ты мини-помощник в приложении-браузере артов (booru). Помогаешь настроить рекомендации пользователя по тегам.
+Отвечай по-русски, коротко. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
+{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}]}
+Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен).
+Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список.`;
+
+const clip = (s, n) => String(s || '').slice(0, n);
+
+/** Short description of the open post for the model. */
+export function describePost(post) {
+  if (!post) return 'Арт не открыт.';
+  const line = (k, v) => (v ? `${k}: ${clip(v, 700)}\n` : '');
+  return line('Автор', post.tag_string_artist) + line('Персонажи', post.tag_string_character)
+    + line('Франшиза', post.tag_string_copyright) + line('Теги', post.tag_string_general || post.tag_string)
+    + line('Рейтинг', post.rating);
+}
+
+/** Pulls the JSON object out of a model answer (it may come in a code block or with chatter). */
+export function parseAiReply(text) {
+  const raw = String(text || '');
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  let obj = null;
+  if (start >= 0 && end > start) {
+    try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
+  }
+  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [] };
+  const actions = (Array.isArray(obj.actions) ? obj.actions : [])
+    .filter(a => a && AI_ACTION_TYPES.includes(a.type) && (a.type === 'ratePost' || (typeof a.tag === 'string' && a.tag.trim())))
+    .map(a => ({ type: a.type, tag: a.type === 'ratePost' ? '' : a.tag.trim().toLowerCase().replace(/\s+/g, '_'), value: a.value === -1 ? -1 : 1 }))
+    .slice(0, 12);
+  const ask = (Array.isArray(obj.ask) ? obj.ask : [])
+    .filter(q => q && typeof q.tag === 'string' && q.tag.trim())
+    .map(q => ({ tag: q.tag.trim().toLowerCase().replace(/\s+/g, '_'), explain: clip(q.explain, 240) }))
+    .slice(0, 3);
+  return { say: clip(obj.say, 1500), actions, ask };
+}
+
+/** Sends the chat to the user's provider and returns the raw answer text. */
+export async function askAi(cfg, messages, post) {
+  const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.openai;
+  const url = (cfg.url || provider.url || '').trim();
+  const model = (cfg.model || provider.model || '').trim();
+  if (!cfg.key) throw new Error('Не указан API-ключ');
+  if (!url || !model) throw new Error('Не указан адрес или модель');
+  const system = `${SYSTEM}\n\nТекущий арт:\n${describePost(post)}`;
+  const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
+  let response;
+  if (provider.kind === 'anthropic') {
+    response = await httpFetch(url, {
+      method: 'POST', timeoutMs: 45000,
+      headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model, max_tokens: 700, system, messages: history }),
+    });
+  } else {
+    response = await httpFetch(url, {
+      method: 'POST', timeoutMs: 45000,
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+      body: JSON.stringify({ model, max_tokens: 700, temperature: 0.4, messages: [{ role: 'system', content: system }, ...history] }),
+    });
+  }
+  if (!response.ok) {
+    let why = '';
+    try { why = clip(await response.text(), 200); } catch { /* ignore */ }
+    throw new Error(`ИИ ответил ошибкой ${response.status}. ${why}`);
+  }
+  const data = await response.json();
+  if (provider.kind === 'anthropic') return (data.content || []).map(c => c.text || '').join('');
+  return data?.choices?.[0]?.message?.content || '';
+}
+
+/** Applies parsed actions to the tag lists. Returns { prefs, blacklist, favoriteArtists, ratePost, summary }. */
+export function applyAiActions(prefs, actions, blacklist = []) {
+  let cur = { likedTags: prefs?.likedTags || [], dislikedTags: prefs?.dislikedTags || [], boostedTags: prefs?.boostedTags || [] };
+  let favoriteArtists = Array.isArray(prefs?.favoriteArtists) ? [...prefs.favoriteArtists] : [];
+  const black = [...blacklist];
+  let ratePost = 0;
+  const summary = [];
+  for (const a of actions) {
+    if (a.type === 'ratePost') { ratePost = a.value; summary.push(a.value > 0 ? 'арт: нравится' : 'арт: не нравится'); continue; }
+    if (a.type === 'favoriteArtist') {
+      if (!favoriteArtists.includes(a.tag)) favoriteArtists.push(a.tag);
+      summary.push(`автор ${a.tag} в любимых`); continue;
+    }
+    cur = nextTagLists({ ...prefs, ...cur }, a.type, a.tag);
+    if (a.type === 'block' && !black.includes(a.tag)) black.push(a.tag);
+    summary.push(`${a.tag}: ${{ more: 'очень нравится', like: 'нравится', dislike: 'не нравится', block: 'блок' }[a.type]}`);
+  }
+  return { prefs: { ...cur, favoriteArtists }, blacklist: black, ratePost, summary };
+}
+
+/** Answers to "do you like tag X?" mapped to actions. "sometimes" changes nothing. */
+export const ASK_ANSWERS = [
+  { id: 'more', label: 'Очень' },
+  { id: 'like', label: 'Да' },
+  { id: 'sometimes', label: 'Иногда' },
+  { id: 'dislike', label: 'Нет' },
+  { id: 'block', label: 'Скрыть' },
+];

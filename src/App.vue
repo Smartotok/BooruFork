@@ -348,7 +348,9 @@
         @settings="showMoreMenu = false; showSettingsSidebar = true"
         @fullscreen="showMoreMenu = false; fullscreen = true"
         @profile="showMoreMenu = false; showProfileStats = true"
+        @ai="m => { showMoreMenu = false; aiMode = m }"
       />
+      <AiAssistantSheet v-if="aiMode && currentPost" :post="currentPost" :mode="aiMode" @close="aiMode = ''" />
       <TagHistorySheet v-if="showTagHistory && currentPost" :post="currentPost" @close="showTagHistory = false" />
       <OriginalImageSheet v-if="showOriginal && currentPost" :post="currentPost" @close="showOriginal = false" />
 
@@ -412,6 +414,7 @@ import BottomNavBar from './components/BottomNavBar.vue';
 import { setSystemFullscreen } from './services/fullscreen';
 import CommentsSheet from './components/CommentsSheet.vue';
 import PostMenuSheet from './components/PostMenuSheet.vue';
+import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import TagHistorySheet from './components/TagHistorySheet.vue';
 import OriginalImageSheet from './components/OriginalImageSheet.vue';
 import ProfileStatsSheet from './components/ProfileStatsSheet.vue';
@@ -448,6 +451,7 @@ export default {
     BottomNavBar,
     CommentsSheet,
     PostMenuSheet,
+    AiAssistantSheet,
     TagHistorySheet,
     OriginalImageSheet,
     ProfileStatsSheet,
@@ -482,6 +486,7 @@ export default {
       // Comments sheet state
       commentsPost: null,
       showMoreMenu: false,
+      aiMode: '',
       showProfileStats: false,
       commentsSheetHeight: 0,
 

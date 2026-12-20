@@ -50,7 +50,7 @@ export default {
     post: { type: Object, default: null },
     slideshow: { type: Boolean, default: false },
   },
-  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen'],
+  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen', 'ai'],
   data() {
     return { favorited: null, vote: 0, busy: false, notice: '', noticeError: false, adapter: null };
   },
@@ -65,6 +65,9 @@ export default {
     visibleItems() {
       const items = [
         { id: 'comments', icon: '💬', label: 'Комментарии' },
+        { id: 'ai', icon: '🤖', label: 'ИИ-помощник' },
+        { id: 'aiDislike', icon: '👎', label: 'Не нравится…' },
+        { id: 'aiLove', icon: '🔥', label: 'Очень нравится…' },
       ];
       if (this.isDanbooru) {
         items.push({ id: 'favorite', icon: this.favorited ? '💔' : '⭐', label: this.favorited ? 'Убрать из любимого' : 'Добавить в любимое' });
@@ -97,6 +100,9 @@ export default {
     async run(item) {
       switch (item.id) {
         case 'comments': this.$emit('comments'); break;
+        case 'ai': this.$emit('ai', 'chat'); break;
+        case 'aiDislike': this.$emit('ai', 'dislike'); break;
+        case 'aiLove': this.$emit('ai', 'love'); break;
         case 'tags': this.$emit('tags'); break;
         case 'original': this.$emit('original'); break;
         case 'history': this.$emit('history'); break;
