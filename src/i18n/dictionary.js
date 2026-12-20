@@ -23,7 +23,7 @@ export const PAIRS = [
   ['Оценить +', 'Vote +'], ['Оценить −', 'Vote −'], ['Оценка + (поставлена)', 'Vote + (set)'], ['Оценка − (поставлена)', 'Vote − (set)'],
   ['Комментарии', 'Comments'], ['Добавить в любимое', 'Add to favorites'], ['Убрать из любимого', 'Remove from favorites'], ['Открыть историю тегов', 'Open tag history'],
   ['Копировать ссылку', 'Copy link'], ['Открыть в браузере', 'Open in browser'], ['Просмотр тегов', 'View tags'],
-  ['Просмотреть оригинальное изображение', 'View original image'], ['Слайд-шоу', 'Slideshow'], ['Полный экран', 'Full screen'], ['Скрывает системные панели и кнопки приложения', 'Hides the system bars and the app buttons'], ['Остановить слайд-шоу', 'Stop slideshow'],
+  ['Просмотреть оригинальное изображение', 'View original image'], ['Слайд-шоу', 'Slideshow'], ['Полный экран', 'Full screen'], ['Показаны пулы с рейтингами:', 'Pools shown with ratings:'], ['Скрывает системные панели и кнопки приложения', 'Hides the system bars and the app buttons'], ['Остановить слайд-шоу', 'Stop slideshow'],
   ['Профиль Danbooru', 'Danbooru profile'], ['История тегов', 'Tag history'],
   ['Create', 'Создать'], ['Import', 'Импорт'], ['Retry', 'Повторить'], ['Done', 'Готово'], ['OK', 'ОК'],
   ['Add', 'Добавить'], ['Clear', 'Очистить'], ['Confirm', 'Подтвердить'], ['Refresh', 'Обновить'],

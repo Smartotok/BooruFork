@@ -85,6 +85,13 @@ const TAG_LOOKUP_RETRY_MS = 10 * 60 * 1000;
 // otherwise hold up every strategy in the batch until the network gave up.
 export const POST_REQUEST_TIMEOUT_MS = 6000;
 
+const POOL_RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e', g: 'g', s: 's', q: 'q', e: 'e' };
+/** "g,s" for the ratings picked in settings, or '' when no filtering is needed. */
+export function poolRatingCodes(ratings) {
+    const codes = [...new Set((ratings || []).map(r => POOL_RATING_CODES[r]).filter(Boolean))];
+    return codes.length && codes.length < 4 ? codes.join(',') : '';
+}
+
 class BooruAdapter {
     constructor(baseUrl, type) {
         this.baseUrl = baseUrl;
@@ -348,10 +355,18 @@ export class DanbooruAdapter extends BooruAdapter {
     }
 
     /** Pools, newest activity first: [{ id, name, post_ids, post_count }]. */
-    async listPools({ query = '', page = 1, limit = 20 } = {}) {
+    async listPools({ query = '', page = 1, limit = 20, ratings = [] } = {}) {
         const params = { 'search[is_deleted]': 'false', 'search[order]': query ? 'post_count' : 'updated_at', page, limit,
             only: 'id,name,post_count,post_ids,category' };
         if (query) params['search[name_matches]'] = `*${query}*`;
+        // Only pools that hold at least one post of the chosen ratings (all four = no filter)
+        const codes = poolRatingCodes(ratings);
+        if (codes) {
+            try {
+                const filtered = await this.apiJson('/pools.json', { ...params, 'search[post_tags_match]': `rating:${codes}` });
+                return Array.isArray(filtered) ? filtered : [];
+            } catch { /* the server refused the filter: show every pool instead */ }
+        }
         const data = await this.apiJson('/pools.json', params);
         return Array.isArray(data) ? data : [];
     }

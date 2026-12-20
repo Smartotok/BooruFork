@@ -34,6 +34,8 @@
 
         <p v-if="error" class="text-center text-red-400 text-sm">{{ error }}</p>
 
+        <p v-if="kind === 'pools' && poolRatingNote" class="text-xs text-gray-400 -mt-1 mb-3">{{ poolRatingNote }}</p>
+
         <!-- Cover tiles: pools, favorite groups -->
         <div v-if="kind === 'pools' || kind === 'favgroups'" class="grid grid-cols-2 gap-3">
           <button v-for="item in items" :key="item.id" class="text-left bg-gray-800 rounded-lg overflow-hidden" @click="openPosts(`${kind === 'pools' ? 'pool' : 'favgroup'}:${item.id}`, item.name, `${item.post_count} постов`)">
@@ -101,6 +103,7 @@
 
 <script>
 import BooruService from '../services/BooruService';
+import { poolRatingCodes } from '../services/BooruAdapters';
 import BooruImage from '../components/BooruImage.vue';
 import { useSettingsStore } from '../stores/settings';
 import { resolveUserName, setSavedName } from '../services/danbooruUser.js';
@@ -122,6 +125,10 @@ export default {
     };
   },
   computed: {
+    poolRatingNote() {
+      const codes = poolRatingCodes(useSettingsStore().ratings);
+      return codes ? `Показаны пулы с рейтингами: ${codes.toUpperCase().replace(/,/g, ', ')}. Меняется в настройках рейтингов.` : '';
+    },
     kind() { return this.$route.params.kind; },
     empty() {
       if (this.kind === 'blacklist') return !this.blacklistLines.length;
@@ -166,7 +173,7 @@ export default {
       this.loading = true;
       try {
         const a = this.adapter;
-        if (this.kind === 'pools') this.add(await a.listPools({ query: this.query, page: this.page }), 20);
+        if (this.kind === 'pools') this.add(await a.listPools({ query: this.query, page: this.page, ratings: useSettingsStore().ratings }), 20);
         else if (this.kind === 'favgroups') this.add(await a.listFavoriteGroups({ creator: this.userName, page: this.page }), 20);
         else if (this.kind === 'forum') this.add(await a.listForumTopics({ page: this.page }), 30);
         else if (this.kind === 'artists') {
