@@ -161,6 +161,7 @@
 
 <script>
 import { mapState } from 'pinia';
+import { normalizeMedia } from '../services/mediaKinds';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { useInteractionsStore } from '../stores/interactions';
@@ -689,6 +690,7 @@ export default {
             // on first load, before the user ever hits "Apply Settings" (#150)
             wantsImages: 'images' in this.$route.query ? this.$route.query.images === '1' : this.mediaType.images,
             wantsVideos: 'videos' in this.$route.query ? this.$route.query.videos === '1' : this.mediaType.videos,
+            wantsGifs: 'gifs' in this.$route.query ? this.$route.query.gifs === '1' : normalizeMedia(this.mediaType).gifs,
           });
           if (superseded()) return;
           
@@ -754,6 +756,7 @@ export default {
         filters: this.currentFilterSignature(),
         images: 'images' in query ? query.images === '1' : !!this.mediaType.images,
         videos: 'videos' in query ? query.videos === '1' : !!this.mediaType.videos,
+        gifs: 'gifs' in query ? query.gifs === '1' : normalizeMedia(this.mediaType).gifs,
         sources: [settings.activeSource, ...(settings.customSources || [])].filter(Boolean).map(source => [source.type, source.url, source.enabled !== false]),
       });
     },

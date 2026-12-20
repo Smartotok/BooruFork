@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 import StorageService from '../services/StorageService';
+import { postMatchesMedia } from '../services/mediaKinds';
 export const postFilterMixin = {
   methods: {
     async filterPostsBySettings(posts) {
@@ -24,11 +25,7 @@ export const postFilterMixin = {
         if (!post) return false;
 
         // Filter by Media Type
-        const isVideo = ['mp4', 'webm'].includes(post.file_ext);
-        const isImage = !isVideo;
-        if ((isImage && !settings.mediaType.images) || (isVideo && !settings.mediaType.videos)) {
-          return false;
-        }
+        if (!postMatchesMedia(post, settings.mediaType)) return false;
 
         const postTags = new Set(post.tag_string.split(' '));
 

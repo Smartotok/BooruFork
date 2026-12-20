@@ -141,6 +141,7 @@
 
 <script>
 import TagSection from './TagSection.vue';
+import { normalizeMedia } from '../services/mediaKinds';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
 import PluginSlot from './plugins/PluginSlot.vue';
@@ -300,6 +301,7 @@ export default {
       const query = {
         images: settings.mediaType.images ? '1' : '0',
         videos: settings.mediaType.videos ? '1' : '0',
+        gifs: normalizeMedia(settings.mediaType).gifs ? '1' : '0',
         whitelist: settings.whitelistTags.join(','),
         blacklist: settings.blacklistTags.join(','),
       };

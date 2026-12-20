@@ -13,6 +13,7 @@
  */
 
 import StorageService from './StorageService';
+import { filetypeTerm } from './mediaKinds';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -430,13 +431,7 @@ class RecommendationSystem {
 
       // Ugoira (zip) are kept: Danbooru serves them as webm. Sources that
       // can't are filtered after the fetch (BooruService).
-      if (options.wantsVideos && !options.wantsImages) {
-        freeTags.push('filetype:mp4,webm,zip');
-      } else if (!options.wantsVideos && options.wantsImages) {
-        freeTags.push('-filetype:mp4,webm,gif,zip,swf');
-      } else {
-        freeTags.push('-filetype:swf');
-      }
+      freeTags.push(filetypeTerm({ images: options.wantsImages, videos: options.wantsVideos, gifs: options.wantsGifs }));
 
       const tagLimit = BooruService.getTagLimit();
 
@@ -547,9 +542,7 @@ class RecommendationSystem {
               }
 
               let filetypeDebug = 'N/A';
-              if (options.wantsVideos && !options.wantsImages) filetypeDebug = 'Videos (Only)';
-              else if (!options.wantsVideos && options.wantsImages) filetypeDebug = 'Images (Static Only - No GIF/Video)';
-              else if (options.wantsVideos && options.wantsImages) filetypeDebug = 'All Media';
+              filetypeDebug = filetypeTerm({ images: options.wantsImages, videos: options.wantsVideos, gifs: options.wantsGifs });
 
               post._debugMetadata = {
                 apiQuery: apiTagsSent,

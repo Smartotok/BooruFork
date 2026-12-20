@@ -17,15 +17,15 @@
     </div>
 
     <div class="px-4 my-3 flex gap-2 justify-center">
-      <button class="px-4 py-1.5 rounded-full text-sm border border-gray-600 text-gray-200" @click="reload">Обновить</button>
+      <button class="px-4 py-1.5 rounded-full text-sm border border-gray-600 text-gray-200" @click="reload(true)">Обновить</button>
     </div>
-    <div class="px-4 mb-2"><SourceChips v-model="selectedSources" @update:model-value="reload" /></div>
+    <div class="px-4 mb-2"><SourceChips v-model="selectedSources" @update:model-value="reload()" /></div>
 
     <p v-if="error" class="text-center text-red-400 text-sm px-4 py-3">{{ error }}</p>
     <p v-else-if="loaded && !seeds.length" class="text-center text-gray-400 px-6 py-8">
       Пока не из чего подбирать. Добавьте любимые теги в «Рекомендациях» или поставьте несколько лайков в ленте.
     </p>
-    <p v-else-if="loaded && !loading && !posts.length" class="text-center text-gray-400 py-8">Ничего не нашлось. Попробуйте «Обновить».</p>
+    <p v-else-if="loaded && !loading && !posts.length" class="text-center text-gray-400 py-8">Новых артов не нашлось (просмотренные скрыты). Попробуйте «Обновить».</p>
     <PostGrid v-if="posts.length" :posts="posts" @post-clicked="open" />
     <p v-if="loading" class="text-center text-gray-400 py-4">Подбираем…</p>
   </div>
@@ -40,6 +40,11 @@ import SourceChips from '../components/SourceChips.vue';
 import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
+import { postKey } from '../services/postKey.js';
+
+// Arts already put on this page since the app started: a refresh skips them
+const shownBefore = new Set();
+let refreshes = 0;
 
 const PAGE_SIZE = 30;
 const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
@@ -48,13 +53,19 @@ export default {
   name: 'ForYouView',
   components: { PostGrid, SourceChips },
   data() {
-    return { posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
+    return { viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
   },
   mounted() { this.reload(); },
   methods: {
     ratingSuffix() {
       const codes = (useSettingsStore().ratings || ['general']).map(r => RATING_CODES[r]).filter(Boolean);
       return codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
+    },
+    /** Keys of everything already opened in the feed or viewer. */
+    async loadViewedKeys() {
+      try {
+        return new Set(Object.keys(await StorageService.getViewedPosts()));
+      } catch { return new Set(); }
     },
     async loadSeeds() {
       const preferences = (await StorageService.getPreferences()) || {};
@@ -63,8 +74,11 @@ export default {
       try { learned = await RecommendationSystem.getRecommendedTags(10); } catch { /* no model yet */ }
       return [...new Set([...liked, ...learned])].filter(Boolean);
     },
-    async reload() {
-      this.posts = []; this.round = 0; this.emptyRounds = 0; this.done = false; this.error = ''; this.loaded = false;
+    async reload(fromButton) {
+      // Each tap on "Обновить" starts further along, so other pages come up
+      if (fromButton === true) refreshes += 1;
+      this.viewed = await this.loadViewedKeys();
+      this.posts = []; this.round = refreshes * 4; this.emptyRounds = 0; this.done = false; this.error = ''; this.loaded = false;
       this.seeds = await this.loadSeeds();
       if (!this.seeds.length) { this.loaded = true; return; }
       await this.loadMore();
@@ -87,6 +101,8 @@ export default {
           for (const p of result.value || []) {
             const key = p && `${p.source}|${p.id}`;
             if (!p || !p.id || seen.has(key)) continue;
+            // Not what was already seen: viewed before, or shown on an earlier refresh
+            if (this.viewed.has(postKey(p)) || shownBefore.has(key)) continue;
             if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;
             seen.add(key); fresh.push(p);
           }
@@ -94,6 +110,7 @@ export default {
         let ranked = fresh;
         try { ranked = await RecommendationSystem.rankPosts(fresh, this.posts.slice(-8), { strong: true }); } catch { /* keep fetch order */ }
         this.posts = [...this.posts, ...ranked];
+        for (const p of ranked) shownBefore.add(`${p.source}|${p.id}`);
         this.emptyRounds = fresh.length ? 0 : this.emptyRounds + 1;
         if (this.emptyRounds >= 3) this.done = true;
         this.round += 1;

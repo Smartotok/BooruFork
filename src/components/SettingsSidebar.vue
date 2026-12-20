@@ -59,7 +59,7 @@
         </div>
         <ToggleRow v-model="fullscreen" label="Полный экран" hint="Скрывает системные панели и кнопки приложения" />
         <div class="text-sm font-medium mt-1 mb-2">Media Type</div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
           <button
             type="button"
             class="py-2 rounded-lg text-sm border transition-colors"
@@ -72,6 +72,13 @@
             :class="mediaType.videos ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-400'"
             @click="mediaType.videos = !mediaType.videos"
           >Videos</button>
+          <button
+            type="button"
+            class="py-2 rounded-lg text-sm border transition-colors"
+            :class="gifsOn ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-400'"
+            data-media-gifs
+            @click="mediaType.gifs = !gifsOn"
+          >GIFs</button>
         </div>
       </section>
 
@@ -134,6 +141,7 @@ import { mapState, mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import TagInput from './TagInput.vue';
+import { normalizeMedia } from '../services/mediaKinds';
 import DeepDiveControls from './DeepDiveControls.vue';
 import PluginSlot from './plugins/PluginSlot.vue';
 import ToggleRow from './ToggleRow.vue';
@@ -155,6 +163,7 @@ export default {
       'mediaType', 'whitelistTags', 'blacklistTags', 'focusMode', 'scrollStyle', 'fullscreen'
     ]),
     ...mapWritableState(usePlayerStore, ['defaultMuted']),
+    gifsOn() { return normalizeMedia(this.mediaType).gifs; },
   },
   methods: {
     ...mapActions(useSettingsStore, [

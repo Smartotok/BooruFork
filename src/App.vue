@@ -393,6 +393,7 @@
 
 <script>
 import { Settings, Heart, ThumbsDown, Star, MoreHorizontal } from 'lucide-vue-next';
+import { normalizeMedia } from './services/mediaKinds';
 import FeedPostInfo from './components/FeedPostInfo.vue';
 import FeedSourceTiles from './components/FeedSourceTiles.vue';
 import { mapState, mapWritableState, mapActions } from 'pinia';
@@ -1060,6 +1061,7 @@ export default {
       const query = {
         images: this.mediaType.images ? '1' : '0',
         videos: this.mediaType.videos ? '1' : '0',
+        gifs: normalizeMedia(this.mediaType).gifs ? '1' : '0',
         whitelist: this.whitelistTags.join(','),
         blacklist: this.blacklistTags.join(',')
       };
@@ -1069,6 +1071,7 @@ export default {
     syncSettingsFromQuery(query) {
       if (query.images !== undefined) this.mediaType.images = query.images !== '0';
       if (query.videos !== undefined) this.mediaType.videos = query.videos !== '0';
+      if (query.gifs !== undefined) this.mediaType.gifs = query.gifs !== '0';
       if (query.whitelist) this.whitelistTags = query.whitelist.split(',');
       if (query.blacklist) this.blacklistTags = query.blacklist.split(',');
     },

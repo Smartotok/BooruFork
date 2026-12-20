@@ -40,7 +40,7 @@ export const useSettingsStore = defineStore('settings', {
         holdToSeek: true,
         autoplayVideos: true,
         loopVideos: true,
-        mediaType: { images: false, videos: true },
+        mediaType: { images: false, videos: true, gifs: false },
         ratings: ['general'],
         // Tag query overrides: applied to every outgoing search query
         tagAlwaysInclude: [],
