@@ -45,6 +45,7 @@ import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
 import { postKey } from '../services/postKey.js';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
+import { getAuthorPool } from '../services/similarArtists.js';
 
 // Arts already put on this page since the app started: a refresh skips them
 const shownBefore = new Set();
@@ -81,7 +82,13 @@ export default {
       try { learned = await RecommendationSystem.getRecommendedTags(10); } catch { /* no model yet */ }
       const artists = Array.isArray(preferences.favoriteArtists) ? preferences.favoriteArtists : [];
       const fromFavorites = preferences.useDanbooruFavorites && Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags.slice(0, 12) : [];
-      return [...new Set([...artists, ...liked, ...fromFavorites, ...learned])].filter(Boolean);
+      // Switched on in the feed settings: this page also sticks to those authors
+      if (useSettingsStore().onlyFavoriteAuthors) {
+        const { pool } = await getAuthorPool();
+        if (pool.length) return [...new Set(pool)];
+      }
+      // Authors come last so they do not crowd out everything else
+      return [...new Set([...liked, ...fromFavorites, ...learned, ...artists.slice(0, 2)])].filter(Boolean);
     },
     async reload(fromButton) {
       // Each tap on "Обновить" starts further along, so other pages come up

@@ -16,6 +16,7 @@ import StorageService from './StorageService';
 import { filetypeTerm } from './mediaKinds';
 import { whitelistMatches } from './whitelist';
 import { passesRules } from './tagRules';
+import { getAuthorPool } from './similarArtists';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -349,6 +350,18 @@ class RecommendationSystem {
    * leaking other content. Posts without a rating are kept: every built-in
    * adapter fills one in.
    */
+  /** Three authors per batch, walking through the list so each gets its turn. */
+  authorQueries(pool) {
+    const cursor = this.authorCursor || 0;
+    const picked = [];
+    for (let i = 0; picked.length < Math.min(3, new Set(pool).size) && i < pool.length; i++) {
+      const name = pool[(cursor + i) % pool.length];
+      if (!picked.includes(name)) picked.push(name);
+    }
+    this.authorCursor = (cursor + 3) % pool.length;
+    return picked.map(name => ({ tags: name, type: 'favorite-artist', intent: 'Favourite or similar author' }));
+  }
+
   /** Read the user's tag rules ("if tag A then ...") for the filter below. */
   async loadTagRules() {
     try {
@@ -416,7 +429,12 @@ class RecommendationSystem {
     // skipped entirely, so refilling the runway is near-instant.
     const skipFetch = this.candidatePool.length >= maxTotal * POOL_SKIP_FETCH_FACTOR;
     const hookContext = { deepDive: deepDiveState.active, whitelist: [...whitelist], blacklist: [...blacklist] };
-    const queries = skipFetch ? [] : await runQueryHook(await this.generateMultiStrategyQueries(selectedRatings, whitelist), hookContext);
+    let queries = skipFetch ? [] : await runQueryHook(await this.generateMultiStrategyQueries(selectedRatings, whitelist), hookContext);
+    // "Only favourite authors and similar": ask for those authors, nothing else
+    if (!skipFetch && useSettingsStore().onlyFavoriteAuthors && !deepDiveState.active) {
+      const { pool } = await getAuthorPool();
+      if (pool.length) queries = this.authorQueries(pool);
+    }
     if (modeGeneration !== deepDiveState.generation) return [];
     console.log("Explore queries:", queries);
 

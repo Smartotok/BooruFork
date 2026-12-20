@@ -807,7 +807,7 @@ export class RecommendationWorkerCore {
     const boosted = new Set(this.boostedTags || []);
     for (const tag of this.likedTags) if (tags.has(tag) && liked++ < 2) weight *= boosted.has(tag) ? 2.2 : 1.5;
     // Favourite artists: a clear lift for one matching artist
-    for (const artist of this.favoriteArtists || []) if (tags.has(artist)) { weight *= 1.8; break; }
+    for (const artist of this.favoriteArtists || []) if (tags.has(artist)) { weight *= 1.4; break; }
     // Tags that keep showing up among the Danbooru favourites: a gentle lift
     let fromFavorites = 0;
     for (const tag of this.favoriteTasteTags || []) if (tags.has(tag) && fromFavorites++ < 3) weight *= 1.2;

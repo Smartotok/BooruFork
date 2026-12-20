@@ -82,6 +82,7 @@
           <button v-for="tag in artists" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-200 text-sm" @click="removeArtist(tag)">{{ tag }} ✕</button>
           <span v-if="!artists.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
+        <p v-if="similarArtists.length" class="text-xs text-gray-400">Похожие на них: {{ similarArtists.slice(0, 12).join(', ') }}. Включить «только любимые авторы и похожие» можно в настройках ленты (свайп вправо).</p>
       </div>
 
       <div class="bg-gray-800 rounded-lg p-4" data-danbooru-favorites>
@@ -147,7 +148,7 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TagInput, TagOverridesCard, TagRulesCard },
   data() {
-    return { liked: [], disliked: [], boosted: [], artists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   async mounted() {
     const preferences = await StorageService.getPreferences();
@@ -157,6 +158,7 @@ export default {
     this.v2 = preferences.rankingVersion !== 'v1';
     this.analyticsV2 = preferences.analyticsV2 !== false;
     this.artists = Array.isArray(preferences.favoriteArtists) ? preferences.favoriteArtists : [];
+    this.similarArtists = Array.isArray(preferences.similarArtists) ? preferences.similarArtists : [];
     this.useFavorites = !!preferences.useDanbooruFavorites;
     this.favoriteTags = Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags : [];
   },

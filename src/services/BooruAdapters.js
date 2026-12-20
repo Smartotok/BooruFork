@@ -367,6 +367,19 @@ export class DanbooruAdapter extends BooruAdapter {
             .filter(tag => tag.name);
     }
 
+    /** Artists Danbooru considers related to the given one, closest first. */
+    async relatedArtists(name, limit = 8) {
+        const data = await this.apiJson('/related_tag.json', {
+            'search[query]': name, 'search[category]': 1, 'search[order]': 'Cosine',
+            query: name, category: 'Artist', order: 'Cosine',
+        });
+        const rows = Array.isArray(data) ? data : (data && Array.isArray(data.related_tags) ? data.related_tags : []);
+        return rows
+            .map(row => String((row && row.tag && row.tag.name) || (row && row.name) || '').trim())
+            .filter(tag => tag && tag !== name)
+            .slice(0, limit);
+    }
+
     /** Pools, newest activity first: [{ id, name, post_ids, post_count }]. */
     async listPools({ query = '', page = 1, limit = 20, ratings = [], tagMatch = '' } = {}) {
         const params = { 'search[is_deleted]': 'false', 'search[order]': query ? 'post_count' : 'updated_at', page, limit,
