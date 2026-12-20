@@ -6,8 +6,8 @@
 <template>
   <Teleport to="body">
     <div class="fixed inset-0 z-[65] flex flex-col justify-end" role="dialog" aria-modal="true">
-      <div class="absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
-      <div class="relative bg-gray-900 rounded-t-2xl border-t border-gray-700 shadow-2xl flex flex-col text-white" style="max-height: 85vh; max-height: 85dvh" @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop>
+      <div class="sheet-backdrop absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
+      <div class="sheet-panel relative bg-gray-900 rounded-2xl border border-gray-700 shadow-2xl flex flex-col text-white mx-2" style="max-height: 78vh; max-height: 78dvh; margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px)" @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop>
         <div class="shrink-0 flex items-center justify-between px-4 pt-4 pb-2">
           <h2 class="text-lg font-semibold">{{ title }}</h2>
           <div class="flex gap-2">
@@ -70,10 +70,10 @@
         <template v-else>
           <div ref="log" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 space-y-2" style="touch-action: pan-y">
             <p v-if="!messages.length" class="text-sm text-gray-400">Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
-            <div v-for="(m, i) in messages" :key="i" class="flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
+            <div v-for="(m, i) in messages" :key="i" class="chat-pop flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
               <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'">{{ m.shown || m.text }}</div>
             </div>
-            <div v-for="q in asks" :key="q.tag" class="bg-gray-800 rounded-xl p-3">
+            <div v-for="q in asks" :key="q.tag" class="chat-pop bg-gray-800 rounded-xl p-3">
               <p class="text-sm"><b>Вам нравится тег «{{ q.tag }}»?</b></p>
               <p v-if="q.explain" class="text-xs text-gray-400 mt-1">{{ q.explain }}</p>
               <div class="flex flex-wrap gap-2 mt-2">

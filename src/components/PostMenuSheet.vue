@@ -6,8 +6,8 @@
 <template>
   <Teleport to="body">
     <div class="fixed inset-0 z-[60] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="More">
-      <div class="absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
-      <div class="relative bg-gray-900 rounded-t-2xl border-t border-gray-700 shadow-2xl flex flex-col" style="max-height: 80vh; max-height: 80dvh">
+      <div class="sheet-backdrop absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
+      <div class="sheet-panel relative bg-gray-900 rounded-t-2xl border-t border-gray-700 shadow-2xl flex flex-col" style="max-height: 80vh; max-height: 80dvh">
         <div class="shrink-0 pt-3 pb-2"><div class="w-10 h-1 bg-gray-600 rounded-full mx-auto"></div></div>
         <p v-if="notice" class="shrink-0 mx-4 mb-2 px-3 py-2 rounded-lg text-sm" :class="noticeError ? 'bg-red-900/60 text-red-200' : 'bg-green-900/60 text-green-200'">{{ notice }}</p>
         <!-- The list scrolls on its own; touches must not reach the feed's swipe handlers -->
@@ -23,9 +23,10 @@
         <button
           v-for="item in visibleItems"
           :key="item.id"
-          class="w-full flex items-center gap-4 px-6 py-3 text-left text-white hover:bg-gray-800 disabled:opacity-50"
+          class="sheet-item w-full flex items-center gap-4 px-6 py-3 text-left text-white hover:bg-gray-800 disabled:opacity-50"
           :disabled="busy"
           :data-more-item="item.id"
+          :style="{ animationDelay: Math.min(visibleItems.indexOf(item), 12) * 22 + 'ms' }"
           @click="run(item)"
         >
           <span class="w-6 text-center">{{ item.icon }}</span>

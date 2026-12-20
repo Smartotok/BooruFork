@@ -305,10 +305,10 @@
 
         <button
           @click="showMoreMenu = true"
-          class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-blue-600 transition-colors backdrop-blur-sm"
+          class="more-btn w-16 h-16 flex flex-col items-center justify-center rounded-2xl text-white backdrop-blur-sm"
         >
-          <MoreHorizontal class="h-6 w-6" />
-          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Ещё</span>
+          <Sparkles class="h-6 w-6" />
+          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Меню</span>
         </button>
 
         <!-- Plugin buttons (api.ui.addToSlot('feed.actions')) -->
@@ -394,7 +394,7 @@
 </template>
 
 <script>
-import { Settings, Heart, ThumbsDown, Star, MoreHorizontal } from 'lucide-vue-next';
+import { Settings, Heart, ThumbsDown, Star, Sparkles } from 'lucide-vue-next';
 import { normalizeMedia } from './services/mediaKinds';
 import FeedPostInfo from './components/FeedPostInfo.vue';
 import FeedSourceTiles from './components/FeedSourceTiles.vue';
@@ -445,7 +445,7 @@ export default {
     Heart,
     ThumbsDown,
     Star,
-    MoreHorizontal,
+    Sparkles,
     FeedPostInfo,
     FeedSourceTiles,
     BottomNavBar,
@@ -1413,6 +1413,23 @@ export default {
 </script>
 
 <style>
+/* "Меню" button: gradient, soft glow, press and idle animation */
+.more-btn { background: linear-gradient(135deg, rgba(124,58,237,.85), rgba(37,99,235,.85)); box-shadow: 0 0 0 0 rgba(124,58,237,.5); transition: transform .15s ease, filter .2s ease; animation: more-glow 3.2s ease-in-out infinite; }
+.more-btn:active { transform: scale(.9); filter: brightness(1.2); }
+.more-btn svg { transition: transform .35s ease; }
+.more-btn:active svg { transform: rotate(35deg) scale(1.15); }
+@keyframes more-glow { 0%,100% { box-shadow: 0 0 0 0 rgba(124,58,237,.45); } 50% { box-shadow: 0 0 14px 3px rgba(124,58,237,.35); } }
+/* Bottom sheets: backdrop fades, panel slides up, list items cascade */
+.sheet-backdrop { animation: sheet-fade .22s ease-out both; }
+.sheet-panel { animation: sheet-up .3s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes sheet-fade { from { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+.sheet-item { animation: sheet-item .28s ease-out both; }
+.sheet-item:active { transform: scale(.98); background-color: rgba(75,85,99,.5); }
+@keyframes sheet-item { from { transform: translateY(10px); opacity: 0; } }
+.chat-pop { animation: chat-pop .22s ease-out both; }
+@keyframes chat-pop { from { transform: scale(.94) translateY(6px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .more-btn, .sheet-backdrop, .sheet-panel, .sheet-item, .chat-pop { animation: none !important; } }
 /* Add these rules to hide scrollbars while maintaining functionality */
 * {
   -ms-overflow-style: none;  /* IE and Edge */
