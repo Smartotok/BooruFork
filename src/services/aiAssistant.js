@@ -55,7 +55,7 @@ export function parseAiReply(text) {
 }
 
 /** Sends the chat to the user's provider and returns the raw answer text. */
-export async function askAi(cfg, messages, post) {
+export async function askAi(cfg, messages, post, image = '') {
   const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.openai;
   const url = (cfg.url || provider.url || '').trim();
   const model = (cfg.model || provider.model || '').trim();
@@ -63,6 +63,13 @@ export async function askAi(cfg, messages, post) {
   if (!url || !model) throw new Error('Не указан адрес или модель');
   const system = `${SYSTEM}\n\nТекущий арт:\n${describePost(post)}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
+  if (image && history.length) {
+    const last = history[history.length - 1];
+    const b64 = image.split(',')[1] || '';
+    last.content = provider.kind === 'anthropic'
+      ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: last.content }]
+      : [{ type: 'image_url', image_url: { url: image } }, { type: 'text', text: last.content }];
+  }
   let response;
   if (provider.kind === 'anthropic') {
     response = await httpFetch(url, {
@@ -115,3 +122,12 @@ export const ASK_ANSWERS = [
   { id: 'dislike', label: 'Нет' },
   { id: 'block', label: 'Скрыть' },
 ];
+
+/** Text for the model describing the user's marks (x, y in 0..1). */
+export function describeMarks(marks) {
+  if (!marks || !marks.length) return '';
+  const where = m => `${Math.round(m.x * 100)}% слева, ${Math.round(m.y * 100)}% сверху`;
+  return 'Я отметил на картинке места: зелёный круг с + нравится, красный круг с − не нравится.\n'
+    + marks.map((m, i) => `${i + 1}. ${m.v > 0 ? 'нравится' : 'не нравится'} (${where(m)})`).join('\n')
+    + '\nПойми по картинке, какие теги арта относятся к этим местам, и предложи/примени действия.';
+}

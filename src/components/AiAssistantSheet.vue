@@ -46,12 +46,32 @@
           <button class="w-full py-3 rounded-xl bg-blue-600 font-semibold" @click="saveCfg">Сохранить</button>
         </div>
 
+        <!-- Marking regions on the art -->
+        <div v-else-if="marking" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" style="touch-action: pan-y">
+          <p class="text-sm text-gray-400 mb-2">Выберите вид отметки и коснитесь арта. ИИ получит картинку с вашими кругами (нужна модель с поддержкой изображений).</p>
+          <div class="flex gap-2 mb-2">
+            <button class="flex-1 py-2 rounded-lg" :class="markVal > 0 ? 'bg-green-700' : 'bg-gray-800'" @click="markVal = 1">＋ Нравится</button>
+            <button class="flex-1 py-2 rounded-lg" :class="markVal < 0 ? 'bg-red-700' : 'bg-gray-800'" @click="markVal = -1">− Не нравится</button>
+          </div>
+          <div v-if="imgUrl" class="relative select-none" @click="addMark">
+            <img :src="imgUrl" class="w-full rounded-lg block" draggable="false" />
+            <span v-for="(m, i) in marks" :key="i" class="absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full border-2 text-center text-sm font-bold leading-6 pointer-events-none" :class="m.v > 0 ? 'bg-green-600/70 border-green-300' : 'bg-red-600/70 border-red-300'" :style="{ left: m.x * 100 + '%', top: m.y * 100 + '%' }">{{ m.v > 0 ? '+' : '−' }}</span>
+          </div>
+          <p v-else class="text-sm text-gray-400">{{ imgError || 'Загружаю арт…' }}</p>
+          <input v-model="markNote" class="mt-3 w-full bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Пояснение (необязательно)" />
+          <div class="flex gap-2 mt-3">
+            <button class="px-4 py-3 rounded-xl bg-gray-800" @click="marks.pop()">↩︎</button>
+            <button class="flex-1 py-3 rounded-xl bg-blue-600 font-semibold" :disabled="!imgUrl || !marks.length || busy" @click="sendMarks">Отправить ИИ</button>
+            <button class="px-4 py-3 rounded-xl bg-gray-800" @click="marking = false">Назад</button>
+          </div>
+        </div>
+
         <!-- Chat -->
         <template v-else>
           <div ref="log" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 space-y-2" style="touch-action: pan-y">
             <p v-if="!messages.length" class="text-sm text-gray-400">Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
             <div v-for="(m, i) in messages" :key="i" class="flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
-              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'">{{ m.text }}</div>
+              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'">{{ m.shown || m.text }}</div>
             </div>
             <div v-for="q in asks" :key="q.tag" class="bg-gray-800 rounded-xl p-3">
               <p class="text-sm"><b>Вам нравится тег «{{ q.tag }}»?</b></p>
@@ -64,6 +84,7 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
+            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openMarks">🖍️ Отметить на арте</button>
             <button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send('Задай мне вопросы про 2–3 тега этого арта, в которых ты не уверен, что они мне нравятся, и объясни, что это за теги.')">❓ Спросить про теги</button>
             <div class="flex gap-2">
               <input v-model="draft" class="flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Скажите ИИ…" @keyup.enter="send(draft)" />
@@ -81,7 +102,8 @@ import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { useSettingsStore } from '../stores/settings';
 import { useInteractionsStore } from '../stores/interactions';
-import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions } from '../services/aiAssistant';
+import httpFetch from '../services/httpClient';
+import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks } from '../services/aiAssistant';
 
 const CFG_KEY = 'booru-ai-config';
 const loadCfg = () => {
@@ -94,7 +116,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : '🤖 ИИ-помощник'; },
@@ -138,14 +160,56 @@ export default {
         this.$emit('close');
       } finally { this.busy = false; }
     },
-    async send(text) {
+    async openMarks() {
+      this.marking = true;
+      if (this.imgUrl || !this.post) return;
+      try {
+        const src = this.post.sample_url || this.post.large_file_url || this.post.file_url || this.post.preview_file_url;
+        if (!src) throw new Error('нет картинки');
+        const blob = await (await httpFetch(src, { timeoutMs: 30000 })).blob();
+        const bmp = await createImageBitmap(blob);
+        const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        this.imgData = c.toDataURL('image/jpeg', 0.85);
+        this.imgUrl = this.imgData;
+      } catch {
+        this.imgError = 'Не удалось загрузить арт (возможно, это видео или GIF).';
+      }
+    },
+    addMark(e) {
+      const r = e.currentTarget.getBoundingClientRect();
+      this.marks.push({ x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), v: this.markVal });
+    },
+    async sendMarks() {
+      // Burn the circles into the picture so the model sees them
+      const img = new Image();
+      await new Promise(res => { img.onload = res; img.src = this.imgData; });
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const rad = Math.max(14, c.width * 0.035);
+      g.lineWidth = Math.max(3, rad / 4); g.font = `bold ${Math.round(rad * 1.4)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const m of this.marks) {
+        g.strokeStyle = m.v > 0 ? '#22c55e' : '#ef4444'; g.fillStyle = g.strokeStyle;
+        g.beginPath(); g.arc(m.x * c.width, m.y * c.height, rad, 0, Math.PI * 2); g.stroke();
+        g.fillText(m.v > 0 ? '+' : '−', m.x * c.width, m.y * c.height + 1);
+      }
+      const text = `${describeMarks(this.marks)}${this.markNote ? `\nКомментарий: ${this.markNote}` : ''}`;
+      const marks = this.marks.length;
+      this.marking = false; this.marks = []; this.markNote = '';
+      await this.send(text, c.toDataURL('image/jpeg', 0.85), `🖍️ Отметок: ${marks}${text.includes('Комментарий') ? ' + комментарий' : ''}`);
+    },
+    async send(text, image = '', shown = '') {
       const t = String(text || '').trim();
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
-      this.messages.push({ role: 'user', text: t });
+      this.messages.push({ role: 'user', text: t, shown });
       this.busy = true;
       try {
-        const raw = await askAi(this.cfg, this.messages, this.post);
+        const raw = await askAi(this.cfg, this.messages, this.post, image);
         const r = parseAiReply(raw);
         let text2 = r.say || '…';
         if (r.actions.length) {

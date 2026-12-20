@@ -22,3 +22,13 @@ describe('aiAssistant', () => {
     expect(res.ratePost).toBe(1);
   });
 });
+
+import { describeMarks } from '../src/services/aiAssistant.js';
+describe('describeMarks', () => {
+  it('lists marks with positions', () => {
+    const t = describeMarks([{ x: 0.5, y: 0.25, v: 1 }, { x: 0.1, y: 0.9, v: -1 }]);
+    expect(t).toContain('1. нравится (50% слева, 25% сверху)');
+    expect(t).toContain('2. не нравится');
+    expect(describeMarks([])).toBe('');
+  });
+});
