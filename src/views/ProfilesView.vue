@@ -179,6 +179,15 @@
         </button>
       </div>
       <button
+        data-profile-action="paste-toggle"
+        class="w-full text-xs text-gray-400 underline"
+        @click="showPaste = !showPaste"
+      >Вставить текст вместо файла</button>
+      <div v-if="showPaste" class="space-y-2" data-profile-action="paste-box">
+        <textarea v-model="pastedText" rows="4" placeholder="Вставьте сюда скопированный текст экспорта" class="w-full bg-gray-800 border border-gray-600 rounded p-2 text-xs text-white"></textarea>
+        <button class="w-full py-2 rounded bg-pink-600 disabled:opacity-40 text-sm font-medium" :disabled="!pastedText.trim()" @click="importPastedText">Импортировать текст</button>
+      </div>
+      <button
         v-if="lastImportedId"
         data-profile-action="switch-imported"
         @click="switchToImported"
@@ -188,7 +197,6 @@
         ref="importInput"
         data-profile-action="import-input"
         type="file"
-        accept="application/json,.json"
         class="hidden"
         @change="onImportFile"
       />
@@ -251,6 +259,7 @@
 </template>
 
 <script>
+import { saveTextFile, copyText, pickTextFile, hasNativePicker } from '../services/nativeFiles';
 import { User, Check, Plus, Trash2, AlertTriangle, RefreshCw, Pencil, Download, Upload } from 'lucide-vue-next';
 import {
   getProfiles,
@@ -271,6 +280,8 @@ export default {
   components: { User, Check, Plus, Trash2, AlertTriangle, RefreshCw, Pencil, Download, Upload },
   data() {
     return {
+      showPaste: false,
+      pastedText: '',
       profiles: [],
       activeProfileId: null,
       creating: false,
@@ -365,29 +376,20 @@ export default {
       this.refresh();
       this.setFeedback(`Renamed to "${name}".`);
     },
+    /**
+     * Save the export as a file and say where it went. When the phone gives
+     * no way to confirm a file was written, the text is also copied so it
+     * can be pasted back through "Вставить текст".
+     */
     async saveJsonFile(payload, filename) {
-      const text = JSON.stringify(payload, null, 2);
-      try {
-        const file = new File([text], filename, { type: 'application/json' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: filename });
-          return;
-        }
-      } catch (e) {
-        if (e && e.name === 'AbortError') return;
-      }
-      this.downloadJson(payload, filename);
-    },
-    downloadJson(payload, filename) {
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const text = JSON.stringify(payload);
+      const result = await saveTextFile(filename, text);
+      if (result.method === 'native') return `Файл сохранён: ${result.where}`;
+      if (result.method === 'share') return result.cancelled ? '' : 'Файл передан в меню «Поделиться».';
+      const copied = await copyText(text);
+      return result.ok
+        ? `Файл отправлен на скачивание.${copied ? ' На всякий случай текст скопирован: его можно вставить через «Вставить текст».' : ''}`
+        : (copied ? 'Файл сохранить не удалось, но текст скопирован: вставьте его через «Вставить текст».' : 'Не удалось ни сохранить файл, ни скопировать текст.');
     },
     exportFileName(kind) {
       const stamp = new Date().toISOString().slice(0, 10);
@@ -397,8 +399,8 @@ export default {
       try {
         const payload = await dumpProfile(profile.id);
         const slug = profile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'profile';
-        await this.saveJsonFile(payload, this.exportFileName(`profile-${slug}`));
-        this.setFeedback(`Exported "${profile.name}".`);
+        const note = await this.saveJsonFile(payload, this.exportFileName(`profile-${slug}`));
+        this.setFeedback(note || `Exported "${profile.name}".`, !note);
       } catch (e) {
         this.setFeedback(`Export failed: ${e && e.message ? e.message : 'unknown error'}`, true);
       }
@@ -406,14 +408,39 @@ export default {
     async exportAll() {
       try {
         const payload = await dumpAllProfiles();
-        await this.saveJsonFile(payload, this.exportFileName('profiles'));
-        this.setFeedback(`Exported ${payload.profiles.length} profile${payload.profiles.length === 1 ? '' : 's'}.`);
+        const note = await this.saveJsonFile(payload, this.exportFileName('profiles'));
+        this.setFeedback(note || `Exported ${payload.profiles.length} profile${payload.profiles.length === 1 ? '' : 's'}.`, !note);
       } catch (e) {
         this.setFeedback(`Export failed: ${e && e.message ? e.message : 'unknown error'}`, true);
       }
     },
-    openImport() {
+    async openImport() {
+      // The system picker through the Android shell; a file input elsewhere
+      if (hasNativePicker()) {
+        try {
+          const text = await pickTextFile();
+          if (text === null) return;
+          await this.runImport(text);
+          return;
+        } catch (e) {
+          if (!(e && e.message === 'picker unavailable')) {
+            this.setFeedback(e && e.message ? e.message : 'Import failed.', true);
+            return;
+          }
+        }
+      }
       this.$refs.importInput.click();
+    },
+    async importPastedText() {
+      const text = this.pastedText;
+      if (!text.trim()) return;
+      try {
+        await this.runImport(text);
+        this.pastedText = '';
+        this.showPaste = false;
+      } catch (e) {
+        this.setFeedback(e && e.message ? e.message : 'Import failed.', true);
+      }
     },
     async onImportFile(event) {
       const file = event.target.files && event.target.files[0];

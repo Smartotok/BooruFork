@@ -400,7 +400,7 @@ const normalizeExport = (payload) => {
     if (!payload || payload.format !== EXPORT_FORMAT) {
         throw new Error('That file is not a BooruRamen profile export.');
     }
-    if (payload.version !== EXPORT_VERSION) {
+    if (!Number.isFinite(payload.version) || payload.version > EXPORT_VERSION) {
         throw new Error(`Unsupported export version ${payload.version}.`);
     }
     const entries = Array.isArray(payload.profiles)
@@ -420,7 +420,8 @@ const normalizeExport = (payload) => {
 export const importProfilesFromJson = async (text) => {
     let payload;
     try {
-        payload = JSON.parse(text);
+        // A byte-order mark or stray spaces (some apps add them) must not matter
+        payload = JSON.parse(String(text).replace(/^\uFEFF/, '').trim());
     } catch {
         throw new Error('That file is not valid JSON.');
     }

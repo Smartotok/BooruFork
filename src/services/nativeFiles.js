@@ -1,0 +1,84 @@
+// Saving and picking a text file. On Android the native shell offers
+// window.BooruNative (MediaStore Downloads + the system file picker);
+// elsewhere the browser's share sheet, download link and file input are used.
+
+const bridge = () => (typeof window !== 'undefined' ? window.BooruNative : undefined);
+
+export const hasNativeFiles = () => {
+  const b = bridge();
+  return !!(b && typeof b.saveTextFile === 'function');
+};
+
+export const hasNativePicker = () => {
+  const b = bridge();
+  return !!(b && typeof b.pickJsonFile === 'function');
+};
+
+/**
+ * Save text as a file. Resolves to { ok, where, method }:
+ *   method 'native'   saved in Downloads/BooruRamen (where = its path)
+ *   method 'share'    handed to the share sheet
+ *   method 'download' browser download link (cannot be confirmed)
+ *   method 'none'     nothing worked
+ */
+export async function saveTextFile(name, text) {
+  if (hasNativeFiles()) {
+    try {
+      const answer = String(bridge().saveTextFile(name, text));
+      if (answer.startsWith('ok:')) return { ok: true, method: 'native', where: answer.slice(3) };
+      // fall through to the other methods, keeping the reason
+      var nativeError = answer.replace(/^error:/, '');
+    } catch (e) { nativeError = e && e.message; }
+    void nativeError;
+  }
+  try {
+    const file = new File([text], name, { type: 'application/json' });
+    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      return { ok: true, method: 'share', where: name };
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return { ok: true, method: 'share', where: name, cancelled: true };
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return { ok: true, method: 'download', where: name };
+  } catch { /* nothing left to try */ }
+  return { ok: false, method: 'none', where: '' };
+}
+
+/** Copy text to the clipboard; true when it worked. */
+export async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fall back below */ }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+    document.body.appendChild(area); area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    return !!ok;
+  } catch { return false; }
+}
+
+/** Ask the system picker for a file; resolves to its text, or null when cancelled. */
+export function pickTextFile(timeoutMs = 5 * 60 * 1000) {
+  return new Promise((resolve, reject) => {
+    if (!hasNativePicker()) { reject(new Error('picker unavailable')); return; }
+    const timer = setTimeout(() => { delete window.__booruNativePicked; resolve(null); }, timeoutMs);
+    window.__booruNativePicked = (text) => {
+      clearTimeout(timer);
+      delete window.__booruNativePicked;
+      resolve(typeof text === 'string' ? text : null);
+    };
+    try { bridge().pickJsonFile(); } catch (e) { clearTimeout(timer); reject(e); }
+  });
+}

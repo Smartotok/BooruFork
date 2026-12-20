@@ -126,20 +126,41 @@ jobs:
           package com.booruramen.app
 
           import android.Manifest
+          import android.content.ContentValues
           import android.content.pm.PackageManager
           import android.os.Build
           import android.os.Bundle
+          import android.os.Environment
           import android.os.Handler
           import android.os.Looper
+          import android.provider.MediaStore
           import android.view.View
           import android.view.ViewGroup
           import android.webkit.JavascriptInterface
           import android.webkit.WebView
+          import androidx.activity.result.contract.ActivityResultContracts
           import androidx.core.view.WindowCompat
           import androidx.core.view.WindowInsetsCompat
           import androidx.core.view.WindowInsetsControllerCompat
+          import java.io.File
+          import org.json.JSONObject
 
           class MainActivity : TauriActivity() {
+            // File picker for importing a profile: the chosen file's text goes back to
+            // the page through window.__booruNativePicked(text or null).
+            private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+              val text: String? = try {
+                if (uri == null) null else contentResolver.openInputStream(uri)?.use { String(it.readBytes(), Charsets.UTF_8) }
+              } catch (e: Exception) {
+                null
+              }
+              val webView = findWebView(window.decorView)
+              val literal = if (text == null) "null" else JSONObject.quote(text)
+              webView?.post {
+                webView.evaluateJavascript("window.__booruNativePicked && window.__booruNativePicked(" + literal + ")", null)
+              }
+            }
+
             override fun onCreate(savedInstanceState: Bundle?) {
               super.onCreate(savedInstanceState)
               requestLegacyStoragePermissionIfNeeded()
@@ -170,7 +191,7 @@ jobs:
             private fun attachNativeBridge(attempt: Int) {
               val webView = findWebView(window.decorView)
               if (webView != null) {
-                webView.addJavascriptInterface(FullscreenBridge(), "BooruNative")
+                webView.addJavascriptInterface(NativeBridge(), "BooruNative")
                 // A bridge added after the page has loaded only shows up on the next load.
                 if (attempt > 0 && webView.progress >= 100) webView.reload()
                 return
@@ -180,7 +201,38 @@ jobs:
               }
             }
 
-            inner class FullscreenBridge {
+            inner class NativeBridge {
+              // Saves a text file into Downloads/BooruRamen. Returns "ok:<where>" or "error:<why>".
+              @JavascriptInterface
+              fun saveTextFile(name: String, text: String): String {
+                return try {
+                  val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                      put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                      put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                      put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BooruRamen")
+                    }
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                      ?: return "error:cannot create the file"
+                    contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                      ?: return "error:cannot write the file"
+                  } else {
+                    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "BooruRamen")
+                    dir.mkdirs()
+                    File(dir, safeName).writeText(text, Charsets.UTF_8)
+                  }
+                  "ok:Download/BooruRamen/" + safeName
+                } catch (e: Exception) {
+                  "error:" + (e.message ?: "unknown")
+                }
+              }
+
+              @JavascriptInterface
+              fun pickJsonFile() {
+                runOnUiThread { filePicker.launch(arrayOf("*/*")) }
+              }
+
               @JavascriptInterface
               fun setFullscreen(on: Boolean) {
                 runOnUiThread {
