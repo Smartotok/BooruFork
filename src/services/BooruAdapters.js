@@ -114,6 +114,20 @@ class BooruAdapter {
         return (await this.searchTags(query, limit)).map(name => ({ name, count: null }));
     }
 
+    /**
+     * How many posts carry exactly this tag on this source: 0 when the tag does
+     * not exist, null when the source cannot say.
+     */
+    async tagCount(name) {
+        try {
+            const names = await this.searchTags(name, 10);
+            if (!names.length) return null;
+            return names.includes(name) ? 1 : 0;
+        } catch {
+            return null;
+        }
+    }
+
     async getTagPage(cursor = null, signal) {
         const params = new URLSearchParams({ limit: '1000' });
         let path;
@@ -276,6 +290,30 @@ export class DanbooruAdapter extends BooruAdapter {
 
     async removeFavorite(postId) {
         await this.apiWrite('DELETE', `/favorites/${encodeURIComponent(postId)}.json`);
+    }
+
+    async tagCount(name) {
+        const data = await this.apiJson('/tags.json', { 'search[name]': name, only: 'name,post_count', limit: 1 });
+        if (!Array.isArray(data)) return null;
+        const hit = data.find(tag => tag && tag.name === name);
+        return hit ? Number(hit.post_count) || 0 : 0;
+    }
+
+    /** The tag an alias points to ("insect" -> "bug"), or null. */
+    async aliasTarget(name) {
+        const data = await this.apiJson('/tag_aliases.json', {
+            'search[antecedent_name]': name, 'search[status]': 'active', limit: 1,
+        });
+        const hit = Array.isArray(data) ? data[0] : null;
+        return hit && hit.consequent_name ? String(hit.consequent_name) : null;
+    }
+
+    /** Names that are aliases of this tag ("bug" <- "insect", "insects"). */
+    async aliasSources(name) {
+        const data = await this.apiJson('/tag_aliases.json', {
+            'search[consequent_name]': name, 'search[status]': 'active', limit: 10,
+        });
+        return Array.isArray(data) ? data.map(row => row && row.antecedent_name).filter(Boolean) : [];
     }
 
     /** Upvote (+1) or downvote (-1) a post. */
@@ -739,6 +777,27 @@ export class GelbooruAdapter extends BooruAdapter {
      */
     async searchTags() {
         return [];
+    }
+
+    /** Exact-name lookup through the dapi tag endpoint: post count, 0 if missing, null on failure. */
+    async tagCount(name) {
+        try {
+            const params = new URLSearchParams({ page: 'dapi', s: 'tag', q: 'index', json: '1', name });
+            if (this.credentials.userId || this.credentials.apiKey) {
+                params.set('user_id', this.credentials.userId || ''); params.set('api_key', this.credentials.apiKey || '');
+            }
+            await this.throttle();
+            const base = this.baseUrl.replace(/\/+$/, '');
+            const response = await httpFetch(toDevProxiedUrl(`${base}/index.php?${params.toString()}`));
+            if (!response.ok) return null;
+            const data = await response.json();
+            const list = Array.isArray(data) ? data : data && data.tag;
+            const rows = Array.isArray(list) ? list : list ? [list] : [];
+            const hit = rows.find(tag => tag && tag.name === name);
+            return hit ? Number(hit.count) || 0 : 0;
+        } catch {
+            return null;
+        }
     }
 
     /**

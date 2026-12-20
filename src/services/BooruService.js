@@ -13,6 +13,7 @@
  */
 
 import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter, PixivAdapter } from './BooruAdapters';
+import { resolveQuery } from './tagAliases.js';
 import { registerRefererMediaSources } from './mediaUrl.js';
 import StorageService from './StorageService';
 import { applyNeverInclude } from './overrideRules.js';
@@ -28,6 +29,7 @@ class BooruService {
         this.adapters = [];
         this.activeSources = [];
         this.activePostRequests = 0;
+        this.tagResolveCache = new Map();
         this.initializationPromise = this.initializeInternal();
     }
 
@@ -145,6 +147,34 @@ class BooruService {
         return posts => applyNeverInclude(posts, neverInclude);
     }
 
+    /**
+     * The same search, with each tag renamed to what this source calls it
+     * ("insect" on Gelbooru, "bug" on Danbooru). Danbooru redirects its own
+     * aliases, Pixiv has its own tag world, so both are left alone. A slow or
+     * failing lookup never holds the search back.
+     */
+    async paramsForAdapter(adapter, params) {
+        if (!params.tags || adapter.type === 'danbooru' || adapter.type === 'pixiv') return params;
+        try {
+            const dictionary = await this.aliasDictionary();
+            const tags = await Promise.race([
+                resolveQuery(params.tags, adapter, dictionary, this.tagResolveCache),
+                new Promise(resolve => setTimeout(() => resolve(params.tags), 3000)),
+            ]);
+            return tags === params.tags ? params : { ...params, tags };
+        } catch {
+            return params;
+        }
+    }
+
+    /** Danbooru's alias list, from the active Danbooru source or an anonymous one. */
+    async aliasDictionary() {
+        const active = this.adapters.find(adapter => adapter.type === 'danbooru');
+        if (active) return active;
+        if (!this.anonymousDanbooru) this.anonymousDanbooru = new DanbooruAdapter('https://danbooru.donmai.us', {});
+        return this.anonymousDanbooru;
+    }
+
     async getPosts(params) {
         this.activePostRequests++;
         try { return await this.fetchPosts(params); }
@@ -165,7 +195,7 @@ class BooruService {
 
         // If only one adapter, behave simply
         if (adapters.length === 1) {
-            return enforce(playable(await adapters[0].getPosts(params)));
+            return enforce(playable(await adapters[0].getPosts(await this.paramsForAdapter(adapters[0], params))));
         }
 
         // Multiple adapters: Fetch from all in parallel
@@ -177,7 +207,7 @@ class BooruService {
         // One failing source must not sink the others, but if every source
         // failed the caller has to see an error: an empty result reads as
         // "this search has no more posts".
-        const settled = await Promise.allSettled(adapters.map(adapter => adapter.getPosts(params)));
+        const settled = await Promise.allSettled(adapters.map(async adapter => adapter.getPosts(await this.paramsForAdapter(adapter, params))));
         settled.forEach((result, index) => {
             if (result.status === 'rejected') console.error(`Fetch failed for ${adapters[index].baseUrl}:`, result.reason);
         });
