@@ -74,6 +74,8 @@ export class RecommendationWorkerCore {
     this.likedTags = [];
     this.dislikedTags = [];
     this.boostedTags = [];
+    this.favoriteArtists = [];
+    this.favoriteTasteTags = [];
     this.rankingVersion = 'v2';
     this.entityMemory = new EntityMemory();
     this.entityMemoryReady = false;
@@ -214,6 +216,8 @@ export class RecommendationWorkerCore {
     this.likedTags = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.dislikedTags = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
     this.boostedTags = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
+    this.favoriteArtists = Array.isArray(preferences.favoriteArtists) ? preferences.favoriteArtists : [];
+    this.favoriteTasteTags = preferences.useDanbooruFavorites && Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags : [];
     this.rankingVersion = preferences.rankingVersion === 'v1' ? 'v1' : 'v2';
 
     const resetTimestamp = preferences.recommendationResetTime || 0;
@@ -582,6 +586,8 @@ export class RecommendationWorkerCore {
     this.likedTags = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.dislikedTags = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
     this.boostedTags = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
+    this.favoriteArtists = Array.isArray(preferences.favoriteArtists) ? preferences.favoriteArtists : [];
+    this.favoriteTasteTags = preferences.useDanbooruFavorites && Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags : [];
 
     this.initializeDefaultProfile();
     this.postScoreCache.clear();
@@ -794,12 +800,17 @@ export class RecommendationWorkerCore {
    * post lifts it (up to 2.25x; "more of this" tags lift 2.2x each), each disliked tag lowers it (down to 0.064x).
    */
   manualTagWeight(post) {
-    if (!this.likedTags?.length && !this.dislikedTags?.length) return 1;
+    if (!this.likedTags?.length && !this.dislikedTags?.length && !this.favoriteArtists?.length && !this.favoriteTasteTags?.length) return 1;
     const tags = new Set((post.tag_string || '').split(/\s+/).filter(Boolean));
     let weight = 1;
     let liked = 0;
     const boosted = new Set(this.boostedTags || []);
     for (const tag of this.likedTags) if (tags.has(tag) && liked++ < 2) weight *= boosted.has(tag) ? 2.2 : 1.5;
+    // Favourite artists: a clear lift for one matching artist
+    for (const artist of this.favoriteArtists || []) if (tags.has(artist)) { weight *= 1.8; break; }
+    // Tags that keep showing up among the Danbooru favourites: a gentle lift
+    let fromFavorites = 0;
+    for (const tag of this.favoriteTasteTags || []) if (tags.has(tag) && fromFavorites++ < 3) weight *= 1.2;
     let disliked = 0;
     for (const tag of this.dislikedTags) if (tags.has(tag) && disliked++ < 3) weight *= 0.4;
     return weight;

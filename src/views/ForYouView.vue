@@ -41,6 +41,7 @@ import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
 import { postKey } from '../services/postKey.js';
+import { syncFavoriteTags } from '../services/favoriteTaste.js';
 
 // Arts already put on this page since the app started: a refresh skips them
 const shownBefore = new Set();
@@ -68,11 +69,16 @@ export default {
       } catch { return new Set(); }
     },
     async loadSeeds() {
-      const preferences = (await StorageService.getPreferences()) || {};
+      let preferences = (await StorageService.getPreferences()) || {};
+      if (preferences.useDanbooruFavorites) {
+        try { await syncFavoriteTags(); preferences = (await StorageService.getPreferences()) || {}; } catch { /* keep the saved seeds */ }
+      }
       const liked = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
       let learned = [];
       try { learned = await RecommendationSystem.getRecommendedTags(10); } catch { /* no model yet */ }
-      return [...new Set([...liked, ...learned])].filter(Boolean);
+      const artists = Array.isArray(preferences.favoriteArtists) ? preferences.favoriteArtists : [];
+      const fromFavorites = preferences.useDanbooruFavorites && Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags.slice(0, 12) : [];
+      return [...new Set([...artists, ...liked, ...fromFavorites, ...learned])].filter(Boolean);
     },
     async reload(fromButton) {
       // Each tap on "Обновить" starts further along, so other pages come up

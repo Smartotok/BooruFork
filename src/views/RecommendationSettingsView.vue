@@ -74,6 +74,40 @@
         </ul>
       </div>
 
+      <div class="bg-gray-800 rounded-lg p-4 space-y-3" data-favorite-artists>
+        <h2 class="text-lg font-medium text-pink-300">Любимые авторы</h2>
+        <p class="text-xs text-gray-400">Арты этих художников поднимаются в ленте заметно выше и попадают на страницу «Для вас». Вводите имя так, как оно записано в теге (например kantoku).</p>
+        <TagInput placeholder="Добавить автора…" :exclude="artists" @submit="addArtist" />
+        <div class="flex flex-wrap gap-2">
+          <button v-for="tag in artists" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-200 text-sm" @click="removeArtist(tag)">{{ tag }} ✕</button>
+          <span v-if="!artists.length" class="text-sm text-gray-500">Пока пусто</span>
+        </div>
+      </div>
+
+      <div class="bg-gray-800 rounded-lg p-4" data-danbooru-favorites>
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <div class="font-medium">Любимые арты Danbooru</div>
+            <div class="text-xs text-gray-400 mt-1">Берёт теги из ваших ❤ на Danbooru (до 100 последних) и учитывает их в рекомендациях. Обновляется раз в 12 часов.</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="useFavorites"
+            class="relative shrink-0 w-12 h-7 rounded-full transition-colors"
+            :class="useFavorites ? 'bg-pink-600' : 'bg-gray-600'"
+            @click="setUseFavorites(!useFavorites)"
+          >
+            <span class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white transition-transform" :class="useFavorites ? 'translate-x-5' : ''"></span>
+          </button>
+        </div>
+        <div v-if="useFavorites" class="mt-3 text-xs">
+          <p v-if="favoritesStatus" :class="favoritesFailed ? 'text-red-300' : 'text-gray-300'">{{ favoritesStatus }}</p>
+          <p v-if="favoriteTags.length" class="text-gray-400 mt-1">Найдено: {{ favoriteTags.slice(0, 15).join(', ') }}</p>
+          <button type="button" class="mt-2 px-3 py-1.5 rounded bg-gray-700 text-white text-sm disabled:opacity-50" :disabled="favoritesBusy" @click="refreshFavorites">{{ favoritesBusy ? 'Загружаю…' : 'Обновить сейчас' }}</button>
+        </div>
+      </div>
+
       <div class="bg-gray-800 rounded-lg p-4 space-y-3">
         <h2 class="text-lg font-medium text-green-400">Мне нравятся</h2>
         <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться в ленте чаще. Можно вставить сразу список: 1girl, black_thighhighs.</p>
@@ -103,13 +137,14 @@
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import TagInput from '../components/TagInput.vue';
+import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
 
 export default {
   name: 'RecommendationSettingsView',
   components: { TagInput, TagOverridesCard },
   data() {
-    return { liked: [], disliked: [], boosted: [], v2: true, analyticsV2: true };
+    return { liked: [], disliked: [], boosted: [], artists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   async mounted() {
     const preferences = await StorageService.getPreferences();
@@ -118,6 +153,9 @@ export default {
     this.boosted = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
     this.v2 = preferences.rankingVersion !== 'v1';
     this.analyticsV2 = preferences.analyticsV2 !== false;
+    this.artists = Array.isArray(preferences.favoriteArtists) ? preferences.favoriteArtists : [];
+    this.useFavorites = !!preferences.useDanbooruFavorites;
+    this.favoriteTags = Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags : [];
   },
   methods: {
     add(which, tag) {
@@ -130,6 +168,46 @@ export default {
     remove(which, tag) {
       this[which] = this[which].filter(t => t !== tag);
       this.save();
+    },
+    addArtist(tag) {
+      const name = String(tag || '').trim();
+      if (!name || this.artists.includes(name)) return;
+      this.artists = [...this.artists, name];
+      this.saveArtists();
+    },
+    removeArtist(tag) {
+      this.artists = this.artists.filter(t => t !== tag);
+      this.saveArtists();
+    },
+    async saveArtists() {
+      await StorageService.storePreferences({ favoriteArtists: this.artists });
+      RecommendationSystem.updateUserProfile().catch(() => {});
+    },
+    async setUseFavorites(on) {
+      this.useFavorites = on;
+      await StorageService.storePreferences({ useDanbooruFavorites: on });
+      if (on) await this.refreshFavorites();
+      else RecommendationSystem.updateUserProfile().catch(() => {});
+    },
+    async refreshFavorites() {
+      this.favoritesBusy = true;
+      this.favoritesStatus = '';
+      try {
+        const result = await syncFavoriteTags({ force: true });
+        this.favoritesFailed = !result.ok;
+        if (result.ok) {
+          this.favoriteTags = result.tags || [];
+          this.favoritesStatus = `Готово: просмотрено ${result.count} любимых артов.`;
+          RecommendationSystem.updateUserProfile().catch(() => {});
+        } else {
+          this.favoritesStatus = result.reason || 'Не получилось.';
+        }
+      } catch (error) {
+        this.favoritesFailed = true;
+        this.favoritesStatus = String((error && error.message) || error);
+      } finally {
+        this.favoritesBusy = false;
+      }
     },
     async setAnalyticsV2(on) {
       this.analyticsV2 = on;
