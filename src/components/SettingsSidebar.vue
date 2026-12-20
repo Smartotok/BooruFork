@@ -28,6 +28,7 @@
           >Свайп ↔</button>
         </div>
         <p class="text-xs text-gray-400 mb-1">{{ scrollStyle === 'horizontal' ? 'Листайте пальцем влево и вправо: влево — следующий арт, вправо — предыдущий.' : 'Бесконечная лента: листайте вверх и вниз.' }}</p>
+        <ToggleRow v-model="dislikeAutoAdvance" label="После «Не то» листать дальше" hint="Дизлайк сразу открывает следующий арт" />
         <ToggleRow v-model="autoScroll" label="Auto-scroll" />
         <div v-if="autoScroll" class="pb-2 pl-3 border-l border-gray-700 ml-1">
           <label class="text-xs text-gray-400 block mb-1">Seconds between scrolls</label>
@@ -160,7 +161,7 @@ export default {
   computed: {
     ...mapWritableState(useSettingsStore, [
       'autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos',
-      'mediaType', 'whitelistTags', 'blacklistTags', 'focusMode', 'scrollStyle', 'fullscreen'
+      'mediaType', 'whitelistTags', 'blacklistTags', 'focusMode', 'scrollStyle', 'fullscreen', 'dislikeAutoAdvance'
     ]),
     ...mapWritableState(usePlayerStore, ['defaultMuted']),
     gifsOn() { return normalizeMedia(this.mediaType).gifs; },

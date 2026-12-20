@@ -187,8 +187,10 @@ export default {
     this.loadPosts();
     this.setupObserver();
     this.$refs.viewerContainer.addEventListener('scroll', this.determineCurrentPost);
+    window.addEventListener('booru-advance', this.onAdvanceRequest);
   },
   beforeUnmount() {
+    window.removeEventListener('booru-advance', this.onAdvanceRequest);
     this.$refs.viewerContainer.removeEventListener('scroll', this.determineCurrentPost);
     if (this.observer) {
       this.observer.disconnect();
@@ -196,6 +198,13 @@ export default {
     Object.values(this.videoBlobUrls).forEach(revokeBlobUrl);
   },
   methods: {
+    onAdvanceRequest() {
+      const el = this.$refs.viewerContainer;
+      if (!el || !el.clientHeight) return;
+      const next = Math.round(el.scrollTop / el.clientHeight) + 1;
+      if (next * el.clientHeight > el.scrollHeight - el.clientHeight + 1) return;
+      el.scrollTo({ top: next * el.clientHeight, behavior: 'smooth' });
+    },
     setupObserver() {
       if (this.observer) {
         this.observer.disconnect();

@@ -1108,6 +1108,10 @@ export default {
         this.autoScrollInterval = null;
       }
     },
+    // The app asks for the next post (dislike with auto-advance on)
+    onAdvanceRequest() {
+      this.scrollToPostIndex(this.currentPostIndex + 1);
+    },
     // Up/Down (or K/J) move exactly one post, the keyboard twin of a swipe.
     onShortcutKey(event) {
       const action = shortcutFor(event);
@@ -1254,6 +1258,7 @@ export default {
     this.$refs.feedContainer.addEventListener('scroll', this.handleScroll, { passive: true });
     this.$refs.feedContainer.addEventListener('wheel', this._onWheel, { passive: false });
     window.addEventListener('keydown', this.onShortcutKey);
+    window.addEventListener('booru-advance', this.onAdvanceRequest);
     document.addEventListener('visibilitychange', this.onFeedVisibility);
     document.addEventListener('visibilitychange', this.onPageHidden);
     window.addEventListener('pagehide', this.onPageHidden);
@@ -1412,6 +1417,7 @@ export default {
     });
   },
   beforeUnmount() {
+    window.removeEventListener('booru-advance', this.onAdvanceRequest);
     clearTimeout(this._revisitTimer);
     clearTimeout(this._whyChipTimer);
     this.saveRunway();

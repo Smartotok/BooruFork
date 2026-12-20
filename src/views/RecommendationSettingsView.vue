@@ -33,6 +33,26 @@
       <div class="bg-gray-800 rounded-lg p-4">
         <div class="flex items-center justify-between gap-4">
           <div>
+            <div class="font-medium">Аналитика v2</div>
+            <div class="text-xs text-gray-400 mt-1">{{ analyticsV2 ? 'На странице «Ваш вкус» есть расширенный разбор: рейтинги, источники, типы медиа, активность по дням, широта вкуса, идеи для поиска.' : 'Показывается только обычная аналитика.' }}</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="analyticsV2"
+            class="relative shrink-0 w-12 h-7 rounded-full transition-colors"
+            :class="analyticsV2 ? 'bg-pink-600' : 'bg-gray-600'"
+            data-analytics-v2
+            @click="setAnalyticsV2(!analyticsV2)"
+          >
+            <span class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white transition-transform" :class="analyticsV2 ? 'translate-x-5' : ''"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-gray-800 rounded-lg p-4">
+        <div class="flex items-center justify-between gap-4">
+          <div>
             <div class="font-medium">Рекомендации v2</div>
             <div class="text-xs text-gray-400 mt-1">{{ v2 ? 'Включена новая версия (v2).' : 'Включена прежняя версия (v1).' }}</div>
           </div>
@@ -89,7 +109,7 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TagInput, TagOverridesCard },
   data() {
-    return { liked: [], disliked: [], boosted: [], v2: true };
+    return { liked: [], disliked: [], boosted: [], v2: true, analyticsV2: true };
   },
   async mounted() {
     const preferences = await StorageService.getPreferences();
@@ -97,6 +117,7 @@ export default {
     this.disliked = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
     this.boosted = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
     this.v2 = preferences.rankingVersion !== 'v1';
+    this.analyticsV2 = preferences.analyticsV2 !== false;
   },
   methods: {
     add(which, tag) {
@@ -109,6 +130,10 @@ export default {
     remove(which, tag) {
       this[which] = this[which].filter(t => t !== tag);
       this.save();
+    },
+    async setAnalyticsV2(on) {
+      this.analyticsV2 = on;
+      await StorageService.storePreferences({ analyticsV2: on });
     },
     async setV2(on) {
       this.v2 = on;

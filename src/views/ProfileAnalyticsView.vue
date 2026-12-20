@@ -140,6 +140,58 @@
           </section>
         </template>
 
+        <!-- Analytics v2 (switch in Recommendations settings) -->
+        <section v-if="v2 && v2.total" class="bg-gray-800 rounded-lg p-4" data-analytics-v2-section>
+          <h2 class="text-lg font-bold mb-1">Расширенный разбор (v2)</h2>
+          <p class="text-xs text-gray-400 mb-4">Доля артов, которые вас зацепили, в каждой группе. Включается в настройках рекомендаций.</p>
+
+          <div class="grid gap-5 md:grid-cols-3">
+            <div v-for="block in v2Blocks" :key="block.title">
+              <p class="text-xs uppercase tracking-wider text-gray-400 mb-2">{{ block.title }}</p>
+              <p v-if="!block.rows.length" class="text-sm text-gray-500">Пока нет данных.</p>
+              <div v-for="row in block.rows" :key="row.key" class="flex items-center gap-2 text-sm mb-1">
+                <span class="w-24 shrink-0 text-gray-300 truncate">{{ row.name }}</span>
+                <div class="flex-1 h-2 bg-gray-900 rounded-full overflow-hidden"><div class="h-full bg-pink-500/80" :style="{ width: pct(row.rate) }"></div></div>
+                <span class="w-20 text-right font-mono text-xs text-gray-400">{{ pct(row.rate) }} · {{ row.seen }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid gap-5 md:grid-cols-2 mt-5">
+            <div>
+              <p class="text-xs uppercase tracking-wider text-gray-400 mb-2">Последние 14 дней</p>
+              <div class="flex items-end gap-1 h-20" role="img" aria-label="Просмотры и понравившиеся по дням">
+                <div v-for="day in v2.days" :key="day.from" class="flex-1 flex flex-col justify-end h-full" :title="`${dayLabel(day.from)}: ${day.seen} арт, понравилось ${day.positives}`">
+                  <div class="bg-pink-300 rounded-t-sm" :style="{ height: dayHeight(day.positives) }"></div>
+                  <div class="bg-pink-500/70" :style="{ height: dayHeight(day.seen - day.positives) }"></div>
+                </div>
+              </div>
+              <p class="text-[10px] text-gray-500 mt-1">Светлым: понравилось. Тёмным: остальное.</p>
+            </div>
+            <div>
+              <p class="text-xs uppercase tracking-wider text-gray-400 mb-2">Широта вкуса</p>
+              <p class="font-mono text-xl">{{ v2.breadth === null ? '–' : pct(v2.breadth) }}</p>
+              <p class="text-xs text-gray-400 mt-1">{{ breadthNote }}</p>
+              <p class="text-xs text-gray-400 mt-3">Чаще всего нравится в: <span class="text-gray-200">{{ bestWeekday }}</span></p>
+            </div>
+          </div>
+
+          <div v-if="v2.explore.length" class="mt-5">
+            <p class="text-xs uppercase tracking-wider text-gray-400 mb-2">Стоит показать больше</p>
+            <p class="text-xs text-gray-500 mb-2">Теги, которые заходят лучше обычного, но вы видели их мало.</p>
+            <div class="flex flex-wrap gap-1">
+              <button v-for="entry in v2.explore" :key="entry.tag" class="text-xs px-2 py-1 rounded-full bg-green-900/60 text-green-200 hover:bg-green-800" :title="evidence(entry)" @click="selectedTag = entry.tag">{{ label(entry) }}</button>
+            </div>
+          </div>
+
+          <div v-if="v2.pairs.length" class="mt-5">
+            <p class="text-xs uppercase tracking-wider text-gray-400 mb-2">Любимые сочетания</p>
+            <div class="flex flex-wrap gap-2">
+              <span v-for="pair in v2.pairs" :key="pair.a + pair.b" class="text-xs px-2 py-1 rounded-full bg-gray-700 text-gray-200">{{ pair.a.replace(/_/g, ' ') }} + {{ pair.b.replace(/_/g, ' ') }}</span>
+            </div>
+          </div>
+        </section>
+
         <!-- Feed Quality: how the recommendations are landing (last 30 days) -->
         <section v-if="feedMetrics && feedMetrics.impressions" class="bg-gray-800 rounded-lg p-4">
           <h2 class="text-lg font-bold mb-1">How the feed is doing</h2>
@@ -178,6 +230,7 @@ import { analyzeTaste, CATEGORIES } from '../services/TasteAnalysis.js';
 import { describeTaste, tagLabel, tagEvidence, splitSegments } from '../services/TasteNarrative.js';
 import { tagColor } from '../services/tagColors.js';
 import TagMap from '../components/TagMap.vue';
+import { analyzeTasteV2 } from '../services/TasteAnalysisV2.js';
 
 const ACTION_LABELS = {
   like: 'Liked', favorite: 'Favourited', download: 'Saved', share: 'Shared', revisit: 'Looked again',
@@ -194,6 +247,7 @@ export default {
       analysis: null,
       story: { ready: false, sections: [] },
       feedMetrics: null,
+      v2: null,
       selectedTag: null,
       categories: CATEGORIES,
       categoryNames: { artist: 'Artist', copyright: 'Series', character: 'Character', general: 'Theme' },
@@ -241,6 +295,26 @@ export default {
       const hours = this.analysis.engagement.hours;
       return this.hourLabel(hours.indexOf(Math.max(...hours)));
     },
+    v2Blocks() {
+      if (!this.v2) return [];
+      const mediaNames = { image: 'Картинки', gif: 'GIF', video: 'Видео' };
+      return [
+        { title: 'Рейтинги', rows: this.v2.ratings.map(r => ({ ...r, name: r.key })) },
+        { title: 'Источники', rows: this.v2.sources.map(r => ({ ...r, name: r.key })) },
+        { title: 'Тип медиа', rows: this.v2.media.map(r => ({ ...r, name: mediaNames[r.key] || r.key })) },
+      ];
+    },
+    breadthNote() {
+      const b = this.v2 && this.v2.breadth;
+      if (b === null || b === undefined) return 'Нужно больше данных.';
+      return b > 0.8 ? 'Вам нравится много разного.' : b > 0.55 ? 'Есть несколько основных интересов.' : 'Вкус сосредоточен на узком наборе тегов.';
+    },
+    bestWeekday() {
+      const names = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+      const days = this.v2 ? this.v2.weekdays : [];
+      const max = Math.max(0, ...days);
+      return max ? names[days.indexOf(max)] : '–';
+    },
     changeGroups() {
       const a = this.analysis;
       return [
@@ -261,6 +335,7 @@ export default {
         const avoided = Array.isArray(preferences?.avoidedTags) ? preferences.avoidedTags : COMMON_TAGS;
         this.analysis = analyzeTaste(interactions, { avoided });
         this.story = describeTaste(this.analysis);
+        this.v2 = preferences?.analyticsV2 === false ? null : analyzeTasteV2(interactions, this.analysis);
         this.feedMetrics = computeFeedMetrics(interactions, { since: Date.now() - 30 * 24 * 60 * 60 * 1000 });
         this.selectedTag = this.analysis.liked[0]?.tag || null;
       } finally {
@@ -282,6 +357,11 @@ export default {
     categoryColor(category) {
       return tagColor(category);
     },
+    dayHeight(count) {
+      const max = Math.max(1, ...this.v2.days.map(d => d.seen));
+      return `${Math.max(count > 0 ? 3 : 0, (count / max) * 100)}%`;
+    },
+    dayLabel(ms) { return new Date(ms).toLocaleDateString(); },
     hourHeight(count) {
       const max = Math.max(1, ...this.analysis.engagement.hours);
       return `${Math.max(count ? 4 : 1, (count / max) * 100)}%`;

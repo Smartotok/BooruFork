@@ -984,6 +984,10 @@ export default {
                 metadata: { post }
             });
             this.showMediaBurst(post, 'dislike');
+            // Move on to the next art once the dislike has registered
+            if (useSettingsStore().dislikeAutoAdvance && ['Home', 'Viewer'].includes(this.$route.name)) {
+                setTimeout(() => window.dispatchEvent(new CustomEvent('booru-advance')), 220);
+            }
         } else {
             this.showMediaBurst(post, 'undislike');
         }
