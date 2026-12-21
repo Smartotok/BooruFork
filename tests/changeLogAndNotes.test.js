@@ -81,3 +81,13 @@ describe('usage totals', () => {
     expect(typeof addUsage).toBe('function');
   });
 });
+
+import { describeMarks } from '../src/services/aiAssistant.js';
+describe('pencil marks', () => {
+  it('describes strokes by their area', () => {
+    const t = describeMarks([{ v: -1, pts: [[0.1, 0.2], [0.3, 0.6]] }]);
+    expect(t).toContain('не нравится');
+    expect(t).toContain('от 10% до 30% по ширине');
+    expect(t).toContain('от 20% до 60% по высоте');
+  });
+});

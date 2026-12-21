@@ -129,8 +129,13 @@ export const ASK_ANSWERS = [
 /** Text for the model describing the user's marks (x, y in 0..1). */
 export function describeMarks(marks) {
   if (!marks || !marks.length) return '';
-  const where = m => `${Math.round(m.x * 100)}% слева, ${Math.round(m.y * 100)}% сверху`;
-  return 'Я отметил на картинке места: зелёный круг с + нравится, красный круг с − не нравится.\n'
+  const pct = n => Math.round(n * 100);
+  const where = m => {
+    if (!m.pts) return `${pct(m.x)}% слева, ${pct(m.y)}% сверху`;
+    const xs = m.pts.map(p => p[0]); const ys = m.pts.map(p => p[1]);
+    return `нарисовано карандашом: область от ${pct(Math.min(...xs))}% до ${pct(Math.max(...xs))}% по ширине и от ${pct(Math.min(...ys))}% до ${pct(Math.max(...ys))}% по высоте`;
+  };
+  return 'Я отметил на картинке места: зелёный круг с + или зелёный рисунок — нравится, красный круг с − или красный рисунок — не нравится.\n'
     + marks.map((m, i) => `${i + 1}. ${m.v > 0 ? 'нравится' : 'не нравится'} (${where(m)})`).join('\n')
     + '\nПойми по картинке, какие теги арта относятся к этим местам, и предложи/примени действия.';
 }

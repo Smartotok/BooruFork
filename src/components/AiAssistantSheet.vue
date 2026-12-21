@@ -60,14 +60,21 @@
 
         <!-- Marking regions on the art -->
         <div v-else-if="marking" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" style="touch-action: pan-y">
-          <p class="text-sm text-gray-400 mb-2">Выберите вид отметки и коснитесь арта. ИИ получит картинку с вашими кругами (нужна модель с поддержкой изображений).</p>
+          <p class="text-sm text-gray-400 mb-2">Выберите «Метка» (тап по месту) или «Карандаш» (рисуйте пальцем: обводите или зарисовывайте), затем цвет: ＋ нравится или − не нравится. ИИ получит картинку с вашими кругами (нужна модель с поддержкой изображений).</p>
+          <div class="flex gap-2 mb-2">
+            <button class="flex-1 py-2 rounded-lg text-sm" :class="tool === 'tap' ? 'bg-gray-600' : 'bg-gray-800'" @click="tool = 'tap'">👆 Метка</button>
+            <button class="flex-1 py-2 rounded-lg text-sm" :class="tool === 'pen' ? 'bg-gray-600' : 'bg-gray-800'" @click="tool = 'pen'">✏️ Карандаш</button>
+          </div>
           <div class="flex gap-2 mb-2">
             <button class="flex-1 py-2 rounded-lg" :class="markVal > 0 ? 'bg-green-700' : 'bg-gray-800'" @click="markVal = 1">＋ Нравится</button>
             <button class="flex-1 py-2 rounded-lg" :class="markVal < 0 ? 'bg-red-700' : 'bg-gray-800'" @click="markVal = -1">− Не нравится</button>
           </div>
-          <div v-if="imgUrl" class="relative select-none" @click="addMark">
+          <div v-if="imgUrl" class="relative select-none" :style="{ touchAction: tool === 'pen' ? 'none' : 'auto' }" @click="addMark" @pointerdown="penDown" @pointermove="penMove" @pointerup="penUp" @pointercancel="penUp">
             <img :src="imgUrl" class="w-full rounded-lg block" draggable="false" />
-            <span v-for="(m, i) in marks" :key="i" class="absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full border-2 text-center text-sm font-bold leading-6 pointer-events-none" :class="m.v > 0 ? 'bg-green-600/70 border-green-300' : 'bg-red-600/70 border-red-300'" :style="{ left: m.x * 100 + '%', top: m.y * 100 + '%' }">{{ m.v > 0 ? '+' : '−' }}</span>
+            <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <polyline v-for="(m, i) in strokes" :key="'s' + i" :points="m.pts.map(p => `${p[0] * 100},${p[1] * 100}`).join(' ')" fill="none" :stroke="m.v > 0 ? '#22c55e' : '#ef4444'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+            </svg>
+            <span v-for="(m, i) in taps" :key="i" class="absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full border-2 text-center text-sm font-bold leading-6 pointer-events-none" :class="m.v > 0 ? 'bg-green-600/70 border-green-300' : 'bg-red-600/70 border-red-300'" :style="{ left: m.x * 100 + '%', top: m.y * 100 + '%' }">{{ m.v > 0 ? '+' : '−' }}</span>
           </div>
           <p v-else class="text-sm text-gray-400">{{ imgError || 'Загружаю арт…' }}</p>
           <input v-model="markNote" class="mt-3 w-full bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Пояснение (необязательно)" />
@@ -141,9 +148,11 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
+    taps() { return this.marks.filter(m => !m.pts); },
+    strokes() { return this.marks.filter(m => m.pts); },
     title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : '🤖 ИИ-помощник'; },
     tags() {
       const p = this.post || {};
@@ -230,7 +239,29 @@ export default {
         this.imgError = 'Не удалось загрузить арт (возможно, это видео или GIF).';
       }
     },
+    pt(e) {
+      const r = e.currentTarget.getBoundingClientRect();
+      return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+    },
+    penDown(e) {
+      if (this.tool !== 'pen') return;
+      e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
+      this.drawing = { v: this.markVal, pts: [this.pt(e)] };
+      this.marks.push(this.drawing);
+    },
+    penMove(e) {
+      if (!this.drawing) return;
+      const p = this.pt(e);
+      const last = this.drawing.pts[this.drawing.pts.length - 1];
+      if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) > 0.004) this.drawing.pts.push(p);
+    },
+    penUp() {
+      // A touch without movement still leaves a dot
+      if (this.drawing && this.drawing.pts.length === 1) this.drawing.pts.push([this.drawing.pts[0][0] + 0.002, this.drawing.pts[0][1]]);
+      this.drawing = null;
+    },
     addMark(e) {
+      if (this.tool === 'pen') return;
       const r = e.currentTarget.getBoundingClientRect();
       this.marks.push({ x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), v: this.markVal });
     },
@@ -244,7 +275,15 @@ export default {
       g.drawImage(img, 0, 0);
       const rad = Math.max(14, c.width * 0.035);
       g.lineWidth = Math.max(3, rad / 4); g.font = `bold ${Math.round(rad * 1.4)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (const m of this.marks) {
+      for (const m of this.marks.filter(x => x.pts)) {
+        g.strokeStyle = m.v > 0 ? '#22c55e' : '#ef4444';
+        g.lineWidth = Math.max(4, c.width * 0.012); g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath();
+        m.pts.forEach((p, i) => (i ? g.lineTo(p[0] * c.width, p[1] * c.height) : g.moveTo(p[0] * c.width, p[1] * c.height)));
+        g.stroke();
+      }
+      g.lineWidth = Math.max(3, rad / 4);
+      for (const m of this.marks.filter(x => !x.pts)) {
         g.strokeStyle = m.v > 0 ? '#22c55e' : '#ef4444'; g.fillStyle = g.strokeStyle;
         g.beginPath(); g.arc(m.x * c.width, m.y * c.height, rad, 0, Math.PI * 2); g.stroke();
         g.fillText(m.v > 0 ? '+' : '−', m.x * c.width, m.y * c.height + 1);
