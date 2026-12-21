@@ -349,7 +349,9 @@
         @fullscreen="showMoreMenu = false; fullscreen = true"
         @profile="showMoreMenu = false; showProfileStats = true"
         @ai="m => { showMoreMenu = false; aiMode = m }"
+        @collection="showMoreMenu = false; showCollectionPick = true"
       />
+      <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
       <AiAssistantSheet v-if="aiMode && currentPost" :post="currentPost" :mode="aiMode" @close="aiMode = ''" />
       <TagHistorySheet v-if="showTagHistory && currentPost" :post="currentPost" @close="showTagHistory = false" />
       <OriginalImageSheet v-if="showOriginal && currentPost" :post="currentPost" @close="showOriginal = false" />
@@ -415,6 +417,7 @@ import { setSystemFullscreen } from './services/fullscreen';
 import CommentsSheet from './components/CommentsSheet.vue';
 import PostMenuSheet from './components/PostMenuSheet.vue';
 import AiAssistantSheet from './components/AiAssistantSheet.vue';
+import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import { runAutoBackup } from './services/autoBackup';
 import TagHistorySheet from './components/TagHistorySheet.vue';
 import OriginalImageSheet from './components/OriginalImageSheet.vue';
@@ -453,6 +456,7 @@ export default {
     CommentsSheet,
     PostMenuSheet,
     AiAssistantSheet,
+    CollectionPickSheet,
     TagHistorySheet,
     OriginalImageSheet,
     ProfileStatsSheet,
@@ -488,6 +492,7 @@ export default {
       commentsPost: null,
       showMoreMenu: false,
       aiMode: '',
+      showCollectionPick: false,
       showProfileStats: false,
       commentsSheetHeight: 0,
 

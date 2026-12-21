@@ -8,6 +8,7 @@ export const RULE_KINDS = [
   { id: 'only', label: 'Показывать только с тегом', needsB: false },
   { id: 'skip', label: 'Пропускать арты с тегом', needsB: false },
   { id: 'ifThen', label: 'Если есть тег… то нужен ещё', needsB: true },
+  { id: 'both', label: 'Пропускать, если есть оба тега сразу', needsB: true },
   { id: 'ifNot', label: 'Если есть тег… то не должно быть', needsB: true },
 ];
 
@@ -16,6 +17,7 @@ export function describeRule(rule) {
     case 'only': return `Только с «${rule.a}»`;
     case 'skip': return `Пропускать «${rule.a}»`;
     case 'ifThen': return `Если есть «${rule.a}», то нужен «${rule.b}»`;
+    case 'both': return `Пропускать, если вместе «${rule.a}» и «${rule.b}»`;
     case 'ifNot': return `Если есть «${rule.a}», то без «${rule.b}»`;
     default: return '';
   }
@@ -34,6 +36,7 @@ export function passesRules(postTags, rules) {
     if (rule.kind === 'only' && !hasA) return false;
     if (rule.kind === 'skip' && hasA) return false;
     if (rule.kind === 'ifThen' && hasA && !postTags.has(rule.b)) return false;
+    if (rule.kind === 'both' && hasA && postTags.has(rule.b)) return false;
     if (rule.kind === 'ifNot' && hasA && postTags.has(rule.b)) return false;
   }
   return true;

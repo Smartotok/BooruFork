@@ -151,6 +151,21 @@
         </svg>
       </router-link>
       <router-link
+        to="/profile/collections"
+        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-blue-600/20 flex items-center justify-center text-lg">📁</div>
+          <div class="text-left">
+            <div class="font-medium">Мои коллекции</div>
+            <div class="text-xs text-gray-400">Обои, мемы, «потом» — свои папки с артами</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </router-link>
+      <router-link
         to="/profile/recommendations"
         class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
       >

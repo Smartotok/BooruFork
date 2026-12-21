@@ -11,7 +11,7 @@
         <div class="shrink-0 flex items-center justify-between px-4 pt-4 pb-2">
           <h2 class="text-lg font-semibold">{{ title }}</h2>
           <div class="flex gap-2">
-            <button v-if="mode === 'chat' && !setup" class="px-2 py-1 text-sm text-gray-300" @click="setup = true">⚙️</button>
+            <button v-if="mode === 'chat' && !setup" class="px-2 py-1 text-sm text-gray-300" @click="setup = true; refreshUsage()">⚙️</button>
             <button class="px-2 py-1 text-gray-300" @click="$emit('close')">✕</button>
           </div>
         </div>
@@ -44,6 +44,12 @@
             <input v-model="cfg.url" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" placeholder="https://…/v1/chat/completions" />
           </label>
           <button class="w-full py-3 rounded-xl bg-blue-600 font-semibold" @click="saveCfg">Сохранить</button>
+          <div class="text-xs text-gray-300 bg-gray-800 rounded-lg px-3 py-2">
+            <div class="font-medium text-sm mb-1">📊 Расход токенов</div>
+            <div>Сегодня: {{ usage.today.req }} запр., {{ fmt(usage.today.inp) }} вх. / {{ fmt(usage.today.out) }} исх.</div>
+            <div>Этот месяц: {{ usage.month.req }} запр., {{ fmt(usage.month.inp) }} вх. / {{ fmt(usage.month.out) }} исх.</div>
+            <div class="text-gray-500 mt-1">Считается по данным сервиса; цену смотрите в кабинете OpenRouter.</div>
+          </div>
           <div class="pt-2">
             <div class="text-sm font-medium mb-1">🧠 Что ИИ помнит о вашем вкусе</div>
             <p v-if="!notes.length" class="text-xs text-gray-500">Пока пусто. ИИ сам добавит заметку, если вы скажете что-то о вкусе надолго. Можно написать и вручную.</p>
@@ -122,7 +128,7 @@ import { useSettingsStore } from '../stores/settings';
 import { useInteractionsStore } from '../stores/interactions';
 import httpFetch from '../services/httpClient';
 import { setChangeSource } from '../services/changeLog';
-import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary } from '../services/aiAssistant';
+import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary, readUsage, usageTotals } from '../services/aiAssistant';
 
 const CFG_KEY = 'booru-ai-config';
 const loadCfg = () => {
@@ -135,7 +141,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], notes: loadNotes(), noteDraft: '', pending: [], marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : '🤖 ИИ-помощник'; },
@@ -146,10 +152,12 @@ export default {
     },
   },
   methods: {
+    refreshUsage() { this.usage = usageTotals(readUsage()); },
     onProvider() { this.cfg.model = ''; this.cfg.url = ''; },
     saveCfg() {
       try { localStorage.setItem(CFG_KEY, JSON.stringify(this.cfg)); } catch { /* ignore */ }
       this.setup = !this.cfg.key;
+      this.refreshUsage();
       this.notice = this.cfg.key ? 'Сохранено.' : '';
     },
     toggle(t) { this.picked = this.picked.includes(t) ? this.picked.filter(x => x !== t) : [...this.picked, t]; },
@@ -170,6 +178,7 @@ export default {
       RecommendationSystem.updateUserProfile().catch(() => {});
       return res.summary;
     },
+    fmt(n) { return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n); },
     addNote() {
       if (addNotes([this.noteDraft]).length) this.notes = loadNotes();
       this.noteDraft = '';
@@ -265,6 +274,7 @@ export default {
         if (saved.length) { this.notes = loadNotes(); text2 += `\n\n🧠 Запомнил: ${saved.join('; ')}`; }
         this.messages.push({ role: 'assistant', text: text2 });
         this.asks = r.ask;
+        this.refreshUsage();
       } catch (e) {
         this.error = e && e.message ? e.message : 'Не удалось связаться с ИИ';
         this.messages.pop();

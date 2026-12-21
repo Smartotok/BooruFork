@@ -30,7 +30,7 @@
           <h3 class="text-xl font-bold">Update available</h3>
         </div>
         <p class="text-gray-300" :class="appBuild ? 'mb-1' : 'mb-3'">
-          BooruRamen v{{ updater.latestVersion }} is available. You're on v{{ updater.currentVersion }}.
+          Boorufork v{{ updater.latestVersion }} is available. You're on v{{ updater.currentVersion }}.
         </p>
         <p v-if="appBuild" class="text-gray-600 text-xs mb-3">Build #{{ appBuild }}</p>
         <div v-if="updater.releaseNotes" class="bg-gray-900 rounded-md p-3 mb-4 max-h-40 overflow-y-auto">

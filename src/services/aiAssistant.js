@@ -92,6 +92,7 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
     throw new Error(`ИИ ответил ошибкой ${response.status}. ${why}`);
   }
   const data = await response.json();
+  try { addUsage(data && data.usage); } catch { /* statistics are optional */ }
   if (provider.kind === 'anthropic') return (data.content || []).map(c => c.text || '').join('');
   return data?.choices?.[0]?.message?.content || '';
 }
@@ -165,4 +166,37 @@ export function tasteSummary(prefs, topTags = []) {
     + list('Не нравится', prefs && prefs.dislikedTags) + list('Любимые авторы', prefs && prefs.favoriteArtists)
     + list('Чаще всего лайкаю теги', topTags);
   return text || 'Пока нет сохранённых предпочтений.';
+}
+
+// Usage statistics: requests and tokens per day (kept ~2 months, on this device)
+const USAGE_KEY = 'booru-ai-usage';
+const dayKey = d => new Date(d).toISOString().slice(0, 10);
+
+export function readUsage() {
+  try { const v = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+}
+
+/** Records one request. `usage` is the provider's usage object (OpenAI or Anthropic style). */
+export function addUsage(usage, now = Date.now()) {
+  const all = readUsage();
+  const k = dayKey(now);
+  const day = all[k] || { req: 0, inp: 0, out: 0 };
+  day.req += 1;
+  day.inp += Number(usage && (usage.prompt_tokens ?? usage.input_tokens)) || 0;
+  day.out += Number(usage && (usage.completion_tokens ?? usage.output_tokens)) || 0;
+  all[k] = day;
+  for (const key of Object.keys(all)) if (now - Date.parse(key) > 62 * 86400000) delete all[key];
+  try { localStorage.setItem(USAGE_KEY, JSON.stringify(all)); } catch { /* ignore */ }
+  return day;
+}
+
+/** { today, month } totals for the current day and calendar month. */
+export function usageTotals(all, now = Date.now()) {
+  const k = dayKey(now);
+  const month = k.slice(0, 7);
+  const sum = { req: 0, inp: 0, out: 0 };
+  for (const [key, v] of Object.entries(all || {})) {
+    if (key.startsWith(month)) { sum.req += v.req || 0; sum.inp += v.inp || 0; sum.out += v.out || 0; }
+  }
+  return { today: (all && all[k]) || { req: 0, inp: 0, out: 0 }, month: sum };
 }

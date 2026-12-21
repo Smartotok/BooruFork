@@ -16,6 +16,8 @@
       <p v-if="seeds.length" class="text-xs text-gray-400 mt-1 break-words">По вашим тегам: {{ seeds.slice(0, 8).join(', ') }}</p>
     </div>
 
+    <div class="px-4 mt-3"><TagInput placeholder="Быстрый поиск по тегу…" button-label="Найти" @submit="quickSearch" /></div>
+
     <div class="px-4 my-3 flex gap-2 justify-center">
       <button class="px-4 py-1.5 rounded-full text-sm border border-gray-600 text-gray-200" @click="reload(true)">Обновить</button>
     </div>
@@ -40,6 +42,7 @@ import StorageService from '../services/StorageService';
 import PostGrid from '../components/PostGrid.vue';
 import SourceChips from '../components/SourceChips.vue';
 import RecommendedPools from '../components/RecommendedPools.vue';
+import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
@@ -57,7 +60,7 @@ const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit
 
 export default {
   name: 'ForYouView',
-  components: { PostGrid, SourceChips, RecommendedPools },
+  components: { PostGrid, SourceChips, RecommendedPools, TagInput },
   data() {
     return { viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
   },
@@ -142,6 +145,9 @@ export default {
     onScroll(event) {
       const el = event.target;
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 600) this.loadMore();
+    },
+    quickSearch(tag) {
+      if (tag) this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' ') } });
     },
     open({ post, index }) {
       setSearchSession({ posts: this.posts });
