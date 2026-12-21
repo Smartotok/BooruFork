@@ -174,7 +174,17 @@ export default {
       return [...list(p.tag_string_artist), ...list(p.tag_string_character), ...list(p.tag_string_copyright), ...list(p.tag_string_general || p.tag_string)].slice(0, 60);
     },
   },
+  watch: {
+    messages: { deep: true, handler() { this.toBottom(); } },
+    asks() { this.toBottom(); },
+    pending() { this.toBottom(); },
+    busy() { this.toBottom(); },
+    marking() { this.toBottom(); },
+    setup() { this.toBottom(); },
+  },
+  mounted() { this.toBottom(); setTimeout(() => this.toBottom(), 350); },
   methods: {
+    toBottom() { this.$nextTick(() => { const el = this.$refs.log; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }); },
     refreshUsage() { this.usage = usageTotals(readUsage()); },
     onProvider() { this.cfg.model = ''; this.cfg.url = ''; },
     saveCfg() {
