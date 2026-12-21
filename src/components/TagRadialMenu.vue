@@ -26,7 +26,7 @@
 </template>
 
 <script>
-import { TAG_ACTIONS } from '../services/tagActions';
+import { TAG_ACTIONS, ARTIST_ACTION } from '../services/tagActions';
 
 const RADIUS = 96;
 const EDGE = RADIUS + 44;
@@ -37,16 +37,17 @@ export default {
     tag: { type: String, required: true },
     x: { type: Number, default: 0 },
     y: { type: Number, default: 0 },
+    artist: { type: Boolean, default: false },
   },
   emits: ['pick', 'close'],
   computed: {
-    items() { return TAG_ACTIONS; },
+    items() { return this.artist ? [...TAG_ACTIONS, ARTIST_ACTION] : TAG_ACTIONS; },
     // Keep the whole circle on the screen
     cx() { return Math.min(Math.max(this.x, EDGE), Math.max(EDGE, window.innerWidth - EDGE)); },
     cy() { return Math.min(Math.max(this.y, EDGE), Math.max(EDGE, window.innerHeight - EDGE)); },
     pos() {
-      const n = TAG_ACTIONS.length;
-      return TAG_ACTIONS.map((_, i) => {
+      const n = this.items.length;
+      return this.items.map((_, i) => {
         const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
         return { x: Math.cos(angle) * RADIUS, y: Math.sin(angle) * RADIUS };
       });

@@ -12,6 +12,9 @@ export const useSettingsStore = defineStore('settings', {
         scrollStyle: 'vertical',
         dislikeAutoAdvance: true,
         freezeRecommendations: false,
+        // Full AI mode: feed driven by what the AI sees in the liked arts
+        aiMode: false,
+        aiAnalyzeCount: 6,
         // Feed modes: saved bundles of feed settings (empty = built-in ones)
         feedModes: [],
         activeModeId: 'normal',
@@ -218,6 +221,8 @@ export const useSettingsStore = defineStore('settings', {
                     scrollStyle: this.scrollStyle,
                     dislikeAutoAdvance: this.dislikeAutoAdvance,
                     freezeRecommendations: this.freezeRecommendations,
+                    aiMode: this.aiMode,
+                    aiAnalyzeCount: this.aiAnalyzeCount,
                     feedModes: this.feedModes,
                     activeModeId: this.activeModeId,
                     onlyFavoriteAuthors: this.onlyFavoriteAuthors,

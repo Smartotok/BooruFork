@@ -17,6 +17,7 @@ import { filetypeTerm } from './mediaKinds';
 import { whitelistMatches } from './whitelist';
 import { passesRules } from './tagRules';
 import { getAuthorPool } from './similarArtists';
+import { pickAiQueries } from './aiTaste.js';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -434,6 +435,15 @@ class RecommendationSystem {
     if (!skipFetch && useSettingsStore().onlyFavoriteAuthors && !deepDiveState.active) {
       const { pool } = await getAuthorPool();
       if (pool.length) queries = this.authorQueries(pool);
+    }
+    // Full AI mode: queries the AI wrote after looking at the liked arts
+    if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active) {
+      try {
+        const prefsAi = (await StorageService.getPreferences()) || {};
+        const { picked, cursor } = pickAiQueries(prefsAi.aiQueries, this.aiCursor || 0, 3);
+        this.aiCursor = cursor;
+        if (picked.length) queries = picked.map(tags => ({ tags, type: 'ai-taste', intent: 'Looks like what the AI saw in your liked arts' }));
+      } catch { /* keep the normal queries */ }
     }
     if (modeGeneration !== deepDiveState.generation) return [];
     console.log("Explore queries:", queries);

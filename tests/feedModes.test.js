@@ -3,7 +3,7 @@ import { modesOrDefault, snapshotMode, modePatch, nextMode } from '../src/servic
 
 describe('feedModes', () => {
   it('falls back to built-in modes', () => {
-    expect(modesOrDefault([]).map(m => m.id)).toEqual(['normal', 'frozen', 'authors']);
+    expect(modesOrDefault([]).map(m => m.id)).toEqual(['normal', 'frozen', 'authors', 'ai']);
   });
   it('snapshots only mode keys, deep-copied', () => {
     const state = { ratings: ['general'], theme: 'x', whitelistTags: ['a'] };
@@ -17,6 +17,6 @@ describe('feedModes', () => {
   });
   it('cycles to the next mode and wraps', () => {
     expect(nextMode([], 'normal').id).toBe('frozen');
-    expect(nextMode([], 'authors').id).toBe('normal');
+    expect(nextMode([], 'ai').id).toBe('normal');
   });
 });

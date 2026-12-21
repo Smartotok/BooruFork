@@ -91,3 +91,37 @@ describe('pencil marks', () => {
     expect(t).toContain('от 20% до 60% по высоте');
   });
 });
+
+import { toggleFavoriteArtist, ARTIST_ACTION } from '../src/services/tagActions.js';
+import { parseTasteReply, pickForAnalysis, pickAiQueries } from '../src/services/aiTaste.js';
+import { DEFAULT_MODES } from '../src/services/feedModes.js';
+
+describe('favorite artist from the round menu', () => {
+  it('toggles', () => {
+    expect(toggleFavoriteArtist({ favoriteArtists: ['a'] }, 'b')).toEqual({ favoriteArtists: ['a', 'b'], added: true });
+    expect(toggleFavoriteArtist({ favoriteArtists: ['a', 'b'] }, 'b')).toEqual({ favoriteArtists: ['a'], added: false });
+    expect(ARTIST_ACTION.id).toBe('favoriteArtist');
+  });
+});
+
+describe('ai taste', () => {
+  it('cleans model queries to 1-2 valid tags', () => {
+    const r = parseTasteReply('```json\n{"summary":"s","queries":["Blue_Hair 1girl solo","rating:safe","blue_hair 1girl","night_sky"]}\n```');
+    expect(r.queries).toEqual(['blue_hair 1girl', 'night_sky']);
+    expect(r.summary).toBe('s');
+    expect(parseTasteReply('нет json').queries).toEqual([]);
+  });
+  it('picks newest distinct still liked posts', () => {
+    const mk = (id, t, ext = 'jpg', v = 1) => ({ value: v, timestamp: t, metadata: { post: { id, source: 's', file_ext: ext, sample_url: 'u' + id } } });
+    const got = pickForAnalysis([mk(1, 1), mk(2, 3), mk(3, 2, 'mp4'), mk(2, 4), mk(4, 5, 'png', -1), mk(5, 0)], 3);
+    expect(got.map(p => p.id)).toEqual([2, 1, 5]);
+  });
+  it('walks through queries three at a time', () => {
+    const a = pickAiQueries(['a', 'b', 'c', 'd'], 0);
+    expect(a.picked).toEqual(['a', 'b', 'c']);
+    expect(pickAiQueries(['a', 'b', 'c', 'd'], a.cursor).picked).toEqual(['d', 'a', 'b']);
+  });
+  it('has a built-in AI mode', () => {
+    expect(DEFAULT_MODES.find(m => m.id === 'ai').settings.aiMode).toBe(true);
+  });
+});

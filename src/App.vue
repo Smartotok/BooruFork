@@ -419,6 +419,7 @@ import PostMenuSheet from './components/PostMenuSheet.vue';
 import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import { runAutoBackup } from './services/autoBackup';
+import { syncAiTaste } from './services/aiTaste';
 import TagHistorySheet from './components/TagHistorySheet.vue';
 import OriginalImageSheet from './components/OriginalImageSheet.vue';
 import ProfileStatsSheet from './components/ProfileStatsSheet.vue';
@@ -1352,6 +1353,8 @@ export default {
   async created() {
       // Daily safety copy of the profiles (Android only; skipped when not due)
       setTimeout(() => { runAutoBackup().catch(() => {}); }, 20000);
+      // AI mode: refresh what the AI saw in the liked arts (at most every 12 hours)
+      setTimeout(() => { if (useSettingsStore().aiMode) syncAiTaste({ count: useSettingsStore().aiAnalyzeCount }).catch(() => {}); }, 30000);
       // Set the page transition direction before navigation commits: the
       // leaving view's animation classes are resolved from the current name,
       // so updating it any later (e.g. in a $route watcher) animates the

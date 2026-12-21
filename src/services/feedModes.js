@@ -3,14 +3,15 @@
 // the keys it cares about; applying it patches those and leaves the rest.
 
 export const MODE_KEYS = [
-  'freezeRecommendations', 'onlyFavoriteAuthors', 'ratings', 'mediaType',
+  'freezeRecommendations', 'onlyFavoriteAuthors', 'aiMode', 'ratings', 'mediaType',
   'whitelistTags', 'blacklistTags', 'tagAlwaysInclude', 'tagNeverInclude',
 ];
 
 export const DEFAULT_MODES = [
-  { id: 'normal', name: 'Обычный', icon: '🌿', settings: { freezeRecommendations: false, onlyFavoriteAuthors: false } },
-  { id: 'frozen', name: 'Заморозка', icon: '🧊', settings: { freezeRecommendations: true, onlyFavoriteAuthors: false } },
-  { id: 'authors', name: 'Любимые авторы', icon: '⭐', settings: { freezeRecommendations: false, onlyFavoriteAuthors: true } },
+  { id: 'normal', name: 'Обычный', icon: '🌿', settings: { freezeRecommendations: false, onlyFavoriteAuthors: false, aiMode: false } },
+  { id: 'frozen', name: 'Заморозка', icon: '🧊', settings: { freezeRecommendations: true, onlyFavoriteAuthors: false, aiMode: false } },
+  { id: 'authors', name: 'Любимые авторы', icon: '⭐', settings: { freezeRecommendations: false, onlyFavoriteAuthors: true, aiMode: false } },
+  { id: 'ai', name: 'ИИ-режим', icon: '🤖', settings: { freezeRecommendations: false, onlyFavoriteAuthors: false, aiMode: true } },
 ];
 
 const clone = v => JSON.parse(JSON.stringify(v));

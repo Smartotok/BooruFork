@@ -1,0 +1,58 @@
+<!-- Full AI mode: the AI looks at your liked arts and the feed follows what it saw -->
+<template>
+  <div class="bg-gray-800 rounded-lg p-4 space-y-3" data-ai-mode>
+    <h2 class="text-lg font-medium">🤖 ИИ-режим</h2>
+    <p class="text-xs text-gray-400">ИИ смотрит на ваши последние лайкнутые арты как человек (что нарисовано, поза, одежда, обстановка, настроение) и сам составляет поисковые запросы. Лента и «Для вас» показывают похожие арты. Нужны ключ в «Меню → ИИ-помощник → ⚙️» и модель, которая умеет смотреть картинки.</p>
+    <label class="flex items-center justify-between gap-3 text-sm">
+      <span>Включить ИИ-режим</span>
+      <input type="checkbox" :checked="store.aiMode" @change="toggle" />
+    </label>
+    <label class="flex items-center justify-between gap-3 text-sm">
+      <span>Сколько последних лайков смотреть</span>
+      <select class="bg-gray-700 rounded px-2 py-1" :value="store.aiAnalyzeCount" @change="setCount">
+        <option v-for="n in counts" :key="n" :value="n">{{ n }}</option>
+      </select>
+    </label>
+    <button class="w-full py-2 rounded bg-pink-600 text-sm disabled:opacity-50" :disabled="busy" @click="run">{{ busy ? 'ИИ смотрит арты…' : '🔄 Посмотреть арты и обновить' }}</button>
+    <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
+    <div v-if="summary" class="text-sm bg-gray-700 rounded p-3 fade-in">
+      <div class="font-medium mb-1">Что увидел ИИ</div>
+      <div class="whitespace-pre-wrap">{{ summary }}</div>
+      <div class="flex flex-wrap gap-1.5 mt-2"><span v-for="q in queries" :key="q" class="px-2 py-0.5 rounded-full bg-gray-600 text-xs">{{ q }}</span></div>
+      <div v-if="at" class="text-[11px] text-gray-400 mt-2">Обновлено: {{ new Date(at).toLocaleString('ru-RU') }}</div>
+    </div>
+    <p class="text-[11px] text-gray-500">Один анализ — один запрос с несколькими маленькими картинками. Автоматически повторяется не чаще раза в 12 часов, пока режим включён.</p>
+  </div>
+</template>
+
+<script>
+import StorageService from '../services/StorageService';
+import { useSettingsStore } from '../stores/settings';
+import { syncAiTaste, ANALYZE_COUNTS } from '../services/aiTaste';
+
+export default {
+  name: 'AiModeCard',
+  data() { return { busy: false, error: '', summary: '', queries: [], at: 0, counts: ANALYZE_COUNTS }; },
+  computed: { store() { return useSettingsStore(); } },
+  async mounted() {
+    const p = (await StorageService.getPreferences()) || {};
+    this.summary = p.aiSummary || ''; this.queries = p.aiQueries || []; this.at = p.aiTasteAt || 0;
+  },
+  methods: {
+    async toggle(e) {
+      this.store.$patch({ aiMode: e.target.checked, activeModeId: e.target.checked ? 'ai' : this.store.activeModeId });
+      this.store.saveSettings();
+      if (e.target.checked && !this.queries.length) await this.run();
+    },
+    setCount(e) { this.store.$patch({ aiAnalyzeCount: Number(e.target.value) }); this.store.saveSettings(); },
+    async run() {
+      this.busy = true; this.error = '';
+      const r = await syncAiTaste({ force: true, count: this.store.aiAnalyzeCount });
+      this.busy = false;
+      if (!r.ok) { this.error = r.error; return; }
+      this.summary = r.summary; this.queries = r.queries; this.at = Date.now();
+      this.store.saveSettings();
+    },
+  },
+};
+</script>

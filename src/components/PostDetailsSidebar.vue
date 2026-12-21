@@ -136,7 +136,7 @@
         {{ tagPop.text }}
       </div>
     </Teleport>
-    <TagRadialMenu v-if="tagMenu" :tag="tagMenu.tag" :x="tagMenu.x" :y="tagMenu.y" @pick="onTagAction" @close="tagMenu = null" />
+    <TagRadialMenu v-if="tagMenu" :tag="tagMenu.tag" :x="tagMenu.x" :y="tagMenu.y" :artist="tagMenu.artist" @pick="onTagAction" @close="tagMenu = null" />
   </div>
 </template>
 
@@ -147,7 +147,7 @@ import TagRadialMenu from './TagRadialMenu.vue';
 import StorageService from '../services/StorageService';
 import { setChangeSource } from '../services/changeLog';
 import RecommendationSystem from '../services/RecommendationSystem';
-import { nextTagLists, TAG_ACTION_MESSAGES } from '../services/tagActions';
+import { nextTagLists, toggleFavoriteArtist, TAG_ACTION_MESSAGES } from '../services/tagActions';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
 import PluginSlot from './plugins/PluginSlot.vue';
@@ -257,7 +257,8 @@ export default {
     openTagMenu(tag, event) {
       if (!tag) return;
       const e = event || {};
-      this.tagMenu = { tag, x: Number.isFinite(e.clientX) ? e.clientX : window.innerWidth / 2, y: Number.isFinite(e.clientY) ? e.clientY : window.innerHeight / 2 };
+      const artist = String((this.tagGroups && this.tagGroups.artist) || '').split(/\s+/).includes(tag);
+      this.tagMenu = { tag, artist, x: Number.isFinite(e.clientX) ? e.clientX : window.innerWidth / 2, y: Number.isFinite(e.clientY) ? e.clientY : window.innerHeight / 2 };
     },
     async onTagAction(action) {
       const menu = this.tagMenu;
@@ -265,6 +266,17 @@ export default {
       if (!menu) return;
       const { tag } = menu;
       const pseudoEvent = { clientX: menu.x, clientY: menu.y };
+      if (action === 'favoriteArtist') {
+        try {
+          const prefs = (await StorageService.getPreferences()) || {};
+          const res = toggleFavoriteArtist(prefs, tag);
+          setChangeSource('меню тега');
+          await StorageService.storePreferences({ favoriteArtists: res.favoriteArtists });
+          RecommendationSystem.updateUserProfile().catch(() => {});
+          this.showTagPop(res.added ? `⭐ «${tag}» — любимый автор` : `«${tag}» убран из любимых`, pseudoEvent);
+        } catch { /* ignore */ }
+        return;
+      }
       if (action === 'search') { this.addTagToWhitelist(tag, pseudoEvent); return; }
       const settings = useSettingsStore();
       try {

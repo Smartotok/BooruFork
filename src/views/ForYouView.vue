@@ -88,6 +88,8 @@ export default {
       try { learned = await RecommendationSystem.getRecommendedTags(10); } catch { /* no model yet */ }
       const artists = Array.isArray(preferences.favoriteArtists) ? preferences.favoriteArtists : [];
       const fromFavorites = preferences.useDanbooruFavorites && Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags.slice(0, 12) : [];
+      // Full AI mode: this page follows the queries the AI wrote
+      if (useSettingsStore().aiMode && Array.isArray(preferences.aiQueries) && preferences.aiQueries.length) return [...new Set(preferences.aiQueries)];
       // Switched on in the feed settings: this page also sticks to those authors
       if (useSettingsStore().onlyFavoriteAuthors) {
         const { pool } = await getAuthorPool();
@@ -110,7 +112,7 @@ export default {
       this.loading = true;
       const settings = useSettingsStore();
       const blocked = settings.blacklistTags || [];
-      const queries = buildForYouQueries(this.seeds, this.round, this.ratingSuffix());
+      const queries = buildForYouQueries(this.seeds, this.round, this.ratingSuffix(), { combine: !useSettingsStore().aiMode });
       try {
         const settled = await Promise.allSettled(queries.map(query => BooruService.getPosts({
           tags: query.tags, page: query.page, limit: PAGE_SIZE, skipSort: true, sources: this.selectedSources,

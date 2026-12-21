@@ -20,7 +20,7 @@ const SYSTEM = `Ты мини-помощник в приложении-брау�
 Отвечай по-русски, коротко. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
 {"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"]}
 Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен).
-Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список.`;
+Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. Ты можешь просто болтать с пользователем (об артах, вкусах, чём угодно по теме): тогда отвечай в "say", а "actions" и "ask" оставляй пустыми. Если приложена картинка арта, смотри на неё как обычный человек: что происходит, кто и как изображён, одежда, обстановка, настроение, цвета; не пересказывай теги, а описывай увиденное. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список.`;
 
 const clip = (s, n) => String(s || '').slice(0, n);
 
@@ -57,33 +57,40 @@ export function parseAiReply(text) {
 
 /** Sends the chat to the user's provider and returns the raw answer text. */
 export async function askAi(cfg, messages, post, image = '', opts = {}) {
+  const notes = loadNotes();
+  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}\n\nТекущий арт:\n${describePost(post)}`;
+  const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
+  return callAi(cfg, system, history, image);
+}
+
+/** One request to the user's provider. `images` (data URLs) go with the last message. Returns the answer text. */
+export async function callAi(cfg, system, history, image = '', maxTokens = 700) {
+  const images = (Array.isArray(image) ? image : [image]).filter(Boolean);
   const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.openai;
   const url = (cfg.url || provider.url || '').trim();
   const model = (cfg.model || provider.model || '').trim();
   if (!cfg.key) throw new Error('Не указан API-ключ');
   if (!url || !model) throw new Error('Не указан адрес или модель');
-  const notes = loadNotes();
-  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}\n\nТекущий арт:\n${describePost(post)}`;
-  const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
-  if (image && history.length) {
-    const last = history[history.length - 1];
-    const b64 = image.split(',')[1] || '';
-    last.content = provider.kind === 'anthropic'
-      ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: last.content }]
-      : [{ type: 'image_url', image_url: { url: image } }, { type: 'text', text: last.content }];
+  const msgs = history.map(m => ({ ...m }));
+  if (images.length && msgs.length) {
+    const last = msgs[msgs.length - 1];
+    const parts = images.map(img => (provider.kind === 'anthropic'
+      ? { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.split(',')[1] || '' } }
+      : { type: 'image_url', image_url: { url: img } }));
+    last.content = [...parts, { type: 'text', text: last.content }];
   }
   let response;
   if (provider.kind === 'anthropic') {
     response = await httpFetch(url, {
-      method: 'POST', timeoutMs: 45000,
+      method: 'POST', timeoutMs: 90000,
       headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model, max_tokens: 700, system, messages: history }),
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: msgs }),
     });
   } else {
     response = await httpFetch(url, {
-      method: 'POST', timeoutMs: 45000,
+      method: 'POST', timeoutMs: 90000,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model, max_tokens: 700, temperature: 0.4, messages: [{ role: 'system', content: system }, ...history] }),
+      body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0.4, messages: [{ role: 'system', content: system }, ...msgs] }),
     });
   }
   if (!response.ok) {
@@ -205,3 +212,18 @@ export function usageTotals(all, now = Date.now()) {
   }
   return { today: (all && all[k]) || { req: 0, inp: 0, out: 0 }, month: sum };
 }
+
+// Chat history: kept on this device, last 60 messages
+const CHAT_KEY = 'booru-ai-chat';
+export const MAX_CHAT = 60;
+export function loadChat() {
+  try {
+    const list = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').slice(-MAX_CHAT) : [];
+  } catch { return []; }
+}
+export function saveChat(messages) {
+  const slim = messages.slice(-MAX_CHAT).map(m => ({ role: m.role, text: String(m.text).slice(0, 4000), shown: m.shown || '' }));
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(slim)); } catch { /* ignore */ }
+}
+export function clearChat() { try { localStorage.removeItem(CHAT_KEY); } catch { /* ignore */ } }
