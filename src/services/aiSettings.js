@@ -1,0 +1,102 @@
+// What the AI may change besides tag lists: a documented registry of
+// recommendation settings plus the "if tag A then tag B" rules. Every value is
+// validated here; the model never writes anything by itself.
+import { RULE_KINDS, isValidRule, describeRule } from './tagRules.js';
+
+const RATINGS = ['general', 'sensitive', 'questionable', 'explicit'];
+
+export const SETTING_REGISTRY = {
+  dislikeAutoAdvance: { where: 'settings', type: 'bool', label: 'После «не нравится» сразу листать дальше' },
+  freezeRecommendations: { where: 'settings', type: 'bool', label: 'Заморозка: рекомендации не меняются от лайков' },
+  onlyFavoriteAuthors: { where: 'settings', type: 'bool', label: 'Показывать только любимых авторов' },
+  aiMode: { where: 'settings', type: 'bool', label: 'Полный режим ИИ (лента по вкусу, который видит ИИ)' },
+  showWhyChips: { where: 'settings', type: 'bool', label: 'Плашка «почему этот пост»' },
+  ratings: { where: 'settings', type: 'list', options: RATINGS, label: 'Рейтинги в ленте (general, sensitive, questionable, explicit)' },
+  hideChildPosts: { where: 'prefs', type: 'bool', label: 'Скрывать арты с родителем (parent)' },
+};
+
+const TRUE = new Set([true, 'true', 1, '1', 'on', 'вкл']);
+const FALSE = new Set([false, 'false', 0, '0', 'off', 'выкл']);
+
+/** Normalizes one setSetting request, or returns null when it is not allowed. */
+export function normalizeSetting(key, value) {
+  const spec = SETTING_REGISTRY[key];
+  if (!spec) return null;
+  if (spec.type === 'bool') {
+    if (TRUE.has(value)) return { key, value: true };
+    if (FALSE.has(value)) return { key, value: false };
+    return null;
+  }
+  if (spec.type === 'list') {
+    const list = (Array.isArray(value) ? value : String(value || '').split(/[\s,]+/)).map(v => String(v).toLowerCase()).filter(v => spec.options.includes(v));
+    return list.length ? { key, value: [...new Set(list)] } : null;
+  }
+  return null;
+}
+
+const clean = t => String(t || '').trim().toLowerCase().replace(/\s+/g, '_');
+
+/** Raw model action -> validated config action, or null. */
+export function normalizeConfigAction(a) {
+  if (!a || typeof a !== 'object') return null;
+  if (a.type === 'setSetting') {
+    const s = normalizeSetting(a.key, a.value);
+    return s ? { type: 'setSetting', key: s.key, value: s.value } : null;
+  }
+  if (a.type === 'addRule' || a.type === 'removeRule') {
+    const rule = { kind: String(a.kind || ''), a: clean(a.a), b: clean(a.b) };
+    if (!RULE_KINDS.some(k => k.id === rule.kind)) return null;
+    if (!RULE_KINDS.find(k => k.id === rule.kind).needsB) rule.b = '';
+    if (a.type === 'addRule' && !isValidRule(rule)) return null;
+    if (a.type === 'removeRule' && !rule.a) return null;
+    return { type: a.type, ...rule };
+  }
+  return null;
+}
+
+export const CONFIG_TYPES = ['setSetting', 'addRule', 'removeRule'];
+
+export function describeConfigAction(a) {
+  if (a.type === 'setSetting') {
+    const v = typeof a.value === 'boolean' ? (a.value ? 'включить' : 'выключить') : `= ${[].concat(a.value).join(', ')}`;
+    return `⚙️ ${SETTING_REGISTRY[a.key].label}: ${v}`;
+  }
+  if (a.type === 'addRule') return `➕ Правило: ${describeRule(a)}`;
+  return `➖ Убрать правило: ${a.b ? `${a.kind} «${a.a}» + «${a.b}»` : `${a.kind} «${a.a}»`}`;
+}
+
+/** Applies config actions. Returns { settingsPatch, prefsPatch, tagRules, summary }. */
+export function applyConfigActions(actions, currentRules = []) {
+  const settingsPatch = {};
+  const prefsPatch = {};
+  let rules = [...(currentRules || [])];
+  const summary = [];
+  for (const a of actions) {
+    if (a.type === 'setSetting') {
+      if (SETTING_REGISTRY[a.key].where === 'prefs') prefsPatch[a.key] = a.value; else settingsPatch[a.key] = a.value;
+      summary.push(describeConfigAction(a));
+    } else if (a.type === 'addRule') {
+      if (!rules.some(r => r.kind === a.kind && r.a === a.a && (r.b || '') === a.b)) rules.push({ kind: a.kind, a: a.a, b: a.b });
+      summary.push(describeConfigAction(a));
+    } else if (a.type === 'removeRule') {
+      const before = rules.length;
+      rules = rules.filter(r => !(r.kind === a.kind && r.a === a.a && (!a.b || (r.b || '') === a.b)));
+      summary.push(before === rules.length ? `правило не найдено` : describeConfigAction(a));
+    }
+  }
+  if (rules.length !== (currentRules || []).length || actions.some(a => a.type === 'addRule' || a.type === 'removeRule')) prefsPatch.tagRules = rules;
+  return { settingsPatch, prefsPatch, tagRules: rules, summary };
+}
+
+/** Text for the system prompt: what can be changed, with current values. */
+export function describeRegistry(settings = {}, prefs = {}) {
+  const lines = Object.entries(SETTING_REGISTRY).map(([key, spec]) => {
+    const cur = spec.where === 'prefs' ? (key === 'hideChildPosts' ? prefs[key] !== false : prefs[key]) : settings[key];
+    return `- ${key} (${spec.type === 'bool' ? 'true/false' : 'список'}): ${spec.label}. Сейчас: ${JSON.stringify(cur)}`;
+  });
+  const kinds = RULE_KINDS.map(k => `${k.id} — ${k.label}${k.needsB ? ' (поля a и b)' : ' (поле a)'}`).join('; ');
+  const rules = (prefs.tagRules || []).map(r => `${r.kind}: ${r.a}${r.b ? ' + ' + r.b : ''}`).join('; ') || 'нет';
+  return `Настройки, которые можно менять действием {"type":"setSetting","key":"...","value":...}:\n${lines.join('\n')}\n`
+    + `Правила по тегам: {"type":"addRule","kind":"...","a":"тег","b":"тег"} или {"type":"removeRule","kind":"...","a":"тег","b":"тег"}. Виды: ${kinds}. Пример «если этот персонаж, то нужен тот тег»: kind ifThen. Сейчас правила: ${rules}.\n`
+    + 'Меняй настройки и правила только по явной просьбе пользователя.';
+}

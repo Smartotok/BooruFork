@@ -8,3 +8,19 @@ describe('pickFresh', () => {
     expect(out.map(p => p.id)).toEqual([2, 4]);
   });
 });
+
+import { normalizeConfigAction, applyConfigActions } from '../src/services/aiSettings.js';
+import { parseAiReply } from '../src/services/aiAssistant.js';
+
+describe('ai settings', () => {
+  it('validates settings and rules', () => {
+    expect(normalizeConfigAction({ type: 'setSetting', key: 'hack', value: true })).toBeNull();
+    expect(normalizeConfigAction({ type: 'setSetting', key: 'aiMode', value: 'on' })).toEqual({ type: 'setSetting', key: 'aiMode', value: true });
+    expect(normalizeConfigAction({ type: 'addRule', kind: 'ifThen', a: 'Hatsune Miku' })).toBeNull();
+    const r = parseAiReply('{"say":"ok","actions":[{"type":"addRule","kind":"ifThen","a":"hatsune_miku","b":"twintails"},{"type":"setSetting","key":"ratings","value":["general","bogus"]}]}');
+    expect(r.actions.map(a => a.type)).toEqual(['addRule', 'setSetting']);
+    const c = applyConfigActions(r.actions, []);
+    expect(c.tagRules).toEqual([{ kind: 'ifThen', a: 'hatsune_miku', b: 'twintails' }]);
+    expect(c.settingsPatch.ratings).toEqual(['general']);
+  });
+});

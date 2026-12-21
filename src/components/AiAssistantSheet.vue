@@ -157,6 +157,7 @@
 <script>
 import { profileKey } from '../services/profileKey.js';
 import AiTiles from './AiTiles.vue';
+import { CONFIG_TYPES, applyConfigActions, describeConfigAction, describeRegistry } from '../services/aiSettings.js';
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { useSettingsStore } from '../stores/settings';
@@ -215,7 +216,16 @@ export default {
     async commit(actions) {
       const settings = useSettingsStore();
       const prefs = (await StorageService.getPreferences()) || {};
-      const res = applyAiActions(prefs, actions, settings.blacklistTags);
+      const tagActions = actions.filter(a => !CONFIG_TYPES.includes(a.type));
+      const cfgActions = actions.filter(a => CONFIG_TYPES.includes(a.type));
+      const res = applyAiActions(prefs, tagActions, settings.blacklistTags);
+      if (cfgActions.length) {
+        const c = applyConfigActions(cfgActions, prefs.tagRules);
+        Object.assign(res.prefs, c.prefsPatch);
+        if (Object.keys(c.settingsPatch).length) { settings.$patch(c.settingsPatch); settings.saveSettings(); }
+        RecommendationSystem.loadTagRules().catch(() => {});
+        res.summary.push(...c.summary);
+      }
       setChangeSource('ИИ');
       await StorageService.storePreferences(res.prefs);
       res.blacklist.forEach(t => settings.addBlacklistTag(t));
@@ -236,11 +246,12 @@ export default {
     },
     delNote(i) { this.notes = this.notes.filter((_, k) => k !== i); saveNotes(this.notes); },
     actionLabel(a) {
+      if (CONFIG_TYPES.includes(a.type)) return describeConfigAction(a);
       const t = { more: '🔥 очень нравится', like: '👍 нравится', dislike: '👎 не нравится', block: '🚫 блок', favoriteArtist: '⭐ любимый автор' }[a.type] || a.type;
       return `${String(a.tag).replace(/_/g, ' ')} — ${t}`;
     },
     async applyPending() {
-      const chosen = this.pending.filter(a => a.on).map(({ type, tag, value }) => ({ type, tag, value }));
+      const chosen = this.pending.filter(a => a.on).map(({ on, ...rest }) => rest);
       this.pending = [];
       if (!chosen.length) return;
       const done = await this.commit(chosen);
@@ -371,14 +382,21 @@ export default {
         if (!img && (opts.forceImage || this.cfg.vision) && this.post) {
           try { img = await this.loadPostImage(); } catch { if (opts.forceImage) throw new Error('Не удалось загрузить картинку арта (возможно, это видео или GIF).'); }
         }
-        const raw = await askAi(this.cfg, this.messages, this.post, img, opts);
+        const prefsNow = (await StorageService.getPreferences()) || {};
+        const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (r.actions.length && opts.suggestOnly) {
           this.pending = r.actions.filter(a => a.type !== 'ratePost').map(a => ({ ...a, on: true }));
         } else if (r.actions.length) {
-          const done = await this.commit(r.actions);
-          text2 += `\n\n✅ ${done.join('; ')}`;
+          // Changes to settings and rules always wait for the user's tick
+          const cfgNow = r.actions.filter(a => CONFIG_TYPES.includes(a.type));
+          const tagNow = r.actions.filter(a => !CONFIG_TYPES.includes(a.type));
+          if (tagNow.length) {
+            const done = await this.commit(tagNow);
+            text2 += `\n\n✅ ${done.join('; ')}`;
+          }
+          if (cfgNow.length) this.pending = cfgNow.map(a => ({ ...a, on: true }));
         }
         const saved = addNotes(r.remember);
         if (saved.length) { this.notes = loadNotes(); text2 += `\n\n🧠 Запомнил: ${saved.join('; ')}`; }

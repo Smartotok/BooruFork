@@ -5,6 +5,7 @@
 import { profileKey } from './profileKey.js';
 import { httpFetch } from './httpClient.js';
 import { nextTagLists } from './tagActions.js';
+import { normalizeConfigAction, CONFIG_TYPES, describeRegistry } from './aiSettings.js';
 
 export const AI_PROVIDERS = {
   openai: { label: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', kind: 'openai' },
@@ -44,10 +45,13 @@ export function parseAiReply(text) {
     try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
   }
   if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [] };
-  const actions = (Array.isArray(obj.actions) ? obj.actions : [])
+  const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
+  const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
+  const actions = rawActions
     .filter(a => a && AI_ACTION_TYPES.includes(a.type) && (a.type === 'ratePost' || (typeof a.tag === 'string' && a.tag.trim())))
     .map(a => ({ type: a.type, tag: a.type === 'ratePost' ? '' : a.tag.trim().toLowerCase().replace(/\s+/g, '_'), value: a.value === -1 ? -1 : 1 }))
-    .slice(0, 12);
+    .slice(0, 12)
+    .concat(configActions);
   const ask = (Array.isArray(obj.ask) ? obj.ask : [])
     .filter(q => q && typeof q.tag === 'string' && q.tag.trim())
     .map(q => ({ tag: q.tag.trim().toLowerCase().replace(/\s+/g, '_'), explain: clip(q.explain, 240) }))
@@ -59,7 +63,8 @@ export function parseAiReply(text) {
 /** Sends the chat to the user's provider and returns the raw answer text. */
 export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const notes = loadNotes();
-  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}\n\nТекущий арт:\n${describePost(post)}`;
+  const registry = opts.registry ? `\n\n${opts.registry}` : '';
+  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system, history, image);
 }
@@ -150,6 +155,7 @@ export function applyAiActions(prefs, actions, blacklist = []) {
   let ratePost = 0;
   const summary = [];
   for (const a of actions) {
+    if (CONFIG_TYPES.includes(a.type)) continue;
     if (a.type === 'ratePost') { ratePost = a.value; summary.push(a.value > 0 ? 'арт: нравится' : 'арт: не нравится'); continue; }
     if (a.type === 'favoriteArtist') {
       if (!favoriteArtists.includes(a.tag)) favoriteArtists.push(a.tag);
