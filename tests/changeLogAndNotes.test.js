@@ -93,7 +93,7 @@ describe('pencil marks', () => {
 });
 
 import { toggleFavoriteArtist, ARTIST_ACTION } from '../src/services/tagActions.js';
-import { parseTasteReply, pickForAnalysis, pickAiQueries } from '../src/services/aiTaste.js';
+import { parseTasteReply, pickForAnalysis, pickAiQueries, pickMixed } from '../src/services/aiTaste.js';
 import { DEFAULT_MODES } from '../src/services/feedModes.js';
 
 describe('favorite artist from the round menu', () => {
@@ -123,5 +123,19 @@ describe('ai taste', () => {
   });
   it('has a built-in AI mode', () => {
     expect(DEFAULT_MODES.find(m => m.id === 'ai').settings.aiMode).toBe(true);
+  });
+});
+
+describe('ai taste: favorites and style', () => {
+  it('mixes favorites and likes, favorites first, no repeats', () => {
+    const mk = (id, t) => ({ value: 1, timestamp: t, metadata: { post: { id, source: 's', file_ext: 'jpg', sample_url: 'u' + id } } });
+    const got = pickMixed([mk(1, 9), mk(2, 8), mk(3, 7)], [mk(10, 5), mk(1, 4)], 4);
+    expect(got.map(p => p.id)).toEqual([10, 1, 2, 3]);
+  });
+  it('adds style and similar artists as queries', () => {
+    const r = parseTasteReply('{"summary":"s","style":"мягкая акварель","queries":["flat_color"],"artists":["Some Artist","flat_color"]}');
+    expect(r.style).toBe('мягкая акварель');
+    expect(r.artists).toEqual(['some_artist', 'flat_color']);
+    expect(r.queries).toEqual(['flat_color', 'some_artist']);
   });
 });

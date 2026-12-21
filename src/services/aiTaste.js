@@ -34,18 +34,32 @@ export function pickForAnalysis(interactions, n = 6) {
   return out;
 }
 
+/** Mix of liked and favorited arts: favorites first (they are loved more), alternating, no repeats. */
+export function pickMixed(likes, favorites, n = 6) {
+  const favs = pickForAnalysis(favorites, n);
+  const lks = pickForAnalysis(likes, n);
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; out.length < n && (i < favs.length || i < lks.length); i++) {
+    for (const p of [favs[i], lks[i]]) {
+      if (p && out.length < n && !seen.has(postKey(p))) { seen.add(postKey(p)); out.push(p); }
+    }
+  }
+  return out;
+}
+
 export const sigOf = posts => posts.map(p => postKey(p)).join('|');
 
 const TAG_OK = /^[a-z0-9_()'.:\-]+$/;
 
-/** Reads the model's JSON: { summary, queries:[ "tag1 tag2" ] }. Queries are cleaned to <=2 tags each. */
+/** Reads the model's JSON: { summary, style, queries, artists }. Queries are cleaned to <=2 tags each; artists are single tags merged in as queries. */
 export function parseTasteReply(text) {
   const raw = String(text || '');
   const a = raw.indexOf('{');
   const b = raw.lastIndexOf('}');
   let obj = null;
   if (a >= 0 && b > a) { try { obj = JSON.parse(raw.slice(a, b + 1)); } catch { obj = null; } }
-  if (!obj) return { summary: '', queries: [] };
+  if (!obj) return { summary: '', style: '', queries: [], artists: [] };
   const seen = new Set();
   const queries = [];
   for (const q of Array.isArray(obj.queries) ? obj.queries : []) {
@@ -54,12 +68,21 @@ export function parseTasteReply(text) {
     if (s && !seen.has(s)) { seen.add(s); queries.push(s); }
     if (queries.length >= 8) break;
   }
-  return { summary: String(obj.summary || '').slice(0, 600), queries };
+  const artists = [];
+  for (const a of Array.isArray(obj.artists) ? obj.artists : []) {
+    const t = String(a || '').toLowerCase().trim().replace(/\s+/g, '_');
+    if (TAG_OK.test(t) && !artists.includes(t)) artists.push(t);
+    if (artists.length >= 4) break;
+  }
+  // Similar-style artists are searched like any other query (after the content ones)
+  for (const a of artists) if (!seen.has(a) && queries.length < 12) { seen.add(a); queries.push(a); }
+  return { summary: String(obj.summary || '').slice(0, 600), style: String(obj.style || '').slice(0, 300), queries, artists };
 }
 
-const SYSTEM = `Ты помогаешь подбирать арты в booru. Тебе показывают арты, которые пользователь недавно лайкнул. Посмотри на сами картинки как обычный человек: что на них изображено, какие персонажи, поза, одежда, обстановка, сюжет, настроение, цвета, стиль рисунка. Найди то, что их объединяет.
-Ответь ТОЛЬКО одним JSON-объектом: {"summary":"2-3 предложения по-русски о том, что нравится пользователю","queries":["тег1 тег2", ...]}.
-В "queries" дай 6-8 поисковых запросов для booru (Danbooru): каждый — 1-2 тега в нижнем регистре через подчёркивание (например "blue_hair", "1girl beach", "night_sky"). Теги должны существовать на Danbooru, описывать увиденное и быть разнообразными. Не используй rating: и order:.`;
+const SYSTEM = `Ты помогаешь подбирать арты в booru. Тебе показывают арты, которые пользователь лайкнул или добавил в избранное (избранное — самое любимое). Посмотри на сами картинки как обычный человек: что на них изображено, какие персонажи, поза, одежда, обстановка, сюжет, настроение, цвета. Отдельно оцени СТИЛЬ рисунка: линии, раскраска, техника, детализация, эпоха. Найди то, что объединяет арты.
+Ответь ТОЛЬКО одним JSON-объектом: {"summary":"2-3 предложения по-русски о содержании, которое нравится","style":"1-2 предложения по-русски о стиле рисунка","queries":["тег1 тег2", ...],"artists":["автор1", ...]}.
+В "queries" дай 8-10 поисковых запросов для booru (Danbooru): каждый — 1-2 тега в нижнем регистре через подчёркивание (например "blue_hair", "1girl beach", "night_sky"). Часть запросов про содержание, часть про стиль (например "flat_color", "sketch", "watercolor_(medium)", "soft_focus"). Теги должны существовать на Danbooru и быть разнообразными. Не используй rating: и order:.
+В "artists" назови до 4 авторов на Danbooru (имя тега автора), у которых похожий стиль, если уверен в них; иначе пустой список.`;
 
 /** Downloads a small copy of an image as a JPEG data URL (for the model). */
 export async function loadSmallImage(url, max = 512) {
@@ -82,10 +105,12 @@ export async function syncAiTaste({ force = false, count = 6, now = Date.now() }
   if (!cfg.key) return { ok: false, error: 'Сначала вставьте API-ключ в «Меню → ИИ-помощник → ⚙️».' };
   const prefs = (await StorageService.getPreferences()) || {};
   const likes = await StorageService.getInteractions('like');
-  const posts = pickForAnalysis(likes, count);
-  if (!posts.length) return { ok: false, error: 'Пока нет лайкнутых артов-картинок для анализа.' };
+  let favorites = [];
+  try { favorites = await StorageService.getInteractions('favorite'); } catch { /* no favorites yet */ }
+  const posts = pickMixed(likes, favorites, count);
+  if (!posts.length) return { ok: false, error: 'Пока нет лайкнутых или избранных артов-картинок для анализа.' };
   const sig = sigOf(posts);
-  if (!force && prefs.aiTasteSig === sig && now - (prefs.aiTasteAt || 0) < SYNC_INTERVAL_MS) return { ok: true, skipped: true, summary: prefs.aiSummary || '', queries: prefs.aiQueries || [] };
+  if (!force && prefs.aiTasteSig === sig && now - (prefs.aiTasteAt || 0) < SYNC_INTERVAL_MS) return { ok: true, skipped: true, summary: prefs.aiSummary || '', style: prefs.aiStyle || '', queries: prefs.aiQueries || [] };
   if (!force && now - (prefs.aiTasteAt || 0) < SYNC_INTERVAL_MS && Array.isArray(prefs.aiQueries) && prefs.aiQueries.length) return { ok: true, skipped: true, summary: prefs.aiSummary || '', queries: prefs.aiQueries };
   try {
     const images = [];
@@ -93,11 +118,11 @@ export async function syncAiTaste({ force = false, count = 6, now = Date.now() }
     if (!images.length) return { ok: false, error: 'Не удалось загрузить картинки артов.' };
     const notes = loadNotes();
     const system = `${SYSTEM}${notes.length ? `\n\nЗаметки пользователя о его вкусе:\n- ${notes.join('\n- ')}` : ''}`;
-    const text = await callAi(cfg, system, [{ role: 'user', content: `Вот ${images.length} артов, которые мне понравились. Что на них и что искать похожего?` }], images, 700);
-    const { summary, queries } = parseTasteReply(text);
+    const text = await callAi(cfg, system, [{ role: 'user', content: `Вот ${images.length} артов, которые мне понравились (лайки и избранное). Что на них, какой у них стиль и что искать похожего?` }], images, 700);
+    const { summary, style, queries } = parseTasteReply(text);
     if (!queries.length) return { ok: false, error: 'ИИ не вернул поисковых запросов. Проверьте, что выбранная модель умеет смотреть картинки.' };
-    await StorageService.storePreferences({ aiQueries: queries, aiSummary: summary, aiTasteAt: now, aiTasteSig: sig });
-    return { ok: true, summary, queries };
+    await StorageService.storePreferences({ aiQueries: queries, aiSummary: summary, aiStyle: style, aiTasteAt: now, aiTasteSig: sig });
+    return { ok: true, summary, style, queries };
   } catch (e) {
     return { ok: false, error: e && e.message ? e.message : 'Не удалось связаться с ИИ' };
   }
