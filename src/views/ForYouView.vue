@@ -18,6 +18,8 @@
 
     <div class="px-4 mt-3"><TagInput placeholder="Быстрый поиск по тегу…" button-label="Найти" @submit="quickSearch" /></div>
 
+    <DescribeSearch />
+
     <div class="px-4 my-3 flex gap-2 justify-center">
       <button class="px-4 py-1.5 rounded-full text-sm border border-gray-600 text-gray-200" @click="reload(true)">Обновить</button>
     </div>
@@ -43,6 +45,7 @@ import PostGrid from '../components/PostGrid.vue';
 import SourceChips from '../components/SourceChips.vue';
 import RecommendedPools from '../components/RecommendedPools.vue';
 import TagInput from '../components/TagInput.vue';
+import DescribeSearch from '../components/DescribeSearch.vue';
 import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
@@ -60,7 +63,7 @@ const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit
 
 export default {
   name: 'ForYouView',
-  components: { PostGrid, SourceChips, RecommendedPools, TagInput },
+  components: { PostGrid, SourceChips, RecommendedPools, TagInput, DescribeSearch },
   data() {
     return { viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
   },

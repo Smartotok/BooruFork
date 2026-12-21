@@ -230,11 +230,11 @@ export default {
       if (!src) throw new Error('нет картинки');
       const blob = await (await httpFetch(src, { timeoutMs: 30000 })).blob();
       const bmp = await createImageBitmap(blob);
-      const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+      const k = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
       const c = document.createElement('canvas');
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      this.imgData = c.toDataURL('image/jpeg', 0.85);
+      this.imgData = c.toDataURL('image/jpeg', 0.8);
       return this.imgData;
     },
     async openMarks() {

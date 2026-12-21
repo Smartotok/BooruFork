@@ -152,3 +152,19 @@ describe('cloud sync', () => {
     expect(isSyncDue({ enabled: true, token: '', last: 0 }, now)).toBe(false);
   });
 });
+
+import { affordableTokens, creditsMessage } from '../src/services/aiAssistant.js';
+import { postFileInfo } from '../src/services/downloadPost.js';
+describe('402 and download names', () => {
+  it('reads the affordable token count', () => {
+    expect(affordableTokens('This request requires more credits, or fewer max_tokens. You requested up to 700 tokens, but can only afford 312.')).toBe(312);
+    expect(affordableTokens('nope')).toBe(0);
+    expect(creditsMessage('can only afford 50')).toContain('50');
+  });
+  it('builds a file name and mime for a post', () => {
+    const i = postFileInfo({ id: 7, file_url: 'https://cdn.example.com/x/abc.png?x=1', source: 'https://danbooru.donmai.us' });
+    expect(i.name).toBe('danbooru_7.png');
+    expect(i.mime).toBe('image/png');
+    expect(postFileInfo({ id: 1 })).toBeNull();
+  });
+});

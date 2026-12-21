@@ -79,19 +79,28 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
       : { type: 'image_url', image_url: { url: img } }));
     last.content = [...parts, { type: 'text', text: last.content }];
   }
-  let response;
-  if (provider.kind === 'anthropic') {
-    response = await httpFetch(url, {
-      method: 'POST', timeoutMs: 90000,
-      headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: msgs }),
-    });
-  } else {
-    response = await httpFetch(url, {
+  const send = async tokens => {
+    if (provider.kind === 'anthropic') {
+      return httpFetch(url, {
+        method: 'POST', timeoutMs: 90000,
+        headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model, max_tokens: tokens, system, messages: msgs }),
+      });
+    }
+    return httpFetch(url, {
       method: 'POST', timeoutMs: 90000,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0.4, messages: [{ role: 'system', content: system }, ...msgs] }),
+      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, messages: [{ role: 'system', content: system }, ...msgs] }),
     });
+  };
+  let response = await send(maxTokens);
+  if (response.status === 402) {
+    // OpenRouter: "can only afford N" tokens on this key. Retry once with a smaller answer limit.
+    let why = '';
+    try { why = await response.text(); } catch { /* ignore */ }
+    const afford = affordableTokens(why);
+    if (afford && afford >= 120 && afford < maxTokens) response = await send(Math.max(100, afford - 20));
+    if (response.status === 402) throw new Error(creditsMessage(why));
   }
   if (!response.ok) {
     let why = '';
@@ -227,3 +236,14 @@ export function saveChat(messages) {
   try { localStorage.setItem(CHAT_KEY, JSON.stringify(slim)); } catch { /* ignore */ }
 }
 export function clearChat() { try { localStorage.removeItem(CHAT_KEY); } catch { /* ignore */ } }
+
+/** "...can only afford 312" -> 312 (OpenRouter's 402 text), else 0. */
+export function affordableTokens(text) {
+  const m = String(text || '').match(/can only afford (\d+)/i);
+  return m ? Number(m[1]) : 0;
+}
+
+export function creditsMessage(text) {
+  const afford = affordableTokens(text);
+  return `Не хватает кредитов${afford ? ` (на ключе осталось примерно на ${afford} токенов)` : ''}. Пополните баланс OpenRouter или поднимите лимит ключа (openrouter.ai → Keys → Credit limit). Картинки стоят дороже текста.`;
+}

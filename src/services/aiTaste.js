@@ -136,3 +136,21 @@ export function pickAiQueries(list, cursor = 0, n = 3) {
   for (let i = 0; i < Math.min(n, uniq.length); i++) picked.push(uniq[(cursor + i) % uniq.length]);
   return { picked, cursor: (cursor + n) % uniq.length };
 }
+
+const DESCRIBE_SYSTEM = `Ты переводишь описание арта простыми словами в поисковые запросы для booru (Danbooru).
+Ответь ТОЛЬКО одним JSON-объектом: {"summary":"одна фраза по-русски, как ты понял описание","queries":["тег1 тег2", ...]}.
+В "queries" дай 4-6 запросов от самого точного к более общему: каждый — 1-2 тега в нижнем регистре через подчёркивание (например "red_dress beach", "night_sky", "1girl ocean"). Если названы персонаж или франшиза, используй их теги в формате Danbooru (имя_(франшиза)). Теги должны существовать на Danbooru. Не используй rating: и order:.`;
+
+/** Plain words -> tag queries. Returns { ok, summary, queries, error? }. */
+export async function describeToQueries(description) {
+  const cfg = readAiConfig();
+  if (!cfg.key) return { ok: false, error: 'Сначала вставьте API-ключ в «Меню → ИИ-помощник → ⚙️».' };
+  try {
+    const text = await callAi(cfg, DESCRIBE_SYSTEM, [{ role: 'user', content: String(description || '').slice(0, 300) }], '', 400);
+    const { summary, queries } = parseTasteReply(text);
+    if (!queries.length) return { ok: false, error: 'ИИ не смог подобрать теги. Опишите чуть подробнее.' };
+    return { ok: true, summary, queries };
+  } catch (e) {
+    return { ok: false, error: e && e.message ? e.message : 'Не удалось связаться с ИИ' };
+  }
+}

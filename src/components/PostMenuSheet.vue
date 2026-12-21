@@ -43,6 +43,7 @@ import BooruService from '../services/BooruService';
 import { copyToClipboard } from '../services/ShareService';
 import { hostOf } from '../services/feedInfo';
 import { useSettingsStore } from '../stores/settings';
+import { downloadPost } from '../services/downloadPost';
 import { modesOrDefault, nextMode } from '../services/feedModes';
 
 const isTauri = () => typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__;
@@ -53,7 +54,7 @@ export default {
     post: { type: Object, default: null },
     slideshow: { type: Boolean, default: false },
   },
-  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen', 'ai', 'collection'],
+  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen', 'ai', 'collection', 'download'],
   data() {
     return { favorited: null, vote: 0, busy: false, notice: '', noticeError: false, adapter: null };
   },
@@ -86,6 +87,7 @@ export default {
         items.push({ id: 'history', icon: '🕘', label: 'Открыть историю тегов' });
       }
       items.push(
+        { id: 'download', icon: '📥', label: 'Сохранить на телефон' },
         { id: 'copy', icon: '📋', label: 'Копировать ссылку' },
         { id: 'browser', icon: '🌐', label: 'Открыть в браузере' },
         { id: 'tags', icon: '🏷️', label: 'Просмотр тегов' },
@@ -114,6 +116,12 @@ export default {
           const st = useSettingsStore();
           const m = st.applyFeedMode(nextMode(st.feedModes, st.activeModeId).id);
           if (m) this.say(`Режим «${m.name}» включён.`, false);
+          break;
+        }
+        case 'download': {
+          this.say('Сохраняю…');
+          const r = await downloadPost(this.post);
+          this.say(r.ok ? `Сохранено: ${r.where}` : r.error, !r.ok);
           break;
         }
         case 'collection': this.$emit('collection'); break;

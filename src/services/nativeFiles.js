@@ -91,3 +91,13 @@ export function saveTextFileNative(name, text) {
     return answer.startsWith('ok:') ? { ok: true, where: answer.slice(3) } : { ok: false, where: answer };
   } catch (e) { return { ok: false, where: e && e.message ? e.message : '' }; }
 }
+
+/** Saves binary data (base64) through the Android shell so it appears in the gallery. { ok, where } */
+export function saveBinaryNative(name, mime, base64) {
+  const b = bridge();
+  if (!(b && typeof b.saveBinaryFile === 'function')) return { ok: false, where: 'no-native' };
+  try {
+    const answer = String(b.saveBinaryFile(name, mime, base64));
+    return answer.startsWith('ok:') ? { ok: true, where: answer.slice(3) } : { ok: false, where: answer };
+  } catch (e) { return { ok: false, where: e && e.message ? e.message : '' }; }
+}
