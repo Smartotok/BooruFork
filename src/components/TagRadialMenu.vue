@@ -5,8 +5,8 @@
 <template>
   <Teleport to="body">
     <div class="fixed inset-0 z-[80]" role="dialog" aria-label="Действия с тегом" data-tag-radial @click.self="$emit('close')">
-      <div class="absolute inset-0 bg-black/50" @click="$emit('close')"></div>
-      <div class="absolute" :style="{ left: cx + 'px', top: cy + 'px' }">
+      <div class="sheet-backdrop absolute inset-0 bg-black/50" @click="$emit('close')"></div>
+      <div class="radial-burst absolute" :style="{ left: cx + 'px', top: cy + 'px' }">
         <div class="absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full bg-gray-900/95 border border-pink-600 flex items-center justify-center text-center px-2 text-xs font-medium text-white break-all leading-tight" data-tag-radial-center>{{ tag.replace(/_/g, ' ') }}</div>
         <button
           v-for="(item, i) in items"

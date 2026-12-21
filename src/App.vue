@@ -327,7 +327,7 @@
       <button
         v-if="fullscreen"
         type="button"
-        class="fixed right-2 z-[70] w-9 h-9 rounded-full bg-black/40 text-white/70 text-lg flex items-center justify-center active:bg-black/70"
+        class="fade-in press fixed right-2 z-[70] w-9 h-9 rounded-full bg-black/40 text-white/70 text-lg flex items-center justify-center active:bg-black/70"
         :style="{ top: 'calc(0.5rem + env(safe-area-inset-top, 0))' }"
         aria-label="Выйти из полного экрана"
         data-fullscreen-exit
@@ -1429,6 +1429,15 @@ export default {
 @keyframes sheet-item { from { transform: translateY(10px); opacity: 0; } }
 .chat-pop { animation: chat-pop .22s ease-out both; }
 @keyframes chat-pop { from { transform: scale(.94) translateY(6px); opacity: 0; } }
+/* Generic entrances for the newer widgets */
+.pop-in { animation: pop-in .26s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes pop-in { from { transform: scale(.85); opacity: 0; } }
+.fade-in { animation: sheet-fade .35s ease-out both; }
+.radial-burst { animation: radial-burst .26s cubic-bezier(.2,.9,.3,1.15) both; transform-origin: 0 0; }
+@keyframes radial-burst { from { transform: scale(.2); opacity: 0; } }
+.press:active { transform: scale(.94); }
+.press { transition: transform .12s ease; }
+@media (prefers-reduced-motion: reduce) { .pop-in, .fade-in, .radial-burst { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .more-btn, .sheet-backdrop, .sheet-panel, .sheet-item, .chat-pop { animation: none !important; } }
 /* Add these rules to hide scrollbars while maintaining functionality */
 * {

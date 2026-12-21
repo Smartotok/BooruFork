@@ -15,13 +15,13 @@
             <button class="px-2 py-1 text-gray-300" @click="$emit('close')">✕</button>
           </div>
         </div>
-        <p v-if="notice" class="shrink-0 mx-4 mb-2 px-3 py-2 rounded-lg text-sm bg-green-900/60 text-green-200">{{ notice }}</p>
+        <p v-if="notice" class="fade-in shrink-0 mx-4 mb-2 px-3 py-2 rounded-lg text-sm bg-green-900/60 text-green-200">{{ notice }}</p>
 
         <!-- Tag pickers -->
         <div v-if="mode !== 'chat'" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" style="touch-action: pan-y">
           <p class="text-sm text-gray-400 mb-2">{{ mode === 'dislike' ? 'Выберите, что именно не понравилось (можно не выбирать ничего — тогда просто оценка арта).' : 'Выберите, что именно очень нравится.' }}</p>
           <div class="flex flex-wrap gap-2">
-            <button v-for="t in tags" :key="t" class="px-3 py-1.5 rounded-full text-sm border" :class="picked.includes(t) ? (mode === 'dislike' ? 'bg-red-700 border-red-500' : 'bg-orange-600 border-orange-400') : 'bg-gray-800 border-gray-700'" @click="toggle(t)">{{ t }}</button>
+            <button v-for="(t, i) in tags" :key="t" :style="{ animationDelay: Math.min(i, 20) * 18 + 'ms' }" class="pop-in press px-3 py-1.5 rounded-full text-sm border" :class="picked.includes(t) ? (mode === 'dislike' ? 'bg-red-700 border-red-500' : 'bg-orange-600 border-orange-400') : 'bg-gray-800 border-gray-700'" @click="toggle(t)">{{ t }}</button>
           </div>
           <button class="mt-4 w-full py-3 rounded-xl font-semibold" :class="mode === 'dislike' ? 'bg-red-700' : 'bg-orange-600'" :disabled="busy" @click="applyPicked">{{ mode === 'dislike' ? '👎 Не нравится' : '🔥 Очень нравится' }}{{ picked.length ? ` (${picked.length})` : '' }}</button>
         </div>

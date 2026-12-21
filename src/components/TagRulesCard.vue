@@ -17,11 +17,11 @@
         <TagInput :key="'b' + kind" placeholder="Второй тег…" button-label="Выбрать" @submit="b = $event" />
         <p v-if="b" class="text-xs text-pink-300">Второй тег: {{ b }}</p>
       </template>
-      <button type="button" class="w-full py-2 rounded bg-pink-600 disabled:opacity-40 text-white text-sm font-medium" :disabled="!canAdd" data-add-rule @click="addRule">Добавить правило</button>
+      <button type="button" class="press w-full py-2 rounded bg-pink-600 disabled:opacity-40 text-white text-sm font-medium" :disabled="!canAdd" data-add-rule @click="addRule">Добавить правило</button>
     </div>
 
     <div class="flex flex-col gap-2">
-      <button v-for="(rule, i) in rules" :key="i" class="text-left px-3 py-2 rounded bg-gray-700 text-sm text-white flex justify-between gap-3" @click="removeRule(i)">
+      <button v-for="(rule, i) in rules" :key="i" class="pop-in press text-left px-3 py-2 rounded bg-gray-700 text-sm text-white flex justify-between gap-3" @click="removeRule(i)">
         <span>{{ describe(rule) }}</span><span class="text-gray-400">✕</span>
       </button>
       <span v-if="!rules.length" class="text-sm text-gray-500">Правил пока нет</span>

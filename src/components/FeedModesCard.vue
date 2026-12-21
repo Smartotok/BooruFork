@@ -4,14 +4,15 @@
     <h3 class="pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Режимы ленты</h3>
     <div class="flex flex-wrap gap-2 mt-2">
       <button
-        v-for="m in modes" :key="m.id"
-        class="mode-chip px-3 py-1.5 rounded-full text-sm border"
+        v-for="(m, i) in modes" :key="m.id"
+        :style="{ animationDelay: Math.min(i, 8) * 40 + 'ms' }"
+        class="mode-chip pop-in px-3 py-1.5 rounded-full text-sm border"
         :class="m.id === activeModeId ? 'bg-pink-600 border-pink-400 text-white' : 'bg-gray-800 border-gray-700 text-gray-200'"
         @click="pick(m)"
       >{{ m.icon }} {{ m.name }}</button>
     </div>
-    <p v-if="note" class="text-xs text-green-300 mt-2">{{ note }}</p>
-    <div v-if="adding" class="flex gap-2 mt-2">
+    <p v-if="note" class="fade-in text-xs text-green-300 mt-2">{{ note }}</p>
+    <div v-if="adding" class="pop-in flex gap-2 mt-2">
       <input v-model="newName" maxlength="24" class="flex-1 bg-gray-800 rounded-lg px-3 py-1.5 text-sm" placeholder="Название режима" @keyup.enter="create" />
       <button class="px-3 rounded-lg bg-pink-600 text-sm" @click="create">ОК</button>
     </div>

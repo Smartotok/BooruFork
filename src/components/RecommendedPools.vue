@@ -6,7 +6,7 @@
   <section v-if="pools.length" class="px-4 mb-4" data-recommended-pools>
     <h2 class="text-lg font-semibold mb-2">📚 Сборники для вас</h2>
     <div class="flex gap-3 overflow-x-auto pb-2">
-      <button v-for="pool in pools" :key="pool.id" class="shrink-0 w-32 text-left bg-gray-800 rounded-lg overflow-hidden" @click="open(pool)">
+      <button v-for="(pool, i) in pools" :key="pool.id" class="pop-in press shrink-0 w-32 text-left bg-gray-800 rounded-lg overflow-hidden" :style="{ animationDelay: Math.min(i, 8) * 50 + 'ms' }" @click="open(pool)">
         <div class="aspect-square bg-gray-900">
           <BooruImage v-if="covers[pool.id]" :src="covers[pool.id]" :alt="pool.name" class="w-full h-full object-cover" />
         </div>
