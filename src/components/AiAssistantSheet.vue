@@ -11,7 +11,8 @@
         <div class="shrink-0 flex items-center justify-between px-4 pt-4 pb-2">
           <h2 class="text-lg font-semibold">{{ title }}</h2>
           <div class="flex gap-2">
-            <button v-if="mode === 'chat' && !setup && messages.length" class="px-2 py-1 text-sm text-gray-300" title="Очистить историю" @click="wipeChat">🗑</button>
+            <button v-if="tiles" class="px-2 py-1 text-sm text-gray-300" @click="tiles = false">← Чат</button>
+            <button v-if="mode === 'chat' && !setup && !tiles && messages.length" class="px-2 py-1 text-sm text-gray-300" title="Очистить историю" @click="wipeChat">🗑</button>
             <button v-if="mode === 'chat' && !setup" class="px-2 py-1 text-sm text-gray-300" @click="setup = true; refreshUsage()">⚙️</button>
             <button class="px-2 py-1 text-gray-300" @click="$emit('close')">✕</button>
           </div>
@@ -69,6 +70,8 @@
             <div class="flex gap-2 mt-1"><input v-model="noteDraft" maxlength="160" class="flex-1 bg-gray-800 rounded-lg px-3 py-1.5 text-sm" placeholder="Новая заметка" @keyup.enter="addNote" /><button class="px-3 rounded-lg bg-gray-700 text-sm" @click="addNote">＋</button></div>
           </div>
         </div>
+
+        <AiTiles v-else-if="tiles" />
 
         <!-- Marking regions on the art -->
         <div v-else-if="marking" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" style="touch-action: pan-y">
@@ -133,6 +136,7 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
+            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="tiles = true">🎴 Подборка</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что на арте?</button>
             <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
@@ -152,6 +156,7 @@
 
 <script>
 import { profileKey } from '../services/profileKey.js';
+import AiTiles from './AiTiles.vue';
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { useSettingsStore } from '../stores/settings';
@@ -169,11 +174,12 @@ const loadCfg = () => {
 
 export default {
   name: 'AiAssistantSheet',
+  components: { AiTiles },
   props: { post: { type: Object, default: null }, mode: { type: String, default: 'chat' } },
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },

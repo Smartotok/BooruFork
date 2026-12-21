@@ -368,12 +368,14 @@ class RecommendationSystem {
     try {
       const preferences = (await StorageService.getPreferences()) || {};
       this.tagRules = Array.isArray(preferences.tagRules) ? preferences.tagRules : [];
+      this.hideChildPosts = preferences.hideChildPosts !== false;
     } catch { this.tagRules = this.tagRules || []; }
   }
 
   applyContentFilters(posts, { blacklist = [], selectedRatings = [] } = {}) {
     const ratingCodes = new Set(selectedRatings.map(rating => RATING_CODES[rating] || rating));
     let allowed = this.applyClientSideFilters(posts, { blacklist });
+    if (this.hideChildPosts !== false) allowed = allowed.filter(post => !post.parent_id);
     if (this.tagRules && this.tagRules.length) {
       allowed = allowed.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules));
     }

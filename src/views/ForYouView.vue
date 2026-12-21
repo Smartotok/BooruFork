@@ -125,6 +125,8 @@ export default {
       this.loading = true;
       const settings = useSettingsStore();
       const blocked = settings.blacklistTags || [];
+      let hideChildren = true;
+      try { hideChildren = ((await StorageService.getPreferences()) || {}).hideChildPosts !== false; } catch { /* default on */ }
       const queries = buildForYouQueries(this.seeds, this.round, this.ratingSuffix(), { combine: !useSettingsStore().aiMode });
       try {
         const settled = await Promise.allSettled(queries.map(query => BooruService.getPosts({
@@ -140,6 +142,7 @@ export default {
             if (!p || !p.id || seen.has(key)) continue;
             // Not what was already seen: viewed before, or shown on an earlier refresh
             if (this.viewed.has(postKey(p)) || contentKeys(p).some(k => this.viewed.has(k) || shownBefore.has(k) || seen.has(k)) || shownBefore.has(key)) continue;
+            if (hideChildren && p.parent_id) continue;
             if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;
             seen.add(key); contentKeys(p).forEach(k => seen.add(k)); fresh.push(p);
           }
