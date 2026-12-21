@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import StorageService from '../services/StorageService'
 import { applyTheme, DEFAULT_CUSTOM_THEME } from '../services/ThemeService'
 import { sanitizeNeverInclude } from '../services/overrideRules.js'
+import { modesOrDefault, modePatch, snapshotMode, newModeId } from '../services/feedModes.js'
 
 export const useSettingsStore = defineStore('settings', {
     state: () => ({
@@ -11,6 +12,9 @@ export const useSettingsStore = defineStore('settings', {
         scrollStyle: 'vertical',
         dislikeAutoAdvance: true,
         freezeRecommendations: false,
+        // Feed modes: saved bundles of feed settings (empty = built-in ones)
+        feedModes: [],
+        activeModeId: 'normal',
         onlyFavoriteAuthors: false,
         autoScrollSeconds: 5,
         autoScrollWaitForVideo: true,
@@ -117,6 +121,36 @@ export const useSettingsStore = defineStore('settings', {
             this.saveSettings()
         },
 
+        applyFeedMode(id) {
+            const mode = modesOrDefault(this.feedModes).find(m => m.id === id)
+            if (!mode) return null
+            this.$patch({ ...modePatch(mode), activeModeId: mode.id })
+            this.saveSettings()
+            return mode
+        },
+
+        /** Saves the current feed settings into a mode (new when no id). */
+        saveFeedMode({ id, name, icon }) {
+            const modes = modesOrDefault(this.feedModes).map(m => ({ ...m }))
+            const cleanName = String(name || '').trim().slice(0, 24) || 'Режим'
+            const snap = snapshotMode(this)
+            const at = id ? modes.findIndex(m => m.id === id) : -1
+            if (at >= 0) modes[at] = { ...modes[at], settings: snap }
+            else modes.push({ id: newModeId(), name: cleanName, icon: icon || '🎛️', settings: snap })
+            this.feedModes = modes
+            this.activeModeId = at >= 0 ? id : modes[modes.length - 1].id
+            this.saveSettings()
+            return this.activeModeId
+        },
+
+        deleteFeedMode(id) {
+            const modes = modesOrDefault(this.feedModes).filter(m => m.id !== id)
+            if (!modes.length) return
+            this.feedModes = modes
+            if (this.activeModeId === id) this.activeModeId = modes[0].id
+            this.saveSettings()
+        },
+
         setTagOverrides({ alwaysInclude, neverInclude, neverIncludeOptions }) {
             if (Array.isArray(alwaysInclude)) this.tagAlwaysInclude = alwaysInclude
             if (Array.isArray(neverInclude)) this.tagNeverInclude = neverInclude
@@ -184,6 +218,8 @@ export const useSettingsStore = defineStore('settings', {
                     scrollStyle: this.scrollStyle,
                     dislikeAutoAdvance: this.dislikeAutoAdvance,
                     freezeRecommendations: this.freezeRecommendations,
+                    feedModes: this.feedModes,
+                    activeModeId: this.activeModeId,
                     onlyFavoriteAuthors: this.onlyFavoriteAuthors,
                     autoScrollSeconds: this.autoScrollSeconds,
                     autoScrollWaitForVideo: this.autoScrollWaitForVideo,

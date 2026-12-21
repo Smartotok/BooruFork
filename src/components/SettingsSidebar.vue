@@ -52,6 +52,8 @@
         <ToggleRow :modelValue="defaultMuted" label="Start Videos Muted" @update:modelValue="defaultMuted = $event; $emit('save-player-preferences')" />
       </section>
 
+      <FeedModesCard />
+
       <!-- Viewing -->
       <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-2">
         <h3 class="pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Просмотр</h3>
@@ -149,10 +151,11 @@ import { normalizeMedia } from '../services/mediaKinds';
 import DeepDiveControls from './DeepDiveControls.vue';
 import PluginSlot from './plugins/PluginSlot.vue';
 import ToggleRow from './ToggleRow.vue';
+import FeedModesCard from './FeedModesCard.vue';
 
 export default {
   name: 'SettingsSidebar',
-  components: { DeepDiveControls, PluginSlot, ToggleRow, TagInput },
+  components: { DeepDiveControls, PluginSlot, ToggleRow, TagInput, FeedModesCard },
   props: {
     show: Boolean,
     post: { type: Object, default: null },

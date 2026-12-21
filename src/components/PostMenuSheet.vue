@@ -42,6 +42,8 @@
 import BooruService from '../services/BooruService';
 import { copyToClipboard } from '../services/ShareService';
 import { hostOf } from '../services/feedInfo';
+import { useSettingsStore } from '../stores/settings';
+import { modesOrDefault, nextMode } from '../services/feedModes';
 
 const isTauri = () => typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__;
 
@@ -63,9 +65,15 @@ export default {
       if (!this.post) return '';
       return this.post.post_url || (this.post.id ? `https://danbooru.donmai.us/posts/${this.post.id}` : '');
     },
+    modeName() {
+      const st = useSettingsStore();
+      const list = modesOrDefault(st.feedModes);
+      return (list.find(m => m.id === st.activeModeId) || list[0]).name;
+    },
     visibleItems() {
       const items = [
         { id: 'comments', icon: '💬', label: 'Комментарии' },
+        { id: 'mode', icon: '🎛️', label: `Режим: ${this.modeName} (сменить)` },
         { id: 'ai', icon: '🤖', label: 'ИИ-помощник' },
         { id: 'aiDislike', icon: '👎', label: 'Не нравится…' },
         { id: 'aiLove', icon: '🔥', label: 'Очень нравится…' },
@@ -101,6 +109,12 @@ export default {
     async run(item) {
       switch (item.id) {
         case 'comments': this.$emit('comments'); break;
+        case 'mode': {
+          const st = useSettingsStore();
+          const m = st.applyFeedMode(nextMode(st.feedModes, st.activeModeId).id);
+          if (m) this.say(`Режим «${m.name}» включён.`, false);
+          break;
+        }
         case 'ai': this.$emit('ai', 'chat'); break;
         case 'aiDislike': this.$emit('ai', 'dislike'); break;
         case 'aiLove': this.$emit('ai', 'love'); break;
