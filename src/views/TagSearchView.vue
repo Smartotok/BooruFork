@@ -46,6 +46,12 @@ import TagInput from '../components/TagInput.vue';
 import SourceChips from '../components/SourceChips.vue';
 import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
+import { getActiveProfile } from '../services/ProfileService.js';
+
+// Search tags, kind and chosen sources are remembered per profile
+const stateKey = () => { try { return `booru-search-state:${getActiveProfile().id}`; } catch { return 'booru-search-state'; } };
+const loadState = () => { try { return JSON.parse(localStorage.getItem(stateKey()) || 'null'); } catch { return null; } };
+const saveState = v => { try { localStorage.setItem(stateKey(), JSON.stringify(v)); } catch { /* ignore */ } };
 
 const PAGE_SIZE = 40;
 const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
@@ -67,7 +73,22 @@ export default {
     return { kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [] };
   },
   mounted() {
-    if (last) Object.assign(this, last);
+    if (last) { Object.assign(this, last); return; }
+    const saved = loadState();
+    if (saved && Array.isArray(saved.tags) && saved.tags.length) {
+      this.kindId = saved.kindId || '';
+      this.tags = saved.tags;
+      this.selectedSources = Array.isArray(saved.selectedSources) ? saved.selectedSources : [];
+      this.search();
+    } else if (saved) {
+      this.kindId = saved.kindId || '';
+      this.selectedSources = Array.isArray(saved.selectedSources) ? saved.selectedSources : [];
+    }
+  },
+  watch: {
+    tags() { this.persist(); },
+    kindId() { this.persist(); },
+    selectedSources() { this.persist(); },
   },
   beforeUnmount() {
     last = { tags: this.tags, posts: this.posts, page: this.page, done: this.done, searched: this.searched, selectedSources: this.selectedSources };
@@ -76,6 +97,7 @@ export default {
     currentKind() { return SEARCH_KINDS.find(k => k.id === this.kindId) || SEARCH_KINDS[0]; },
   },
   methods: {
+    persist() { saveState({ kindId: this.kindId, tags: this.tags, selectedSources: this.selectedSources }); },
     addTag(tag) {
       if (!this.tags.includes(tag)) this.tags = [...this.tags, tag];
       // A pasted list adds several tags in a row: search once afterwards

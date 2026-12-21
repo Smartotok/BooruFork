@@ -140,6 +140,7 @@
 </template>
 
 <script>
+import { profileKey } from '../services/profileKey.js';
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { useSettingsStore } from '../stores/settings';
@@ -150,9 +151,9 @@ import { postKey } from '../services/postKey';
 import { previewUrl, loadSmallImage, compareCandidates } from '../services/aiTaste';
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat } from '../services/aiAssistant';
 
-const CFG_KEY = 'booru-ai-config';
+const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
-  try { return { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { provider: 'openai', key: '', model: '', url: '' }; }
+  try { return { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(CFG_KEY()) || '{}') }; } catch { return { provider: 'openai', key: '', model: '', url: '' }; }
 };
 
 export default {
@@ -177,7 +178,7 @@ export default {
     refreshUsage() { this.usage = usageTotals(readUsage()); },
     onProvider() { this.cfg.model = ''; this.cfg.url = ''; },
     saveCfg() {
-      try { localStorage.setItem(CFG_KEY, JSON.stringify(this.cfg)); } catch { /* ignore */ }
+      try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
       this.setup = !this.cfg.key;
       this.refreshUsage();
       this.notice = this.cfg.key ? 'Сохранено.' : '';
@@ -273,7 +274,7 @@ export default {
     },
     toggleVision(e) {
       this.cfg.vision = e.target.checked;
-      try { localStorage.setItem(CFG_KEY, JSON.stringify(this.cfg)); } catch { /* ignore */ }
+      try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
     },
     wipeChat() { this.messages = []; this.asks = []; this.pending = []; clearChat(); },
     describeArt() { return this.send('Опиши простыми словами, что происходит на этом арте и какое от него настроение.', '', '👁 Что на арте?', { forceImage: true }); },

@@ -2,6 +2,7 @@
 // The model never touches anything itself: it answers with a text and a list
 // of actions, and `applyAiActions` maps them to the same tag lists the round
 // tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
+import { profileKey } from './profileKey.js';
 import { httpFetch } from './httpClient.js';
 import { nextTagLists } from './tagActions.js';
 
@@ -157,16 +158,16 @@ export function describeMarks(marks) {
 }
 
 // Notes about the user's taste that the AI sees in every request
-const NOTES_KEY = 'booru-ai-notes';
+const NOTES_KEY = () => profileKey('booru-ai-notes');
 export const MAX_NOTES = 30;
 export function loadNotes() {
   try {
-    const list = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]');
+    const list = JSON.parse(localStorage.getItem(NOTES_KEY()) || '[]');
     return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(0, MAX_NOTES) : [];
   } catch { return []; }
 }
 export function saveNotes(list) {
-  try { localStorage.setItem(NOTES_KEY, JSON.stringify(list.slice(0, MAX_NOTES))); } catch { /* ignore */ }
+  try { localStorage.setItem(NOTES_KEY(), JSON.stringify(list.slice(0, MAX_NOTES))); } catch { /* ignore */ }
 }
 /** Adds new notes (no duplicates, newest kept when full). Returns the ones really added. */
 export function addNotes(newNotes) {
@@ -190,11 +191,11 @@ export function tasteSummary(prefs, topTags = []) {
 }
 
 // Usage statistics: requests and tokens per day (kept ~2 months, on this device)
-const USAGE_KEY = 'booru-ai-usage';
+const USAGE_KEY = () => profileKey('booru-ai-usage');
 const dayKey = d => new Date(d).toISOString().slice(0, 10);
 
 export function readUsage() {
-  try { const v = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+  try { const v = JSON.parse(localStorage.getItem(USAGE_KEY()) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 }
 
 /** Records one request. `usage` is the provider's usage object (OpenAI or Anthropic style). */
@@ -207,7 +208,7 @@ export function addUsage(usage, now = Date.now()) {
   day.out += Number(usage && (usage.completion_tokens ?? usage.output_tokens)) || 0;
   all[k] = day;
   for (const key of Object.keys(all)) if (now - Date.parse(key) > 62 * 86400000) delete all[key];
-  try { localStorage.setItem(USAGE_KEY, JSON.stringify(all)); } catch { /* ignore */ }
+  try { localStorage.setItem(USAGE_KEY(), JSON.stringify(all)); } catch { /* ignore */ }
   return day;
 }
 
@@ -223,19 +224,19 @@ export function usageTotals(all, now = Date.now()) {
 }
 
 // Chat history: kept on this device, last 60 messages
-const CHAT_KEY = 'booru-ai-chat';
+const CHAT_KEY = () => profileKey('booru-ai-chat');
 export const MAX_CHAT = 60;
 export function loadChat() {
   try {
-    const list = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+    const list = JSON.parse(localStorage.getItem(CHAT_KEY()) || '[]');
     return Array.isArray(list) ? list.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').slice(-MAX_CHAT) : [];
   } catch { return []; }
 }
 export function saveChat(messages) {
   const slim = messages.slice(-MAX_CHAT).map(m => ({ role: m.role, text: String(m.text).slice(0, 4000), shown: m.shown || '' }));
-  try { localStorage.setItem(CHAT_KEY, JSON.stringify(slim)); } catch { /* ignore */ }
+  try { localStorage.setItem(CHAT_KEY(), JSON.stringify(slim)); } catch { /* ignore */ }
 }
-export function clearChat() { try { localStorage.removeItem(CHAT_KEY); } catch { /* ignore */ } }
+export function clearChat() { try { localStorage.removeItem(CHAT_KEY()); } catch { /* ignore */ } }
 
 /** "...can only afford 312" -> 312 (OpenRouter's 402 text), else 0. */
 export function affordableTokens(text) {

@@ -1,18 +1,19 @@
 // Full AI mode: the model LOOKS at your recent liked arts (small previews) and
 // answers with what is actually in them, as booru search queries. Those queries
 // then drive the feed and the "For you" page while the AI mode is on.
+import { profileKey } from './profileKey.js';
 import StorageService from './StorageService.js';
 import { httpFetch } from './httpClient.js';
 import { postKey } from './postKey.js';
 import { callAi, loadNotes, describePost } from './aiAssistant.js';
 
-const CFG_KEY = 'booru-ai-config';
+const CFG_KEY = () => profileKey('booru-ai-config');
 export const SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000;
 export const ANALYZE_COUNTS = [4, 6, 8];
 const VIDEO_EXT = new Set(['mp4', 'webm', 'mov', 'zip', 'swf']);
 
 export function readAiConfig() {
-  try { return { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { provider: 'openai', key: '' }; }
+  try { return { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(CFG_KEY()) || '{}') }; } catch { return { provider: 'openai', key: '' }; }
 }
 
 export const previewUrl = post => (post && (post.sample_url || post.preview_file_url || post.large_file_url || post.file_url)) || '';

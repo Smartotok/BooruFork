@@ -62,8 +62,25 @@ class BooruService {
         }
     }
 
+    // Fill missing login / API key from the per-URL credential store, so a
+    // source entry saved without them (feed chips, resets, older saves) never
+    // drops the account the user already entered.
+    async withSavedCredentials(sources) {
+        let configs = {};
+        try { configs = ((await StorageService.getPreferences()) || {}).sourceConfigs || {}; } catch { /* best-effort */ }
+        return (Array.isArray(sources) ? sources : []).map(source => {
+            const saved = source && configs[source.url];
+            if (!saved) return source;
+            return {
+                ...source,
+                userId: source.userId || saved.userId || '',
+                apiKey: source.apiKey || saved.apiKey || '',
+            };
+        });
+    }
+
     async setActiveSources(sources, save = true) {
-        console.log(`Setting active Booru sources:`, sources);
+        sources = await this.withSavedCredentials(sources);
         // A broken saved entry must not take every source down with it
         let usable = (Array.isArray(sources) ? sources : []).filter(s => s && s.url);
         if (usable.length === 0) usable = [{ type: 'danbooru', url: 'https://danbooru.donmai.us', name: 'Danbooru' }];
