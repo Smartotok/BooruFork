@@ -1,0 +1,62 @@
+// Offline cache: viewed images are kept in the Cache API together with the
+// post data; with no connection the feed serves them with blob: URLs.
+import { getActiveProfile } from './ProfileService.js';
+
+export const MAX_CACHED = 150;
+const cacheName = () => { let id = 'default'; try { id = getActiveProfile().id; } catch { /* ignore */ } return `boorufork-offline:${id}`; };
+const metaUrl = key => `https://offline.local/post/${encodeURIComponent(key)}`;
+const mediaUrl = key => `https://offline.local/media/${encodeURIComponent(key)}`;
+const keyOf = post => `${post.source}|${post.id}`;
+const hasCaches = () => typeof caches !== 'undefined';
+
+export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+/** Pure: drop the oldest entries beyond the limit. Entries are { key, at }. */
+export function overflowKeys(entries, max = MAX_CACHED) {
+  const sorted = [...entries].sort((a, b) => b.at - a.at);
+  return sorted.slice(max).map(e => e.key);
+}
+
+const imageUrlOf = post => post.sample_url || post.large_file_url || post.file_url || post.preview_file_url || '';
+const isImage = post => /^(jpe?g|png|webp|avif|bmp)$/i.test(String(post.file_ext || '')) || (!post.file_ext && !!post.preview_file_url);
+
+export async function cachePost(post) {
+  if (!hasCaches() || !post || !post.id || isOffline() || !isImage(post)) return false;
+  const url = imageUrlOf(post);
+  if (!url) return false;
+  try {
+    const cache = await caches.open(cacheName());
+    const key = keyOf(post);
+    if (await cache.match(metaUrl(key))) return true;
+    const res = await fetch(url);
+    if (!res.ok) return false;
+    await cache.put(mediaUrl(key), res);
+    await cache.put(metaUrl(key), new Response(JSON.stringify({ post, at: Date.now() }), { headers: { 'content-type': 'application/json' } }));
+    const metas = [];
+    for (const req of await cache.keys()) {
+      if (!req.url.includes('/post/')) continue;
+      const r = await cache.match(req);
+      try { const d = await r.json(); metas.push({ key: keyOf(d.post), at: d.at }); } catch { /* skip */ }
+    }
+    for (const k of overflowKeys(metas)) { await cache.delete(metaUrl(k)); await cache.delete(mediaUrl(k)); }
+    return true;
+  } catch { return false; }
+}
+
+/** Cached posts with local picture URLs, newest first. */
+export async function loadOfflinePosts() {
+  if (!hasCaches()) return [];
+  try {
+    const cache = await caches.open(cacheName());
+    const out = [];
+    for (const req of await cache.keys()) {
+      if (!req.url.includes('/post/')) continue;
+      const d = await (await cache.match(req)).json();
+      const media = await cache.match(mediaUrl(keyOf(d.post)));
+      if (!media) continue;
+      const blobUrl = URL.createObjectURL(await media.blob());
+      out.push({ at: d.at, post: { ...d.post, sample_url: blobUrl, large_file_url: blobUrl, file_url: blobUrl, preview_file_url: blobUrl, offline: true } });
+    }
+    return out.sort((a, b) => b.at - a.at).map(e => e.post);
+  } catch { return []; }
+}

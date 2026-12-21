@@ -164,6 +164,7 @@ import { mapState } from 'pinia';
 import { normalizeMedia } from '../services/mediaKinds';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
+import { cachePost } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
 import StorageService from '../services/StorageService';
@@ -875,6 +876,7 @@ export default {
           emitPostShown({ post: currentPost, index: calculatedIndex, deepDive: deepDiveState.active });
           
           await StorageService.trackPostView(currentPost.id, currentPost, currentPost.source);
+          if (useSettingsStore().offlineCache) cachePost(currentPost);
         } else {
           this.$emit('current-post-changed', null, null);
         }

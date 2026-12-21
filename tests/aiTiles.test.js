@@ -24,3 +24,10 @@ describe('ai settings', () => {
     expect(c.settingsPatch.ratings).toEqual(['general']);
   });
 });
+
+import { overflowKeys } from '../src/services/offlineCache.js';
+describe('offline cache', () => {
+  it('drops the oldest entries beyond the limit', () => {
+    expect(overflowKeys([{ key: 'a', at: 1 }, { key: 'b', at: 3 }, { key: 'c', at: 2 }], 2)).toEqual(['a']);
+  });
+});

@@ -712,6 +712,21 @@
               <p class="text-xs text-gray-500 mt-2">Leave empty to use the default: a BooruRamen folder inside your Downloads folder.</p>
             </div>
 
+            <!-- Offline cache -->
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
+              <div>
+                <span class="font-medium">Кеш артов для офлайна</span>
+                <p class="text-xs text-gray-400 mt-1">Запоминает просмотренные картинки (до 150), чтобы смотреть их без интернета. Без сети лента покажет сохранённое.</p>
+              </div>
+              <button
+                @click="offlineCache = !offlineCache; saveSettings()"
+                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                :class="offlineCache ? 'bg-pink-600' : 'bg-gray-600'"
+              >
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="offlineCache ? 'translate-x-6' : 'translate-x-1'"></span>
+              </button>
+            </div>
+
             <!-- Save Liked Posts -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
               <div>
@@ -1030,7 +1045,7 @@ export default {
   },
   computed: {
     ...mapWritableState(useSettingsStore, [
-      'disableHistory', 'debugMode', 'customSources', 'activeSource',
+      'disableHistory', 'offlineCache', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
       'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',

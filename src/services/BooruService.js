@@ -17,6 +17,7 @@ import { orTermsForGelbooru, dropOrTerms } from './whitelist.js';
 import { resolveQuery } from './tagAliases.js';
 import { registerRefererMediaSources } from './mediaUrl.js';
 import StorageService from './StorageService';
+import { isOffline, loadOfflinePosts } from './offlineCache.js';
 import { applyNeverInclude } from './overrideRules.js';
 
 // Archives and Flash can't be shown. Danbooru ugoira arrive as webm (see
@@ -219,6 +220,13 @@ class BooruService {
 
     async fetchPosts(params) {
         if (this.adapters.length === 0) await this.initialize();
+        // Without internet, serve what the offline cache holds (if the user turned it on)
+        if (isOffline()) {
+            try {
+                const saved = await StorageService.loadAppSettings();
+                if (saved && saved.settings && saved.settings.offlineCache) return (params.page || 1) > 1 ? [] : await loadOfflinePosts();
+            } catch { /* fall through to the normal path */ }
+        }
         // The sources this request was made against, even if they change
         // while the overrides load.
         const adapters = params.sources && params.sources.length

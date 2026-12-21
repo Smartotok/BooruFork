@@ -26,6 +26,8 @@ export const useSettingsStore = defineStore('settings', {
         autoScrollSpeed: 'medium',
         disableScrollAnimation: false,
         disableHistory: false,
+        // Keep viewed arts on the phone so they can be opened without internet
+        offlineCache: false,
         aiTaggingEnabled: false,
         // Post interaction feedback: the double-tap gesture and the burst
         // played over a post's media for each kind of interaction
@@ -234,6 +236,7 @@ export const useSettingsStore = defineStore('settings', {
                     autoScrollSpeed: this.autoScrollSpeed,
                     disableScrollAnimation: this.disableScrollAnimation,
                     disableHistory: this.disableHistory,
+                    offlineCache: this.offlineCache,
                     aiTaggingEnabled: this.aiTaggingEnabled,
                     doubleTapToLike: this.doubleTapToLike,
                     showLikeAnimation: this.showLikeAnimation,

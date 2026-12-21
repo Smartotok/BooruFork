@@ -11,6 +11,7 @@
     data-feed-info
     @click="$emit('open')"
   >
+    <div v-if="post.offline" class="text-[11px] text-amber-300 mb-1">📴 Без интернета</div>
     <div class="flex items-center gap-2">
       <span class="shrink-0 w-5 h-5 rounded text-[11px] font-bold flex items-center justify-center" :class="rating.color" :title="rating.label">{{ rating.letter }}</span>
       <span class="font-semibold text-sm truncate">{{ artist || 'Неизвестный автор' }}</span>
