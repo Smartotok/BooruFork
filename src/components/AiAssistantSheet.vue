@@ -93,6 +93,13 @@
             <div v-for="(m, i) in messages" :key="i" class="chat-pop flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
               <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'">{{ m.shown || m.text }}</div>
             </div>
+            <div v-if="comparing" class="chat-pop bg-gray-800 rounded-xl p-3">
+              <p class="text-sm font-semibold mb-2">С каким артом сравнить? <button class="float-right text-gray-400" @click="comparing = false">✕</button></p>
+              <p v-if="!candidates.length" class="text-xs text-gray-400">Нет лайкнутых или избранных артов-картинок.</p>
+              <div class="grid grid-cols-4 gap-2">
+                <button v-for="c in candidates" :key="c.id + c.source" class="press rounded-lg overflow-hidden bg-gray-700 aspect-square" @click="compareWith(c)"><img :src="thumb(c)" class="w-full h-full object-cover" loading="lazy" /></button>
+              </div>
+            </div>
             <div v-if="pending.length" class="chat-pop bg-gray-800 rounded-xl p-3">
               <p class="text-sm font-semibold mb-2">Предложения ИИ — выберите, что применить:</p>
               <label v-for="(a, i) in pending" :key="i" class="flex items-center gap-2 text-sm py-1">
@@ -115,6 +122,7 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
+            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что на арте?</button>
             <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button>
@@ -138,6 +146,8 @@ import { useSettingsStore } from '../stores/settings';
 import { useInteractionsStore } from '../stores/interactions';
 import httpFetch from '../services/httpClient';
 import { setChangeSource } from '../services/changeLog';
+import { postKey } from '../services/postKey';
+import { previewUrl, loadSmallImage, compareCandidates } from '../services/aiTaste';
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat } from '../services/aiAssistant';
 
 const CFG_KEY = 'booru-ai-config';
@@ -151,7 +161,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },
@@ -241,6 +251,25 @@ export default {
       this.marking = true;
       if (this.imgUrl || !this.post) return;
       try { this.imgUrl = await this.loadPostImage(); } catch { this.imgError = 'Не удалось загрузить арт (возможно, это видео или GIF).'; }
+    },
+    thumb(p) { return previewUrl(p); },
+    async openCompare() {
+      this.comparing = true;
+      try {
+        const likes = await StorageService.getInteractions('like');
+        let favs = [];
+        try { favs = await StorageService.getInteractions('favorite'); } catch { /* none */ }
+        this.candidates = compareCandidates(likes, favs, this.post ? postKey(this.post) : '');
+      } catch { this.candidates = []; }
+    },
+    async compareWith(other) {
+      this.comparing = false;
+      if (this.busy) return;
+      try {
+        const first = await this.loadPostImage();
+        const second = await loadSmallImage(previewUrl(other), 768);
+        await this.send('Сравни два арта. Первая картинка — открытый сейчас арт, вторая — выбранный мной для сравнения. Чем они отличаются по содержанию и по стилю рисунка, что у них общего и какой из них мне скорее понравится?', [first, second], '⚖️ Сравнить с другим артом');
+      } catch { this.error = 'Не удалось загрузить картинки для сравнения (возможно, это видео или GIF).'; }
     },
     toggleVision(e) {
       this.cfg.vision = e.target.checked;

@@ -11,6 +11,8 @@ export const useSettingsStore = defineStore('settings', {
         // 'vertical' = endless scroll, 'horizontal' = swipe left/right page by page
         scrollStyle: 'vertical',
         dislikeAutoAdvance: true,
+        // After a dislike the AI asks what exactly was not liked (needs the AI key)
+        aiDislikeAsk: false,
         freezeRecommendations: false,
         // Full AI mode: feed driven by what the AI sees in the liked arts
         aiMode: false,
@@ -220,6 +222,7 @@ export const useSettingsStore = defineStore('settings', {
                     autoScroll: this.autoScroll,
                     scrollStyle: this.scrollStyle,
                     dislikeAutoAdvance: this.dislikeAutoAdvance,
+                    aiDislikeAsk: this.aiDislikeAsk,
                     freezeRecommendations: this.freezeRecommendations,
                     aiMode: this.aiMode,
                     aiAnalyzeCount: this.aiAnalyzeCount,

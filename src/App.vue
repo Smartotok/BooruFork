@@ -351,6 +351,7 @@
         @ai="m => { showMoreMenu = false; aiMode = m }"
         @collection="showMoreMenu = false; showCollectionPick = true"
       />
+      <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
       <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
       <AiAssistantSheet v-if="aiMode && currentPost" :post="currentPost" :mode="aiMode" @close="aiMode = ''" />
       <TagHistorySheet v-if="showTagHistory && currentPost" :post="currentPost" @close="showTagHistory = false" />
@@ -418,8 +419,9 @@ import CommentsSheet from './components/CommentsSheet.vue';
 import PostMenuSheet from './components/PostMenuSheet.vue';
 import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import CollectionPickSheet from './components/CollectionPickSheet.vue';
+import DislikeAskSheet from './components/DislikeAskSheet.vue';
 import { runAutoBackup } from './services/autoBackup';
-import { syncAiTaste } from './services/aiTaste';
+import { syncAiTaste, readAiConfig } from './services/aiTaste';
 import { runCloudSyncIfDue } from './services/cloudSync';
 import TagHistorySheet from './components/TagHistorySheet.vue';
 import OriginalImageSheet from './components/OriginalImageSheet.vue';
@@ -459,6 +461,7 @@ export default {
     PostMenuSheet,
     AiAssistantSheet,
     CollectionPickSheet,
+    DislikeAskSheet,
     TagHistorySheet,
     OriginalImageSheet,
     ProfileStatsSheet,
@@ -495,6 +498,8 @@ export default {
       showMoreMenu: false,
       aiMode: '',
       showCollectionPick: false,
+      dislikeAskPost: null,
+      lastDislikeAskAt: 0,
       showProfileStats: false,
       commentsSheetHeight: 0,
 
@@ -708,6 +713,15 @@ export default {
     },
   },
   methods: {
+    // After a dislike the AI may ask what exactly was not liked (setting + key, at most every 15 s)
+    maybeAskDislikeReason(post) {
+      try {
+        if (!useSettingsStore().aiDislikeAsk || !readAiConfig().key) return;
+        if (Date.now() - this.lastDislikeAskAt < 15000) return;
+        this.lastDislikeAskAt = Date.now();
+        this.dislikeAskPost = post;
+      } catch { /* the question is optional */ }
+    },
     // Map store actions
     danbooruBaseUrl() {
       const src = this.activeSource;
@@ -997,6 +1011,7 @@ export default {
                 metadata: { post }
             });
             this.showMediaBurst(post, 'dislike');
+            this.maybeAskDislikeReason(post);
             // Move on to the next art once the dislike has registered
             if (useSettingsStore().dislikeAutoAdvance && ['Home', 'Viewer'].includes(this.$route.name)) {
                 setTimeout(() => window.dispatchEvent(new CustomEvent('booru-advance')), 220);

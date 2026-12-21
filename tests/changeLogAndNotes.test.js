@@ -168,3 +168,23 @@ describe('402 and download names', () => {
     expect(postFileInfo({ id: 1 })).toBeNull();
   });
 });
+
+import { parseDislikeReply, compareCandidates } from '../src/services/aiTaste.js';
+import { choosePicks, dayKeyOf } from '../src/services/dailyPicks.js';
+describe('dislike question, compare, daily picks', () => {
+  it('parses dislike options', () => {
+    const r = parseDislikeReply('{"question":"Что не так?","options":[{"tag":"Blue Hair","label":"Волосы"},{"tag":"bad!","label":"x"},{"tag":"blue_hair","label":"дубль"}]}');
+    expect(r.question).toBe('Что не так?');
+    expect(r.options).toEqual([{ tag: 'blue_hair', label: 'Волосы' }]);
+    expect(parseDislikeReply('текст').options).toEqual([]);
+  });
+  it('compare candidates skip the open art', () => {
+    const mk = (id, t) => ({ value: 1, timestamp: t, metadata: { post: { id, source: 's', file_ext: 'jpg', sample_url: 'u' + id } } });
+    const got = compareCandidates([mk(1, 3), mk(2, 2), mk(3, 1)], [], 's|1', 5);
+    expect(got.map(p => p.id)).toEqual([2, 3]);
+  });
+  it('chooses only posts with pictures and builds day keys', () => {
+    expect(choosePicks([{ id: 1 }, { id: 2, sample_url: 'u' }, { id: 3, preview_file_url: 'p' }], 5).map(p => p.id)).toEqual([2, 3]);
+    expect(dayKeyOf(new Date(2026, 11, 21, 12).getTime())).toBe('2026-12-21');
+  });
+});

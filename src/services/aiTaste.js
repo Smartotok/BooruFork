@@ -4,7 +4,7 @@
 import StorageService from './StorageService.js';
 import { httpFetch } from './httpClient.js';
 import { postKey } from './postKey.js';
-import { callAi, loadNotes } from './aiAssistant.js';
+import { callAi, loadNotes, describePost } from './aiAssistant.js';
 
 const CFG_KEY = 'booru-ai-config';
 export const SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000;
@@ -153,4 +153,49 @@ export async function describeToQueries(description) {
   } catch (e) {
     return { ok: false, error: e && e.message ? e.message : 'Не удалось связаться с ИИ' };
   }
+}
+
+const DISLIKE_SYSTEM = `Пользователь только что поставил дизлайк арту. Посмотри на картинку и теги и спроси, что именно не понравилось.
+Ответь ТОЛЬКО одним JSON-объектом: {"question":"один короткий вопрос по-русски","options":[{"tag":"тег","label":"короткая подпись по-русски"}]}.
+В "options" дай 3-5 вариантов того, что могло не понравиться (персонаж, поза, стиль, сюжет, цвета, конкретная деталь). "tag" — тег Danbooru в нижнем регистре через подчёркивание: бери из списка тегов арта, а если нужного нет, подбери подходящий.`;
+
+/** Reads { question, options:[{tag,label}] }. */
+export function parseDislikeReply(text) {
+  const raw = String(text || '');
+  const a = raw.indexOf('{');
+  const b = raw.lastIndexOf('}');
+  let obj = null;
+  if (a >= 0 && b > a) { try { obj = JSON.parse(raw.slice(a, b + 1)); } catch { obj = null; } }
+  if (!obj) return { question: '', options: [] };
+  const seen = new Set();
+  const options = [];
+  for (const o of Array.isArray(obj.options) ? obj.options : []) {
+    const tag = String(o && o.tag || '').toLowerCase().trim().replace(/\s+/g, '_');
+    if (!TAG_OK.test(tag) || seen.has(tag)) continue;
+    seen.add(tag);
+    options.push({ tag, label: String(o.label || tag.replace(/_/g, ' ')).slice(0, 40) });
+    if (options.length >= 5) break;
+  }
+  return { question: String(obj.question || 'Что именно не понравилось?').slice(0, 160), options };
+}
+
+/** Asks the AI what in the art may have been disliked. Returns { ok, question, options, error? }. */
+export async function askDislikeReason(post) {
+  const cfg = readAiConfig();
+  if (!cfg.key) return { ok: false, error: 'no-key' };
+  try {
+    const images = [];
+    if (isStill(post)) { try { images.push(await loadSmallImage(previewUrl(post), 640)); } catch { /* tags only */ } }
+    const text = await callAi(cfg, DISLIKE_SYSTEM, [{ role: 'user', content: `Теги арта:\n${describePost(post)}` }], images, 350);
+    const r = parseDislikeReply(text);
+    if (!r.options.length) return { ok: false, error: 'ИИ не предложил вариантов.' };
+    return { ok: true, ...r };
+  } catch (e) {
+    return { ok: false, error: e && e.message ? e.message : 'Не удалось связаться с ИИ' };
+  }
+}
+
+/** Thumbnails to compare with: newest liked/favorited still arts except `exceptKey`. */
+export function compareCandidates(likes, favorites, exceptKey, n = 12) {
+  return pickMixed(likes, favorites, n + 1).filter(p => postKey(p) !== exceptKey).slice(0, n);
 }

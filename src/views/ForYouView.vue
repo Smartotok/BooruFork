@@ -18,6 +18,15 @@
 
     <div class="px-4 mt-3"><TagInput placeholder="Быстрый поиск по тегу…" button-label="Найти" @submit="quickSearch" /></div>
 
+    <div v-if="dailyPicks.length" class="px-4 mt-3 fade-in" data-daily-picks>
+      <div class="text-sm font-semibold mb-2">⭐ Подборка дня</div>
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button v-for="(p, i) in dailyPicks" :key="p.source + p.id" class="pop-in press shrink-0 w-28 h-28 rounded-lg overflow-hidden bg-gray-800" :style="{ animationDelay: i * 50 + 'ms' }" @click="openPick(i)">
+          <img :src="p.preview_file_url || p.sample_url" class="w-full h-full object-cover" loading="lazy" />
+        </button>
+      </div>
+    </div>
+
     <DescribeSearch />
 
     <div class="px-4 my-3 flex gap-2 justify-center">
@@ -46,6 +55,7 @@ import SourceChips from '../components/SourceChips.vue';
 import RecommendedPools from '../components/RecommendedPools.vue';
 import TagInput from '../components/TagInput.vue';
 import DescribeSearch from '../components/DescribeSearch.vue';
+import { readDailyPicks, saveDailyPicks } from '../services/dailyPicks';
 import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
@@ -65,7 +75,7 @@ export default {
   name: 'ForYouView',
   components: { PostGrid, SourceChips, RecommendedPools, TagInput, DescribeSearch },
   data() {
-    return { viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
+    return { dailyPicks: readDailyPicks(), viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
   },
   mounted() { this.reload(); },
   methods: {
@@ -145,11 +155,17 @@ export default {
         this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e);
       }
       this.loading = false;
+      // The first batch of the day becomes today's selection (fixed until tomorrow)
+      if (!this.dailyPicks.length && this.posts.length) this.dailyPicks = saveDailyPicks(this.posts);
       this.loaded = true;
     },
     onScroll(event) {
       const el = event.target;
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 600) this.loadMore();
+    },
+    openPick(index) {
+      setSearchSession({ posts: this.dailyPicks });
+      this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: this.dailyPicks[index].id } });
     },
     quickSearch(tag) {
       if (tag) this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' ') } });
