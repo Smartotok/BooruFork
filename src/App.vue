@@ -420,6 +420,7 @@ import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import { runAutoBackup } from './services/autoBackup';
 import { syncAiTaste } from './services/aiTaste';
+import { runCloudSyncIfDue } from './services/cloudSync';
 import TagHistorySheet from './components/TagHistorySheet.vue';
 import OriginalImageSheet from './components/OriginalImageSheet.vue';
 import ProfileStatsSheet from './components/ProfileStatsSheet.vue';
@@ -1353,6 +1354,8 @@ export default {
   async created() {
       // Daily safety copy of the profiles (Android only; skipped when not due)
       setTimeout(() => { runAutoBackup().catch(() => {}); }, 20000);
+      // Cloud copy (GitHub Gist) when switched on and due
+      setTimeout(() => { runCloudSyncIfDue(); }, 45000);
       // AI mode: refresh what the AI saw in the liked arts (at most every 12 hours)
       setTimeout(() => { if (useSettingsStore().aiMode) syncAiTaste({ count: useSettingsStore().aiAnalyzeCount }).catch(() => {}); }, 30000);
       // Set the page transition direction before navigation commits: the

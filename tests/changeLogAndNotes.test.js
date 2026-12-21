@@ -139,3 +139,16 @@ describe('ai taste: favorites and style', () => {
     expect(r.queries).toEqual(['flat_color', 'some_artist']);
   });
 });
+
+import { findGistId, isSyncDue, SYNC_INTERVAL_MS, GIST_FILE, GIST_DESCRIPTION } from '../src/services/cloudSync.js';
+describe('cloud sync', () => {
+  it('finds our gist and decides when a sync is due', () => {
+    const list = [{ id: 'x', description: 'other', files: {} }, { id: 'ok', description: GIST_DESCRIPTION, files: { [GIST_FILE]: {} } }];
+    expect(findGistId(list)).toBe('ok');
+    expect(findGistId([])).toBe('');
+    const now = 10 * SYNC_INTERVAL_MS;
+    expect(isSyncDue({ enabled: true, token: 't', last: now - SYNC_INTERVAL_MS }, now)).toBe(true);
+    expect(isSyncDue({ enabled: true, token: 't', last: now - 5 }, now)).toBe(false);
+    expect(isSyncDue({ enabled: true, token: '', last: 0 }, now)).toBe(false);
+  });
+});

@@ -178,6 +178,19 @@
           <span class="font-medium">Export all</span>
         </button>
       </div>
+      <div class="rounded-lg bg-gray-800 p-3 text-sm space-y-2" data-profile-action="cloud">
+        <div class="font-medium">☁️ Облако (приватный GitHub Gist)</div>
+        <p class="text-xs text-gray-400">Профили сами сохраняются у вас на GitHub, примерно раз в 6 часов. Нужен токен: <a class="underline text-pink-300" :href="tokenUrl" target="_blank" rel="noopener">создать</a> (классический, только право «gist»). Токен хранится на этом телефоне.</p>
+        <input v-model="cloudToken" type="password" autocomplete="off" class="w-full bg-gray-700 rounded px-3 py-2" placeholder="ghp_… токен GitHub" />
+        <div class="flex flex-wrap gap-2">
+          <button class="px-3 py-1.5 rounded bg-pink-600 text-xs disabled:opacity-40" :disabled="cloudBusy || !cloudToken.trim()" @click="cloudConnect">{{ cloudOn ? 'Сохранить сейчас' : 'Подключить и сохранить' }}</button>
+          <button class="px-3 py-1.5 rounded bg-gray-700 text-xs disabled:opacity-40" :disabled="cloudBusy || !cloudToken.trim()" @click="cloudRestore">Восстановить из облака</button>
+          <button v-if="cloudOn" class="px-3 py-1.5 rounded bg-gray-700 text-xs text-red-300" @click="cloudDisconnect">Отключить</button>
+        </div>
+        <p v-if="cloudLast" class="text-xs text-gray-400">Последнее сохранение: {{ new Date(cloudLast).toLocaleString('ru-RU') }}</p>
+        <p v-if="cloudNote" class="text-xs" :class="cloudError ? 'text-red-300' : 'text-green-300'">{{ cloudNote }}</p>
+        <p class="text-[11px] text-gray-500">При восстановлении профили добавляются как новые, ничего не перезаписывается.</p>
+      </div>
       <div v-if="backupAvailable" class="rounded-lg bg-gray-800 p-3 text-sm space-y-2" data-profile-action="autobackup">
         <label class="flex items-center justify-between gap-3">
           <span>Автокопия профилей раз в сутки<span class="block text-xs text-gray-400">Файл сохраняется в «Загрузки/BooruRamen». Старые файлы не удаляются, их можно чистить вручную.</span></span>
@@ -269,6 +282,7 @@
 <script>
 import { saveTextFile, copyText, pickTextFile, hasNativePicker, hasNativeFiles } from '../services/nativeFiles';
 import { readBackupState, writeBackupState, runAutoBackup } from '../services/autoBackup';
+import { readSync, writeSync, uploadBackup, downloadBackup, TOKEN_URL } from '../services/cloudSync';
 import { User, Check, Plus, Trash2, AlertTriangle, RefreshCw, Pencil, Download, Upload } from 'lucide-vue-next';
 import {
   getProfiles,
@@ -292,6 +306,13 @@ export default {
       showPaste: false,
       pastedText: '',
       profiles: [],
+      tokenUrl: TOKEN_URL,
+      cloudToken: readSync().token,
+      cloudOn: readSync().enabled,
+      cloudLast: readSync().last,
+      cloudBusy: false,
+      cloudNote: '',
+      cloudError: false,
       backupAvailable: hasNativeFiles(),
       backupEnabled: readBackupState().enabled,
       backupNote: '',
@@ -416,6 +437,31 @@ export default {
       } catch (e) {
         this.setFeedback(`Export failed: ${e && e.message ? e.message : 'unknown error'}`, true);
       }
+    },
+    cloudSay(text, error = false) { this.cloudNote = text; this.cloudError = error; },
+    async cloudConnect() {
+      this.cloudBusy = true; this.cloudSay('Сохраняю…');
+      try {
+        writeSync({ token: this.cloudToken.trim() });
+        const r = await uploadBackup();
+        writeSync({ enabled: true });
+        this.cloudOn = true; this.cloudLast = Date.now();
+        this.cloudSay(`Готово. Копия в вашем приватном Gist (${Math.round(r.bytes / 1024)} КБ). Дальше сохраняется само.`);
+      } catch (e) { this.cloudSay(e && e.message ? e.message : 'Не удалось сохранить.', true); } finally { this.cloudBusy = false; }
+    },
+    async cloudRestore() {
+      this.cloudBusy = true; this.cloudSay('Скачиваю…');
+      try {
+        writeSync({ token: this.cloudToken.trim() });
+        const text = await downloadBackup();
+        await this.runImport(text);
+        this.cloudSay('Профили из облака добавлены в список.');
+      } catch (e) { this.cloudSay(e && e.message ? e.message : 'Не удалось восстановить.', true); } finally { this.cloudBusy = false; }
+    },
+    cloudDisconnect() {
+      writeSync({ token: '', enabled: false });
+      this.cloudToken = ''; this.cloudOn = false; this.cloudLast = 0;
+      this.cloudSay('Отключено. Токен удалён с телефона; сама копия на GitHub осталась.');
     },
     toggleBackup() { writeBackupState({ enabled: this.backupEnabled }); },
     async backupNow() {
