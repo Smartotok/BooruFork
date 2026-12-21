@@ -18,9 +18,9 @@ export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArt
 
 const SYSTEM = `Ты мини-помощник в приложении-браузере артов (booru). Помогаешь настроить рекомендации пользователя по тегам.
 Отвечай по-русски, коротко. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
-{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}]}
+{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"]}
 Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен).
-Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список.`;
+Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список.`;
 
 const clip = (s, n) => String(s || '').slice(0, n);
 
@@ -42,7 +42,7 @@ export function parseAiReply(text) {
   if (start >= 0 && end > start) {
     try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
   }
-  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [] };
+  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [] };
   const actions = (Array.isArray(obj.actions) ? obj.actions : [])
     .filter(a => a && AI_ACTION_TYPES.includes(a.type) && (a.type === 'ratePost' || (typeof a.tag === 'string' && a.tag.trim())))
     .map(a => ({ type: a.type, tag: a.type === 'ratePost' ? '' : a.tag.trim().toLowerCase().replace(/\s+/g, '_'), value: a.value === -1 ? -1 : 1 }))
@@ -51,17 +51,19 @@ export function parseAiReply(text) {
     .filter(q => q && typeof q.tag === 'string' && q.tag.trim())
     .map(q => ({ tag: q.tag.trim().toLowerCase().replace(/\s+/g, '_'), explain: clip(q.explain, 240) }))
     .slice(0, 3);
-  return { say: clip(obj.say, 1500), actions, ask };
+  const remember = (Array.isArray(obj.remember) ? obj.remember : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 160)).slice(0, 3);
+  return { say: clip(obj.say, 1500), actions, ask, remember };
 }
 
 /** Sends the chat to the user's provider and returns the raw answer text. */
-export async function askAi(cfg, messages, post, image = '') {
+export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.openai;
   const url = (cfg.url || provider.url || '').trim();
   const model = (cfg.model || provider.model || '').trim();
   if (!cfg.key) throw new Error('Не указан API-ключ');
   if (!url || !model) throw new Error('Не указан адрес или модель');
-  const system = `${SYSTEM}\n\nТекущий арт:\n${describePost(post)}`;
+  const notes = loadNotes();
+  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}\n\nТекущий арт:\n${describePost(post)}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
   if (image && history.length) {
     const last = history[history.length - 1];
@@ -130,4 +132,37 @@ export function describeMarks(marks) {
   return 'Я отметил на картинке места: зелёный круг с + нравится, красный круг с − не нравится.\n'
     + marks.map((m, i) => `${i + 1}. ${m.v > 0 ? 'нравится' : 'не нравится'} (${where(m)})`).join('\n')
     + '\nПойми по картинке, какие теги арта относятся к этим местам, и предложи/примени действия.';
+}
+
+// Notes about the user's taste that the AI sees in every request
+const NOTES_KEY = 'booru-ai-notes';
+export const MAX_NOTES = 30;
+export function loadNotes() {
+  try {
+    const list = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(0, MAX_NOTES) : [];
+  } catch { return []; }
+}
+export function saveNotes(list) {
+  try { localStorage.setItem(NOTES_KEY, JSON.stringify(list.slice(0, MAX_NOTES))); } catch { /* ignore */ }
+}
+/** Adds new notes (no duplicates, newest kept when full). Returns the ones really added. */
+export function addNotes(newNotes) {
+  const cur = loadNotes();
+  const added = [];
+  for (const n of newNotes || []) {
+    const t = String(n || '').trim();
+    if (t && !cur.some(c => c.toLowerCase() === t.toLowerCase())) { cur.push(t); added.push(t); }
+  }
+  saveNotes(cur.slice(-MAX_NOTES));
+  return added;
+}
+
+/** A compact description of the user's taste for the "analyze my taste" request. */
+export function tasteSummary(prefs, topTags = []) {
+  const list = (name, v) => (Array.isArray(v) && v.length ? `${name}: ${v.slice(0, 40).join(', ')}\n` : '');
+  const text = list('Нравится', prefs && prefs.likedTags) + list('Очень нравится', prefs && prefs.boostedTags)
+    + list('Не нравится', prefs && prefs.dislikedTags) + list('Любимые авторы', prefs && prefs.favoriteArtists)
+    + list('Чаще всего лайкаю теги', topTags);
+  return text || 'Пока нет сохранённых предпочтений.';
 }

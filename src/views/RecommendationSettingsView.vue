@@ -130,6 +130,7 @@
       </div>
 
       <TagRulesCard />
+      <ChangeLogCard @reverted="loadPrefs" />
 
       <TagOverridesCard />
     </div>
@@ -143,15 +144,18 @@ import TagInput from '../components/TagInput.vue';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
 import TagRulesCard from '../components/TagRulesCard.vue';
+import ChangeLogCard from '../components/ChangeLogCard.vue';
 
 export default {
   name: 'RecommendationSettingsView',
-  components: { TagInput, TagOverridesCard, TagRulesCard },
+  components: { TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard },
   data() {
     return { liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
-  async mounted() {
-    const preferences = await StorageService.getPreferences();
+  mounted() { return this.loadPrefs(); },
+  methods: {
+    async loadPrefs() {
+      const preferences = await StorageService.getPreferences();
     this.liked = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];
     this.disliked = Array.isArray(preferences.dislikedTags) ? preferences.dislikedTags : [];
     this.boosted = Array.isArray(preferences.boostedTags) ? preferences.boostedTags : [];
@@ -161,8 +165,7 @@ export default {
     this.similarArtists = Array.isArray(preferences.similarArtists) ? preferences.similarArtists : [];
     this.useFavorites = !!preferences.useDanbooruFavorites;
     this.favoriteTags = Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags : [];
-  },
-  methods: {
+    },
     add(which, tag) {
       const other = which === 'liked' ? 'disliked' : 'liked';
       // A tag is liked or disliked, not both

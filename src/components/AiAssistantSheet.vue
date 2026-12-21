@@ -28,7 +28,7 @@
 
         <!-- Settings -->
         <div v-else-if="setup" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 space-y-3" style="touch-action: pan-y">
-          <p class="text-sm text-gray-400">Нужен ваш собственный API-ключ. Он хранится только на этом устройстве и не попадает в экспорт профилей. Запросы идут напрямую к выбранному сервису; ему отправляются теги текущего арта и ваш текст (само изображение — нет).</p>
+          <p class="text-sm text-gray-400">Нужен ваш собственный API-ключ. Он хранится только на этом устройстве и не попадает в экспорт профилей. Запросы идут напрямую к выбранному сервису; ему отправляются теги текущего арта, ваш текст и заметки о вашем вкусе. Картинка уходит только если вы сами нажмёте «Отметить на арте».</p>
           <label class="block text-sm">Сервис
             <select v-model="cfg.provider" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" @change="onProvider">
               <option v-for="(p, id) in providers" :key="id" :value="id">{{ p.label }}</option>
@@ -44,6 +44,12 @@
             <input v-model="cfg.url" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" placeholder="https://…/v1/chat/completions" />
           </label>
           <button class="w-full py-3 rounded-xl bg-blue-600 font-semibold" @click="saveCfg">Сохранить</button>
+          <div class="pt-2">
+            <div class="text-sm font-medium mb-1">🧠 Что ИИ помнит о вашем вкусе</div>
+            <p v-if="!notes.length" class="text-xs text-gray-500">Пока пусто. ИИ сам добавит заметку, если вы скажете что-то о вкусе надолго. Можно написать и вручную.</p>
+            <div v-for="(n, i) in notes" :key="i" class="flex justify-between gap-2 text-sm bg-gray-800 rounded-lg px-3 py-1.5 mb-1"><span>{{ n }}</span><button class="text-gray-400" @click="delNote(i)">✕</button></div>
+            <div class="flex gap-2 mt-1"><input v-model="noteDraft" maxlength="160" class="flex-1 bg-gray-800 rounded-lg px-3 py-1.5 text-sm" placeholder="Новая заметка" @keyup.enter="addNote" /><button class="px-3 rounded-lg bg-gray-700 text-sm" @click="addNote">＋</button></div>
+          </div>
         </div>
 
         <!-- Marking regions on the art -->
@@ -73,6 +79,17 @@
             <div v-for="(m, i) in messages" :key="i" class="chat-pop flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
               <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'">{{ m.shown || m.text }}</div>
             </div>
+            <div v-if="pending.length" class="chat-pop bg-gray-800 rounded-xl p-3">
+              <p class="text-sm font-semibold mb-2">Предложения ИИ — выберите, что применить:</p>
+              <label v-for="(a, i) in pending" :key="i" class="flex items-center gap-2 text-sm py-1">
+                <input v-model="a.on" type="checkbox" />
+                <span>{{ actionLabel(a) }}</span>
+              </label>
+              <div class="flex gap-2 mt-2">
+                <button class="flex-1 py-2 rounded-lg bg-blue-600 text-sm" @click="applyPending">Применить выбранные</button>
+                <button class="px-3 py-2 rounded-lg bg-gray-700 text-sm" @click="pending = []">Отмена</button>
+              </div>
+            </div>
             <div v-for="q in asks" :key="q.tag" class="chat-pop bg-gray-800 rounded-xl p-3">
               <p class="text-sm"><b>Вам нравится тег «{{ q.tag }}»?</b></p>
               <p v-if="q.explain" class="text-xs text-gray-400 mt-1">{{ q.explain }}</p>
@@ -84,6 +101,7 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
+            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openMarks">🖍️ Отметить на арте</button>
             <button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send('Задай мне вопросы про 2–3 тега этого арта, в которых ты не уверен, что они мне нравятся, и объясни, что это за теги.')">❓ Спросить про теги</button>
             <div class="flex gap-2">
@@ -103,7 +121,8 @@ import RecommendationSystem from '../services/RecommendationSystem';
 import { useSettingsStore } from '../stores/settings';
 import { useInteractionsStore } from '../stores/interactions';
 import httpFetch from '../services/httpClient';
-import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks } from '../services/aiAssistant';
+import { setChangeSource } from '../services/changeLog';
+import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary } from '../services/aiAssistant';
 
 const CFG_KEY = 'booru-ai-config';
 const loadCfg = () => {
@@ -116,7 +135,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: [], asks: [], draft: '', busy: false, error: '', notice: '', picked: [], notes: loadNotes(), noteDraft: '', pending: [], marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : '🤖 ИИ-помощник'; },
@@ -138,6 +157,7 @@ export default {
       const settings = useSettingsStore();
       const prefs = (await StorageService.getPreferences()) || {};
       const res = applyAiActions(prefs, actions, settings.blacklistTags);
+      setChangeSource('ИИ');
       await StorageService.storePreferences(res.prefs);
       res.blacklist.forEach(t => settings.addBlacklistTag(t));
       if (res.ratePost && this.post) {
@@ -149,6 +169,29 @@ export default {
       }
       RecommendationSystem.updateUserProfile().catch(() => {});
       return res.summary;
+    },
+    addNote() {
+      if (addNotes([this.noteDraft]).length) this.notes = loadNotes();
+      this.noteDraft = '';
+    },
+    delNote(i) { this.notes = this.notes.filter((_, k) => k !== i); saveNotes(this.notes); },
+    actionLabel(a) {
+      const t = { more: '🔥 очень нравится', like: '👍 нравится', dislike: '👎 не нравится', block: '🚫 блок', favoriteArtist: '⭐ любимый автор' }[a.type] || a.type;
+      return `${String(a.tag).replace(/_/g, ' ')} — ${t}`;
+    },
+    async applyPending() {
+      const chosen = this.pending.filter(a => a.on).map(({ type, tag, value }) => ({ type, tag, value }));
+      this.pending = [];
+      if (!chosen.length) return;
+      const done = await this.commit(chosen);
+      this.messages.push({ role: 'assistant', text: `✅ ${done.join('; ')}` });
+    },
+    async analyzeTaste() {
+      if (this.busy) return;
+      const prefs = (await StorageService.getPreferences()) || {};
+      let top = [];
+      try { top = await StorageService.getMostInteractedTags(25); } catch { /* none yet */ }
+      await this.send(`Разбери мой вкус и предложи, что поправить в списках тегов и авторов (что добавить в «нравится», что убрать, что скрыть). Вот мои данные:\n${tasteSummary(prefs, top)}`, '', '🧭 Разбери мой вкус', { suggestOnly: true });
     },
     async applyPicked() {
       this.busy = true;
@@ -202,20 +245,24 @@ export default {
       this.marking = false; this.marks = []; this.markNote = '';
       await this.send(text, c.toDataURL('image/jpeg', 0.85), `🖍️ Отметок: ${marks}${text.includes('Комментарий') ? ' + комментарий' : ''}`);
     },
-    async send(text, image = '', shown = '') {
+    async send(text, image = '', shown = '', opts = {}) {
       const t = String(text || '').trim();
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
       this.messages.push({ role: 'user', text: t, shown });
       this.busy = true;
       try {
-        const raw = await askAi(this.cfg, this.messages, this.post, image);
+        const raw = await askAi(this.cfg, this.messages, this.post, image, opts);
         const r = parseAiReply(raw);
         let text2 = r.say || '…';
-        if (r.actions.length) {
+        if (r.actions.length && opts.suggestOnly) {
+          this.pending = r.actions.filter(a => a.type !== 'ratePost').map(a => ({ ...a, on: true }));
+        } else if (r.actions.length) {
           const done = await this.commit(r.actions);
           text2 += `\n\n✅ ${done.join('; ')}`;
         }
+        const saved = addNotes(r.remember);
+        if (saved.length) { this.notes = loadNotes(); text2 += `\n\n🧠 Запомнил: ${saved.join('; ')}`; }
         this.messages.push({ role: 'assistant', text: text2 });
         this.asks = r.ask;
       } catch (e) {

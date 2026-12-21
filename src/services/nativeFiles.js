@@ -82,3 +82,12 @@ export function pickTextFile(timeoutMs = 5 * 60 * 1000) {
     try { bridge().pickJsonFile(); } catch (e) { clearTimeout(timer); reject(e); }
   });
 }
+
+/** Saves through the Android shell only (never a download or share sheet). { ok, where } */
+export function saveTextFileNative(name, text) {
+  if (!hasNativeFiles()) return { ok: false, where: '' };
+  try {
+    const answer = String(bridge().saveTextFile(name, text));
+    return answer.startsWith('ok:') ? { ok: true, where: answer.slice(3) } : { ok: false, where: answer };
+  } catch (e) { return { ok: false, where: e && e.message ? e.message : '' }; }
+}

@@ -44,6 +44,7 @@ import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { buildForYouQueries } from '../services/forYou.js';
 import { postKey } from '../services/postKey.js';
+import { contentKeys } from '../services/contentIdentity.js';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import { getAuthorPool } from '../services/similarArtists.js';
 
@@ -69,7 +70,9 @@ export default {
     /** Keys of everything already opened in the feed or viewer. */
     async loadViewedKeys() {
       try {
-        return new Set(Object.keys(await StorageService.getViewedPosts()));
+        // The same art on another site counts as seen too (same file hash)
+        const history = await StorageService.getViewedPosts();
+        return new Set([...Object.keys(history), ...Object.values(history).flatMap(e => contentKeys(e && e.data))]);
       } catch { return new Set(); }
     },
     async loadSeeds() {
@@ -118,15 +121,15 @@ export default {
             const key = p && `${p.source}|${p.id}`;
             if (!p || !p.id || seen.has(key)) continue;
             // Not what was already seen: viewed before, or shown on an earlier refresh
-            if (this.viewed.has(postKey(p)) || shownBefore.has(key)) continue;
+            if (this.viewed.has(postKey(p)) || contentKeys(p).some(k => this.viewed.has(k) || shownBefore.has(k) || seen.has(k)) || shownBefore.has(key)) continue;
             if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;
-            seen.add(key); fresh.push(p);
+            seen.add(key); contentKeys(p).forEach(k => seen.add(k)); fresh.push(p);
           }
         }
         let ranked = fresh;
         try { ranked = await RecommendationSystem.rankPosts(fresh, this.posts.slice(-8), { strong: true }); } catch { /* keep fetch order */ }
         this.posts = [...this.posts, ...ranked];
-        for (const p of ranked) shownBefore.add(`${p.source}|${p.id}`);
+        for (const p of ranked) { shownBefore.add(`${p.source}|${p.id}`); contentKeys(p).forEach(k => shownBefore.add(k)); }
         this.emptyRounds = fresh.length ? 0 : this.emptyRounds + 1;
         if (this.emptyRounds >= 3) this.done = true;
         this.round += 1;

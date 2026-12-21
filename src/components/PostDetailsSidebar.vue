@@ -145,6 +145,7 @@ import TagSection from './TagSection.vue';
 import { normalizeMedia } from '../services/mediaKinds';
 import TagRadialMenu from './TagRadialMenu.vue';
 import StorageService from '../services/StorageService';
+import { setChangeSource } from '../services/changeLog';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { nextTagLists, TAG_ACTION_MESSAGES } from '../services/tagActions';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
@@ -269,6 +270,7 @@ export default {
       try {
         if (action === 'block') settings.addBlacklistTag(tag);
         const prefs = (await StorageService.getPreferences()) || {};
+        setChangeSource('меню тега');
         await StorageService.storePreferences(nextTagLists(prefs, action, tag));
         if (this.post) useInteractionsStore().logInteraction({ postId: this.post.id, type: 'tagTap', value: action === 'dislike' || action === 'block' ? -1 : 1, metadata: { post: this.post, tag } });
         RecommendationSystem.updateUserProfile().catch(() => {});

@@ -178,6 +178,14 @@
           <span class="font-medium">Export all</span>
         </button>
       </div>
+      <div v-if="backupAvailable" class="rounded-lg bg-gray-800 p-3 text-sm space-y-2" data-profile-action="autobackup">
+        <label class="flex items-center justify-between gap-3">
+          <span>Автокопия профилей раз в сутки<span class="block text-xs text-gray-400">Файл сохраняется в «Загрузки/BooruRamen». Старые файлы не удаляются, их можно чистить вручную.</span></span>
+          <input v-model="backupEnabled" type="checkbox" @change="toggleBackup" />
+        </label>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="backupNow">Сделать копию сейчас</button>
+        <p v-if="backupNote" class="text-xs text-green-300">{{ backupNote }}</p>
+      </div>
       <button
         data-profile-action="paste-toggle"
         class="w-full text-xs text-gray-400 underline"
@@ -259,7 +267,8 @@
 </template>
 
 <script>
-import { saveTextFile, copyText, pickTextFile, hasNativePicker } from '../services/nativeFiles';
+import { saveTextFile, copyText, pickTextFile, hasNativePicker, hasNativeFiles } from '../services/nativeFiles';
+import { readBackupState, writeBackupState, runAutoBackup } from '../services/autoBackup';
 import { User, Check, Plus, Trash2, AlertTriangle, RefreshCw, Pencil, Download, Upload } from 'lucide-vue-next';
 import {
   getProfiles,
@@ -283,6 +292,9 @@ export default {
       showPaste: false,
       pastedText: '',
       profiles: [],
+      backupAvailable: hasNativeFiles(),
+      backupEnabled: readBackupState().enabled,
+      backupNote: '',
       activeProfileId: null,
       creating: false,
       newProfileName: '',
@@ -404,6 +416,13 @@ export default {
       } catch (e) {
         this.setFeedback(`Export failed: ${e && e.message ? e.message : 'unknown error'}`, true);
       }
+    },
+    toggleBackup() { writeBackupState({ enabled: this.backupEnabled }); },
+    async backupNow() {
+      try {
+        const r = await runAutoBackup({ force: true });
+        this.backupNote = r && r.ok ? `Сохранено: ${r.where}` : 'Не удалось сохранить копию.';
+      } catch { this.backupNote = 'Не удалось сохранить копию.'; }
     },
     async exportAll() {
       try {

@@ -12,6 +12,7 @@
  * Handles persistent storage of user data and interactions using IndexedDB via Dexie.js
  */
 
+import { recordPrefsChange } from './changeLog.js';
 import { isPositiveEngagement } from './signals.js';
 import { db, migrateFromLocalStorage } from './db.js';
 
@@ -142,6 +143,7 @@ const storePreferences = async (preferences) => {
   try {
     const current = await db.preferences.get('singleton') || { id: 'singleton' };
     await db.preferences.put(toPlainObject({ ...current, ...preferences }));
+    try { recordPrefsChange(current, preferences); } catch { /* the journal is best-effort */ }
     return true;
   } catch (error) {
     console.error('Error storing preferences:', error);
