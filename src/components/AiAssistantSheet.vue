@@ -44,6 +44,17 @@
           <label v-if="cfg.provider === 'custom'" class="block text-sm">Адрес (…/chat/completions)
             <input v-model="cfg.url" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" placeholder="https://…/v1/chat/completions" />
           </label>
+          <details class="bg-gray-800 rounded-lg px-3 py-2">
+            <summary class="text-sm font-medium">🛟 Запасной ИИ (если основной молчит или упал)</summary>
+            <div class="space-y-2 mt-2">
+              <select v-model="backupCfg.provider" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" @change="backupCfg.model = ''">
+                <option v-for="(p, id) in providers" :key="id" :value="id">{{ p.label }}</option>
+              </select>
+              <input v-model="backupCfg.key" type="password" autocomplete="off" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" placeholder="API-ключ запасного" />
+              <input v-model="backupCfg.model" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" :placeholder="providers[backupCfg.provider].model" />
+              <input v-if="backupCfg.provider === 'custom'" v-model="backupCfg.url" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" placeholder="https://…/chat/completions" />
+            </div>
+          </details>
           <button class="w-full py-3 rounded-xl bg-blue-600 font-semibold" @click="saveCfg">Сохранить</button>
           <div class="text-xs text-gray-300 bg-gray-800 rounded-lg px-3 py-2">
             <div class="font-medium text-sm mb-1">📊 Расход токенов</div>
@@ -162,7 +173,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { cfg, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },
@@ -188,6 +199,7 @@ export default {
     refreshUsage() { this.usage = usageTotals(readUsage()); },
     onProvider() { this.cfg.model = ''; this.cfg.url = ''; },
     saveCfg() {
+      this.cfg.backup = this.backupCfg.key ? { ...this.backupCfg } : null;
       try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
       this.setup = !this.cfg.key;
       this.refreshUsage();
@@ -355,7 +367,7 @@ export default {
         }
         const raw = await askAi(this.cfg, this.messages, this.post, img, opts);
         const r = parseAiReply(raw);
-        let text2 = r.say || '…';
+        let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (r.actions.length && opts.suggestOnly) {
           this.pending = r.actions.filter(a => a.type !== 'ratePost').map(a => ({ ...a, on: true }));
         } else if (r.actions.length) {

@@ -65,7 +65,25 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
 }
 
 /** One request to the user's provider. `images` (data URLs) go with the last message. Returns the answer text. */
+/** Main model first; if it errors or answers with nothing, the backup model (cfg.backup) takes over. */
 export async function callAi(cfg, system, history, image = '', maxTokens = 700) {
+  const backup = cfg && cfg.backup && cfg.backup.key ? cfg.backup : null;
+  let primaryError = null;
+  try {
+    const text = await callAiOnce(cfg, system, history, image, maxTokens);
+    if ((text || '').trim() || !backup) return text;
+  } catch (error) {
+    if (!backup) throw error;
+    primaryError = error;
+  }
+  try {
+    return await callAiOnce({ ...backup, backup: null }, system, history, image, maxTokens);
+  } catch (error) {
+    throw primaryError || error;
+  }
+}
+
+async function callAiOnce(cfg, system, history, image = '', maxTokens = 700) {
   const images = (Array.isArray(image) ? image : [image]).filter(Boolean);
   const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.openai;
   const url = (cfg.url || provider.url || '').trim();
@@ -91,7 +109,7 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
     return httpFetch(url, {
       method: 'POST', timeoutMs: 90000,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, messages: [{ role: 'system', content: system }, ...msgs] }),
+      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
     });
   };
   let response = await send(maxTokens);
@@ -110,8 +128,18 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
   }
   const data = await response.json();
   try { addUsage(data && data.usage); } catch { /* statistics are optional */ }
-  if (provider.kind === 'anthropic') return (data.content || []).map(c => c.text || '').join('');
-  return data?.choices?.[0]?.message?.content || '';
+  const extract = d => provider.kind === 'anthropic'
+    ? (d.content || []).map(c => c.text || '').join('')
+    : (d?.choices?.[0]?.message?.content || '');
+  const first = extract(data);
+  // Reasoning models can spend the whole budget thinking and return nothing: retry once with more room
+  if (!first.trim() && maxTokens < 4000) {
+    try {
+      const again = await send(Math.min(4000, maxTokens * 4));
+      if (again.ok) { const d2 = await again.json(); try { addUsage(d2 && d2.usage); } catch { /* optional */ } return extract(d2); }
+    } catch { /* fall through to the empty answer */ }
+  }
+  return first;
 }
 
 /** Applies parsed actions to the tag lists. Returns { prefs, blacklist, favoriteArtists, ratePost, summary }. */
