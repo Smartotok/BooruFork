@@ -215,6 +215,7 @@ const trackPostView = async (postId, postData, source = null) => {
       lastViewed: Date.now(),
       data: postData
     }));
+    if (viewedCache) viewedCache[key] = { lastViewed: Date.now(), data: toPlainObject(postData) };
     return true;
   } catch (error) {
     console.error('Error tracking post view:', error);
@@ -242,17 +243,26 @@ const hasViewedPost = async (postId, source = null) => {
  * Get viewed posts history
  * Returns object keyed by composite key for compatibility
  */
+// Reading the whole history (with every post's data) is the heaviest read in
+// the app, and the feed, For You and the tag search each did it again and
+// again. It is read once, then kept current by trackPostView / clearHistory.
+let viewedCache = null;
+let viewedLoading = null;
 const getViewedPosts = async () => {
   try {
-    const entries = await db.viewHistory.toArray();
-    const result = {};
-    for (const entry of entries) {
-      result[entry.key] = {
-        lastViewed: entry.lastViewed,
-        data: entry.data
-      };
+    if (viewedCache) return { ...viewedCache };
+    if (!viewedLoading) {
+      viewedLoading = (async () => {
+        const entries = await db.viewHistory.toArray();
+        const result = {};
+        for (const entry of entries) {
+          result[entry.key] = { lastViewed: entry.lastViewed, data: entry.data };
+        }
+        viewedCache = result;
+        return result;
+      })().finally(() => { viewedLoading = null; });
     }
-    return result;
+    return { ...(await viewedLoading) };
   } catch (error) {
     console.error('Error getting viewed posts:', error);
     return {};
@@ -308,6 +318,7 @@ const clearAllData = async () => {
     // Every table, so stores added by later schema versions (image analysis,
     // tag catalog) are wiped too and the app really is a fresh install.
     await Promise.all(db.tables.map(table => table.clear()));
+    viewedCache = null;
     return true;
   } catch (error) {
     console.error('Error clearing all data:', error);
@@ -321,6 +332,7 @@ const clearAllData = async () => {
 const clearHistory = async () => {
   try {
     await db.viewHistory.clear();
+    viewedCache = null;
     return true;
   } catch (error) {
     console.error('Error clearing history:', error);

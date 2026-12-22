@@ -21,7 +21,7 @@ export async function runAutoBackup({ force = false, now = Date.now() } = {}) {
   if (!hasNativeFiles()) return null;
   const state = readBackupState();
   if (!force && !isBackupDue(state, now)) return null;
-  const payload = await dumpAllProfiles();
+  const payload = await dumpAllProfiles({ light: true });
   const result = saveTextFileNative(backupFileName(now), JSON.stringify(payload));
   if (result.ok) writeBackupState({ last: now });
   return result;

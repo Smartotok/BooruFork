@@ -348,7 +348,11 @@ export const cleanupPendingDeletes = async () => {
  * JSON-safe payload. Opening a database that has never been used simply
  * yields empty tables - the schema is created on demand.
  */
-export const dumpProfile = async (profileId) => {
+// Big, rebuildable tables left out of automatic backups: they can weigh tens
+// of MB, and building that JSON on the phone froze the app.
+const HEAVY_TABLES = ['viewHistory', 'tagCache', 'imageAnalysis'];
+
+export const dumpProfile = async (profileId, { light = false } = {}) => {
     const registry = getRegistry();
     const profile = registry.profiles.find(p => p.id === profileId);
     if (!profile) return null;
@@ -356,6 +360,7 @@ export const dumpProfile = async (profileId) => {
     const data = {};
     try {
         for (const table of EXPORT_TABLES) {
+            if (light && HEAVY_TABLES.includes(table)) continue;
             const store = findTable(dexie, table);
             if (store) data[table] = jsonSafe(await store.toArray());
         }
@@ -373,10 +378,10 @@ export const dumpProfile = async (profileId) => {
 };
 
 /** Every profile in one file - what "Export all" writes. */
-export const dumpAllProfiles = async () => {
+export const dumpAllProfiles = async ({ light = false } = {}) => {
     const profiles = [];
     for (const profile of getProfiles()) {
-        const dumped = await dumpProfile(profile.id);
+        const dumped = await dumpProfile(profile.id, { light });
         if (dumped) profiles.push({ profile: dumped.profile, data: dumped.data });
     }
     return {

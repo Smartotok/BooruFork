@@ -45,7 +45,7 @@ async function ensureGist(token, known) {
 export async function uploadBackup({ now = Date.now() } = {}) {
   const s = readSync();
   if (!s.token) throw new Error('Сначала вставьте токен GitHub.');
-  const content = JSON.stringify(await dumpAllProfiles());
+  const content = JSON.stringify(await dumpAllProfiles({ light: true }));
   const files = { [GIST_FILE]: { content } };
   let id = await ensureGist(s.token, s.gistId);
   const data = id
