@@ -422,6 +422,7 @@ import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import DislikeAskSheet from './components/DislikeAskSheet.vue';
 import { runAutoBackup } from './services/autoBackup';
 import { syncAiTaste, readAiConfig } from './services/aiTaste';
+import { modeForTime } from './services/modeSchedule';
 import { runCloudSyncIfDue } from './services/cloudSync';
 import TagHistorySheet from './components/TagHistorySheet.vue';
 import OriginalImageSheet from './components/OriginalImageSheet.vue';
@@ -1368,6 +1369,17 @@ export default {
     }
   },
   async created() {
+      // Time-of-day feed modes: applied when the scheduled mode changes, so a manual pick stays until the next slot
+      const runSchedule = () => {
+        const st = useSettingsStore();
+        const want = modeForTime(st.modeSchedule, new Date());
+        if (want !== this._lastScheduled) {
+          this._lastScheduled = want;
+          if (want && want !== st.activeModeId) st.applyFeedMode(want);
+        }
+      };
+      runSchedule();
+      setInterval(runSchedule, 60000);
       // Daily safety copy of the profiles (Android only; skipped when not due)
       setTimeout(() => { runAutoBackup().catch(() => {}); }, 20000);
       // Cloud copy (GitHub Gist) when switched on and due

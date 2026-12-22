@@ -21,6 +21,19 @@
       <button class="px-2 py-1 rounded bg-gray-800" @click="update">💾 Обновить «{{ active.name }}»</button>
       <button v-if="modes.length > 1" class="px-2 py-1 rounded bg-gray-800 text-red-300" @click="remove">🗑 Удалить</button>
     </div>
+    <div class="mt-2 border-t border-gray-800 pt-2">
+      <div class="text-xs text-gray-400 mb-1">⏰ Режим по времени</div>
+      <div v-for="(slot, i) in schedule" :key="i" class="flex items-center gap-1 mb-1 text-xs">
+        <input v-model="slot.from" type="time" class="bg-gray-800 rounded px-1 py-1" @change="saveSchedule" />
+        <span>–</span>
+        <input v-model="slot.to" type="time" class="bg-gray-800 rounded px-1 py-1" @change="saveSchedule" />
+        <select v-model="slot.modeId" class="bg-gray-800 rounded px-1 py-1 flex-1 min-w-0" @change="saveSchedule">
+          <option v-for="m in modes" :key="m.id" :value="m.id">{{ m.icon }} {{ m.name }}</option>
+        </select>
+        <button class="px-2 py-1 rounded bg-gray-800 text-red-300" @click="removeSlot(i)">✕</button>
+      </div>
+      <button class="px-2 py-1 rounded bg-gray-800 text-xs" @click="addSlot">＋ Добавить промежуток</button>
+    </div>
     <p class="text-[11px] text-gray-500 mb-1">Режим запоминает: «не менять рекомендации», «только любимые авторы», рейтинги, тип медиа и списки тегов.</p>
   </section>
 </template>
@@ -31,7 +44,7 @@ import { modesOrDefault } from '../services/feedModes';
 
 export default {
   name: 'FeedModesCard',
-  data() { return { adding: false, newName: '', note: '' }; },
+  data() { return { adding: false, newName: '', note: '', schedule: (useSettingsStore().modeSchedule || []).map(s => ({ ...s })) }; },
   computed: {
     store() { return useSettingsStore(); },
     modes() { return modesOrDefault(this.store.feedModes); },
@@ -39,6 +52,9 @@ export default {
     active() { return this.modes.find(m => m.id === this.activeModeId) || this.modes[0]; },
   },
   methods: {
+    saveSchedule() { this.store.modeSchedule = this.schedule.map(s => ({ ...s })); this.store.saveSettings(); },
+    addSlot() { this.schedule.push({ from: '18:00', to: '23:59', modeId: this.modes[0].id }); this.saveSchedule(); },
+    removeSlot(i) { this.schedule.splice(i, 1); this.saveSchedule(); },
     say(t) { this.note = t; setTimeout(() => { this.note = ''; }, 2500); },
     pick(m) { this.store.applyFeedMode(m.id); this.say(`Режим «${m.name}» включён.`); },
     create() {

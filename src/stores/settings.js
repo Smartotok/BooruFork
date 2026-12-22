@@ -20,6 +20,8 @@ export const useSettingsStore = defineStore('settings', {
         // Feed modes: saved bundles of feed settings (empty = built-in ones)
         feedModes: [],
         activeModeId: 'normal',
+        // [{ from: '18:00', to: '23:59', modeId }] - switches the feed mode by time of day
+        modeSchedule: [],
         onlyFavoriteAuthors: false,
         autoScrollSeconds: 5,
         autoScrollWaitForVideo: true,
@@ -244,6 +246,7 @@ export const useSettingsStore = defineStore('settings', {
                     aiMode: this.aiMode,
                     aiAnalyzeCount: this.aiAnalyzeCount,
                     feedModes: this.feedModes,
+                    modeSchedule: this.modeSchedule,
                     activeModeId: this.activeModeId,
                     onlyFavoriteAuthors: this.onlyFavoriteAuthors,
                     autoScrollSeconds: this.autoScrollSeconds,

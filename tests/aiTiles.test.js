@@ -99,3 +99,14 @@ describe('taste report', () => {
     expect(r.trend[r.trend.length - 1].count).toBe(2);
   });
 });
+
+import { modeForTime } from '../src/services/modeSchedule.js';
+describe('mode schedule', () => {
+  it('picks the slot for the time, including past midnight', () => {
+    const slots = [{ from: '22:00', to: '06:00', modeId: 'night' }, { from: '09:00', to: '17:00', modeId: 'day' }];
+    expect(modeForTime(slots, new Date(2026, 0, 1, 23, 30))).toBe('night');
+    expect(modeForTime(slots, new Date(2026, 0, 1, 3, 0))).toBe('night');
+    expect(modeForTime(slots, new Date(2026, 0, 1, 12, 0))).toBe('day');
+    expect(modeForTime(slots, new Date(2026, 0, 1, 19, 0))).toBeNull();
+  });
+});
