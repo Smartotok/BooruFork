@@ -190,12 +190,39 @@ async function clearanceFor(url) {
  * Resolve a URL that an img/video element can load even when the booru blocks
  * hotlinks or Cloudflare blocks the WebView. Other URLs pass through untouched.
  */
+// Native downloads (sites that need a Referer, e.g. Gelbooru) run a few at a
+// time: a dozen at once made every one of them slow. The same file asked twice
+// shares one download.
+const MAX_NATIVE_DOWNLOADS = 4;
+let activeDownloads = 0;
+const downloadQueue = [];
+const inFlight = new Map();
+
+function runLimited(task) {
+    return new Promise((resolve, reject) => {
+        const start = () => {
+            activeDownloads++;
+            task().then(resolve, reject).finally(() => {
+                activeDownloads--;
+                const next = downloadQueue.shift();
+                if (next) next();
+            });
+        };
+        if (activeDownloads < MAX_NATIVE_DOWNLOADS) start(); else downloadQueue.push(start);
+    });
+}
+
+function sharedDownload(key, task) {
+    if (!inFlight.has(key)) inFlight.set(key, runLimited(task).finally(() => inFlight.delete(key)));
+    return inFlight.get(key);
+}
+
 export async function getDisplayableMediaUrl(url) {
     const clearance = await clearanceFor(url);
     if (clearance) {
         const { convertFileSrc, invoke } = await import('@tauri-apps/api/core');
         try {
-            const cachedPath = await invoke('cache_booru_media', { url, ...clearance });
+            const cachedPath = await sharedDownload(`c|${url}`, () => invoke('cache_booru_media', { url, ...clearance }));
             return convertFileSrc(cachedPath);
         } catch (error) {
             // The native fetch was refused or timed out: let the WebView try
@@ -214,10 +241,10 @@ export async function getDisplayableMediaUrl(url) {
 
     if (isTauri()) {
         const { convertFileSrc, invoke } = await import('@tauri-apps/api/core');
-        const cachedPath = await invoke('cache_booru_media', {
+        const cachedPath = await sharedDownload(`r|${url}`, () => invoke('cache_booru_media', {
             url,
             referer: source.referer,
-        });
+        }));
         return convertFileSrc(cachedPath);
     }
 

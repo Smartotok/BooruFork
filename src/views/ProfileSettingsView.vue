@@ -514,6 +514,14 @@
                 </div>
               </div>
 
+              <!-- Why a source is red -->
+              <div v-if="failedSources().length" class="mt-3 p-3 rounded-lg bg-red-900/30 space-y-2">
+                <div v-for="s in failedSources()" :key="'f' + s.url" class="text-xs text-red-100">
+                  <span class="font-medium">{{ s.name }}:</span> {{ sourceHint(s) }}
+                </div>
+                <button class="px-3 py-1 rounded bg-gray-700 text-xs" :disabled="repairing" @click="repairSources">{{ repairing ? 'Проверяю…' : '🔧 Починить и проверить заново' }}</button>
+              </div>
+
               <!-- Add Custom Source -->
               <button
                 @click="showAddSource = !showAddSource"
@@ -1004,6 +1012,7 @@ import { getLanguage, setLanguage } from '../i18n/index.js';
 import ReportService from '../services/ReportService';
 import RecommendationSystem, { COMMON_TAGS } from '../services/RecommendationSystem';
 
+import { diagnoseSource } from '../services/sourceDiagnosis.js';
 import BooruService from '../services/BooruService';
 import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter, PixivAdapter } from '../services/BooruAdapters';
 import { detectBooruEngine } from '../services/BooruEngineDetector';
@@ -1054,6 +1063,8 @@ export default {
       isTestingAuth: false,
       authTestResult: null,
       testResults: [],
+      sourceReason: {},
+      repairing: false,
       sourceStatus: {},
       authStatus: {},
 
@@ -1585,6 +1596,31 @@ export default {
       if (status === 'failed') return 'bg-red-500';
       return 'bg-yellow-500 animate-pulse';
     },
+    failedSources() {
+      return [...this.predefinedSources, ...this.customSources].filter(s => this.sourceStatus[s.url] === 'failed');
+    },
+    sourceHint(source) {
+      const saved = this.sourceCreds(source);
+      return diagnoseSource({
+        message: this.sourceReason[source.url],
+        online: typeof navigator === 'undefined' || navigator.onLine !== false,
+        hasKey: !!(saved.apiKey),
+        needsKey: this.requiresAuth(source),
+      }).text;
+    },
+    sourceCreds(source) {
+      const full = this.predefinedSources.find(p => p.url === source.url) || this.customSources.find(c => c.url === source.url) || source;
+      return { userId: full.userId || '', apiKey: full.apiKey || '' };
+    },
+    /** Re-reads the saved sources/keys (including the backup copy) and checks again. */
+    async repairSources() {
+      this.repairing = true;
+      try {
+        await BooruService.setActiveSources(this.localActiveSources.length ? this.localActiveSources : [{ ...this.predefinedSources[0] }]);
+      } catch (error) { console.warn('[Settings] repair failed:', error); }
+      await this.checkAllSourceStatus();
+      this.repairing = false;
+    },
     async checkAllSourceStatus() {
       const allSources = [...this.predefinedSources, ...this.customSources];
       allSources.forEach(source => {
@@ -1596,11 +1632,14 @@ export default {
           const results = await BooruService.testConnectionForSources([source]);
           if (results.length > 0 && results[0].success) {
             this.sourceStatus[source.url] = 'success';
+            delete this.sourceReason[source.url];
           } else {
             this.sourceStatus[source.url] = 'failed';
+            this.sourceReason[source.url] = results.length ? results[0].message : '';
           }
         } catch (error) {
           this.sourceStatus[source.url] = 'failed';
+          this.sourceReason[source.url] = error && error.message;
         }
         this.sourceStatus = { ...this.sourceStatus };
       });

@@ -20,7 +20,7 @@ export function overflowKeys(entries, max = MAX_CACHED) {
 const imageUrlOf = post => post.sample_url || post.large_file_url || post.file_url || post.preview_file_url || '';
 const isImage = post => /^(jpe?g|png|webp|avif|bmp)$/i.test(String(post.file_ext || '')) || (!post.file_ext && !!post.preview_file_url);
 
-export async function cachePost(post) {
+export async function cachePost(post, { force = false } = {}) {
   if (!hasCaches() || !post || !post.id || isOffline() || !isImage(post)) return false;
   const url = imageUrlOf(post);
   if (!url) return false;
@@ -59,4 +59,15 @@ export async function loadOfflinePosts() {
     }
     return out.sort((a, b) => b.at - a.at).map(e => e.post);
   } catch { return []; }
+}
+
+/** Saves the next few arts one after another, so offline mode has something to show. */
+let prefetchChain = Promise.resolve();
+export function prefetchPosts(posts) {
+  for (const post of posts || []) prefetchChain = prefetchChain.then(() => cachePost(post)).catch(() => {});
+}
+
+export async function isPostCached(post) {
+  if (!hasCaches() || !post) return false;
+  try { return !!(await (await caches.open(cacheName())).match(metaUrl(keyOf(post)))); } catch { return false; }
 }

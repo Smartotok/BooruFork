@@ -60,3 +60,14 @@ describe('seen ids', () => {
     expect([...parseSeen(text).get('https://danbooru.donmai.us')]).toEqual(['36273638', '37388383']);
   });
 });
+
+import { diagnoseSource } from '../src/services/sourceDiagnosis.js';
+describe('source diagnosis', () => {
+  it('classifies common failures', () => {
+    expect(diagnoseSource({ message: 'x', online: false }).code).toBe('offline');
+    expect(diagnoseSource({ message: 'HTTP 403 Forbidden' }).code).toBe('blocked');
+    expect(diagnoseSource({ message: 'Request timed out' }).code).toBe('network');
+    expect(diagnoseSource({ message: 'x', needsKey: true, hasKey: false }).code).toBe('nokey');
+    expect(diagnoseSource({ message: 'Authentication failed' }).code).toBe('key');
+  });
+});

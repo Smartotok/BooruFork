@@ -39,6 +39,7 @@
 </template>
 
 <script>
+import { cachePost } from '../services/offlineCache.js';
 import BooruService from '../services/BooruService';
 import { copyToClipboard } from '../services/ShareService';
 import { hostOf } from '../services/feedInfo';
@@ -88,6 +89,7 @@ export default {
       }
       items.push(
         { id: 'download', icon: '📥', label: 'Сохранить на телефон' },
+        { id: 'offline', icon: '📴', label: 'Сохранить для офлайна' },
         { id: 'copy', icon: '📋', label: 'Копировать ссылку' },
         { id: 'browser', icon: '🌐', label: 'Открыть в браузере' },
         { id: 'tags', icon: '🏷️', label: 'Просмотр тегов' },
@@ -122,6 +124,12 @@ export default {
           this.say('Сохраняю…');
           const r = await downloadPost(this.post);
           this.say(r.ok ? `Сохранено: ${r.where}` : r.error, !r.ok);
+          break;
+        }
+        case 'offline': {
+          this.say('Сохраняю для офлайна…');
+          const ok = await cachePost(this.post, { force: true });
+          this.say(ok ? 'Арт сохранён: его можно смотреть без интернета (включите «Кеш артов для офлайна»).' : 'Не удалось сохранить (видео и GIF не поддерживаются).', !ok);
           break;
         }
         case 'collection': this.$emit('collection'); break;

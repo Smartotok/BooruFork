@@ -172,7 +172,7 @@ import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { needsRefererProxy } from '../services/mediaUrl.js';
 import { seenKeys } from '../services/seenIds.js';
-import { cachePost } from '../services/offlineCache.js';
+import { cachePost, prefetchPosts } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
 import StorageService from '../services/StorageService';
@@ -885,7 +885,11 @@ export default {
           emitPostShown({ post: currentPost, index: calculatedIndex, deepDive: deepDiveState.active });
           
           await StorageService.trackPostView(currentPost.id, currentPost, currentPost.source);
-          if (useSettingsStore().offlineCache) cachePost(currentPost);
+          if (useSettingsStore().offlineCache) {
+            cachePost(currentPost);
+            const at = this.posts.indexOf(currentPost);
+            if (at >= 0) prefetchPosts(this.posts.slice(at + 1, at + 4));
+          }
         } else {
           this.$emit('current-post-changed', null, null);
         }
