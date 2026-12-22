@@ -101,3 +101,29 @@ export function saveBinaryNative(name, mime, base64) {
     return answer.startsWith('ok:') ? { ok: true, where: answer.slice(3) } : { ok: false, where: answer };
   } catch (e) { return { ok: false, where: e && e.message ? e.message : '' }; }
 }
+
+/** Private app file (Android only). Returns true when written. */
+export function writePrivateFile(name, text) {
+  const b = bridge();
+  if (!(b && typeof b.writePrivateFile === 'function')) return false;
+  try { return String(b.writePrivateFile(name, text)) === 'ok'; } catch { return false; }
+}
+
+/** Reads a private app file; '' when missing or not on Android. */
+export function readPrivateFile(name) {
+  const b = bridge();
+  if (!(b && typeof b.readPrivateFile === 'function')) return '';
+  try { return String(b.readPrivateFile(name) || ''); } catch { return ''; }
+}
+
+/** The Android shell attaches its bridge a moment after the page starts. */
+export async function waitForBridge(ms = 2500) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const b = bridge();
+    if (b && typeof b.readPrivateFile === 'function') return true;
+    if (typeof navigator !== 'undefined' && !/Android/i.test(navigator.userAgent || '')) return false;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return false;
+}

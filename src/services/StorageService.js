@@ -16,6 +16,7 @@ import { recordPrefsChange } from './changeLog.js';
 import { isPositiveEngagement } from './signals.js';
 import { db, migrateFromLocalStorage } from './db.js';
 import { profileKey } from './profileKey.js';
+import { writeSourcesFile } from './sourcesFile.js';
 
 // Second copy of sources + logins/API keys outside IndexedDB, so a lost or
 // reset database never makes the user enter them again.
@@ -28,6 +29,7 @@ const mirrorSources = (prefs) => {
     const next = { ...old };
     for (const k of keys) if (prefs[k] !== undefined) next[k] = prefs[k];
     localStorage.setItem(SOURCES_BACKUP_KEY(), JSON.stringify(next));
+    writeSourcesFile(next);
   } catch { /* best-effort */ }
 };
 const readSourcesBackup = () => { try { return JSON.parse(localStorage.getItem(SOURCES_BACKUP_KEY()) || 'null'); } catch { return null; } };

@@ -41,3 +41,12 @@ describe('tag rules with ~', () => {
     expect(passesRules(new Set(['rin']), rules)).toBe(true);
   });
 });
+
+import { parseSourcesFile } from '../src/services/sourcesFile.js';
+describe('sources file', () => {
+  it('parses saved sources and ignores broken data', () => {
+    expect(parseSourcesFile('oops')).toBeNull();
+    expect(parseSourcesFile('{"activeSources":[{"url":"https://a"},{"name":"x"}],"sourceConfigs":{"https://a":{"apiKey":"k"}}}'))
+      .toEqual({ activeSources: [{ url: 'https://a' }], sourceConfigs: { 'https://a': { apiKey: 'k' } } });
+  });
+});

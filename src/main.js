@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 import { createApp } from 'vue'
+import { ensureSourcesRestored } from './services/sourcesFile.js'
 import { startTranslator } from './i18n/index.js'
 import { createPinia } from 'pinia'
 import App from './App.vue'
@@ -31,6 +32,7 @@ setUiRouter(router)
 // before the feed too, so their hooks shape its first batch. Neither can
 // keep the app from mounting.
 Promise.allSettled([
+  ensureSourcesRestored(),
   finishPendingVerification(),
   startPlugins()
     // Opened straight onto a plugin page: its route exists only now.

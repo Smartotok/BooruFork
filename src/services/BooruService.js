@@ -17,6 +17,7 @@ import { orTermsForGelbooru, dropOrTerms } from './whitelist.js';
 import { resolveQuery } from './tagAliases.js';
 import { registerRefererMediaSources } from './mediaUrl.js';
 import StorageService from './StorageService';
+import { ensureSourcesRestored } from './sourcesFile.js';
 import { isOffline, loadOfflinePosts } from './offlineCache.js';
 import { applyNeverInclude } from './overrideRules.js';
 
@@ -41,6 +42,8 @@ class BooruService {
     }
 
     async initializeInternal() {
+        // The saved sources file (Android) is read before anything else
+        await ensureSourcesRestored();
         // Prioritize Preferences (new location)
         const preferences = await StorageService.getPreferences();
         const settings = await StorageService.loadAppSettings();
