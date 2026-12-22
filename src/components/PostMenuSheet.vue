@@ -39,6 +39,7 @@
 </template>
 
 <script>
+import { setPendingSearch, similarTags } from '../services/searchSession.js';
 import { addToWatchLater } from '../services/collections.js';
 import { cachePost } from '../services/offlineCache.js';
 import BooruService from '../services/BooruService';
@@ -77,6 +78,7 @@ export default {
       const items = [
         { id: 'comments', icon: '💬', label: 'Комментарии' },
         { id: 'mode', icon: '🎛️', label: `Режим: ${this.modeName} (сменить)` },
+        { id: 'similar', icon: '🔎', label: 'Найти похожие на этот' },
         { id: 'later', icon: '⏳', label: 'Посмотреть позже' },
         { id: 'collection', icon: '📁', label: 'В коллекцию…' },
         { id: 'ai', icon: '🤖', label: 'ИИ-помощник' },
@@ -132,6 +134,14 @@ export default {
           this.say('Сохраняю для офлайна…');
           const ok = await cachePost(this.post, { force: true });
           this.say(ok ? 'Арт сохранён: его можно смотреть без интернета (включите «Кеш артов для офлайна»).' : 'Не удалось сохранить (видео и GIF не поддерживаются).', !ok);
+          break;
+        }
+        case 'similar': {
+          const tags = similarTags(this.post);
+          if (!tags.length) { this.say('У арта нет подходящих тегов.', true); break; }
+          setPendingSearch(tags);
+          this.$emit('close');
+          this.$router.push('/profile/search');
           break;
         }
         case 'later': {

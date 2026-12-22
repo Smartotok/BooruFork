@@ -110,3 +110,11 @@ describe('mode schedule', () => {
     expect(modeForTime(slots, new Date(2026, 0, 1, 19, 0))).toBeNull();
   });
 });
+
+import { similarTags } from '../src/services/searchSession.js';
+describe('similar search', () => {
+  it('uses artist, characters and distinctive tags', () => {
+    const t = similarTags({ tag_string_artist: 'kantoku', tag_string_character: 'a b c', tag_string_general: '1girl solo red_dress garden ribbon hat' });
+    expect(t).toEqual(['kantoku', 'a', 'b', 'red_dress', 'garden', 'ribbon']);
+  });
+});

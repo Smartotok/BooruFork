@@ -45,7 +45,7 @@ import PostGrid from '../components/PostGrid.vue';
 import TagInput from '../components/TagInput.vue';
 import SourceChips from '../components/SourceChips.vue';
 import { useSettingsStore } from '../stores/settings';
-import { setSearchSession } from '../services/searchSession.js';
+import { setSearchSession, takePendingSearch } from '../services/searchSession.js';
 import { getActiveProfile } from '../services/ProfileService.js';
 
 // Search tags, kind and chosen sources are remembered per profile
@@ -73,6 +73,8 @@ export default {
     return { kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [] };
   },
   mounted() {
+    const wanted = takePendingSearch();
+    if (wanted) { this.kindId = ''; this.tags = wanted; this.search(); return; }
     if (last) { Object.assign(this, last); return; }
     const saved = loadState();
     if (saved && Array.isArray(saved.tags) && saved.tags.length) {
