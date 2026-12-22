@@ -34,6 +34,7 @@
     <div class="px-4 my-3 flex gap-2 justify-center">
       <button class="px-4 py-1.5 rounded-full text-sm border border-gray-600 text-gray-200" @click="reload(true)">Обновить</button>
     </div>
+    <p v-if="loaded && seeds.length" class="px-4 mb-1 text-center text-xs text-gray-400">{{ done ? `Новое по вашим запросам закончилось: показано ${posts.length}. Нажмите «Обновить».` : `Новых артов подобрано: ${posts.length}` }}</p>
     <div class="px-4 mb-2"><SourceChips v-model="selectedSources" @update:model-value="reload()" /></div>
 
     <RecommendedPools :seeds="seeds" />

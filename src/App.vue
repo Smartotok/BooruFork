@@ -53,6 +53,10 @@
       <div class="h-full w-full relative overflow-hidden"
         :style="routerViewContainerStyle"
       >
+        <div v-if="deadSources.length" class="absolute top-2 left-2 right-2 z-40 p-3 rounded-lg bg-red-900/90 text-xs text-red-50 shadow-lg">
+          <div v-for="s in deadSources" :key="s.url"><b>⚠️ {{ s.name }}</b>: {{ s.text }}</div>
+          <button class="mt-2 px-3 py-1 rounded bg-red-700" @click="deadSources = []">Понятно</button>
+        </div>
         <transition :name="pageTransitionName" mode="out-in">
           <router-view
             :key="routerViewKey"
@@ -422,6 +426,7 @@ import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import DislikeAskSheet from './components/DislikeAskSheet.vue';
 import { runAutoBackup } from './services/autoBackup';
 import { syncAiTaste, readAiConfig } from './services/aiTaste';
+import { checkActiveSources, WATCH_INTERVAL_MS } from './services/sourceWatch';
 import { modeForTime } from './services/modeSchedule';
 import { runCloudSyncIfDue } from './services/cloudSync';
 import TagHistorySheet from './components/TagHistorySheet.vue';
@@ -478,6 +483,7 @@ export default {
   },
   data() {
     return {
+      deadSources: [],
       currentPost: null,
       currentVideoElement: null,
       showPostDetails: false,
@@ -1380,6 +1386,13 @@ export default {
       };
       runSchedule();
       setInterval(runSchedule, 60000);
+      // Dead sources are reported early (first check a minute after start, then every 3 hours)
+      const watchSources = async () => {
+        if (document.hidden) return;
+        try { this.deadSources = await checkActiveSources(); } catch { /* ignore */ }
+      };
+      setTimeout(watchSources, 60000);
+      setInterval(watchSources, WATCH_INTERVAL_MS);
       // Daily safety copy of the profiles (Android only; skipped when not due)
       setTimeout(() => { runAutoBackup().catch(() => {}); }, 20000);
       // Cloud copy (GitHub Gist) when switched on and due
