@@ -30,6 +30,12 @@
         <p class="text-xs text-gray-400 mb-1">{{ scrollStyle === 'horizontal' ? 'Листайте пальцем влево и вправо: влево — следующий арт, вправо — предыдущий.' : 'Бесконечная лента: листайте вверх и вниз.' }}</p>
         <ToggleRow v-model="aiDislikeAsk" label="ИИ спрашивает, что не понравилось" hint="После дизлайка ИИ смотрит на арт и предлагает отметить, что именно (нужен ключ ИИ, тратит токены)" />
         <ToggleRow v-model="hideRatedPosts" label="Не показывать размеченное" hint="Арты с лайком, дизлайком или избранным не возвращаются в рекомендации, «Для вас» и подборку ИИ" />
+        <label class="flex items-center justify-between gap-2 py-2 text-sm">
+          <span>Минимальный счёт арта<span class="block text-[11px] text-gray-500">Арты с меньшим счётом скрываются (0 — показывать все)</span></span>
+          <select v-model.number="minScore" class="bg-gray-800 rounded px-2 py-1">
+            <option :value="0">Любой</option><option :value="5">5</option><option :value="10">10</option><option :value="25">25</option><option :value="50">50</option>
+          </select>
+        </label>
         <ToggleRow v-model="dislikeAutoAdvance" label="После «Не то» листать дальше" hint="Дизлайк сразу открывает следующий арт" />
         <ToggleRow v-model="autoScroll" label="Auto-scroll" />
         <div v-if="autoScroll" class="pb-2 pl-3 border-l border-gray-700 ml-1">
@@ -170,7 +176,7 @@ export default {
   computed: {
     ...mapWritableState(useSettingsStore, [
       'autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos',
-      'mediaType', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'hideRatedPosts', 'focusMode', 'scrollStyle', 'fullscreen', 'dislikeAutoAdvance', 'aiDislikeAsk', 'freezeRecommendations', 'onlyFavoriteAuthors'
+      'mediaType', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'hideRatedPosts', 'minScore', 'focusMode', 'scrollStyle', 'fullscreen', 'dislikeAutoAdvance', 'aiDislikeAsk', 'freezeRecommendations', 'onlyFavoriteAuthors'
     ]),
     ...mapWritableState(usePlayerStore, ['defaultMuted']),
     gifsOn() { return normalizeMedia(this.mediaType).gifs; },

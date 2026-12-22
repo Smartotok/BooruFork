@@ -145,3 +145,14 @@ describe('author updates', () => {
     expect(countNew([{ id: 10 }], 0)).toMatchObject({ first: true, newest: 10 });
   });
 });
+
+import { isOverLimit } from '../src/services/aiAssistant.js';
+describe('ai daily limit', () => {
+  it('stops at the limit and ignores 0', () => {
+    const now = Date.UTC(2026, 11, 22, 12);
+    const d = new Date(now); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    expect(isOverLimit({ [k]: { req: 5 } }, 5, now)).toBe(true);
+    expect(isOverLimit({ [k]: { req: 4 } }, 5, now)).toBe(false);
+    expect(isOverLimit({ [k]: { req: 99 } }, 0, now)).toBe(false);
+  });
+});

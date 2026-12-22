@@ -70,8 +70,17 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
 }
 
 /** One request to the user's provider. `images` (data URLs) go with the last message. Returns the answer text. */
+/** True when today's request count has reached the daily limit (limit 0 = unlimited). */
+export function isOverLimit(all, limit, now = Date.now()) {
+  const max = Number(limit) || 0;
+  if (max <= 0) return false;
+  const day = (all || {})[dayKey(now)];
+  return !!day && day.req >= max;
+}
+
 /** Main model first; if it errors or answers with nothing, the backup model (cfg.backup) takes over. */
 export async function callAi(cfg, system, history, image = '', maxTokens = 700) {
+  if (cfg && isOverLimit(readUsage(), cfg.dailyLimit)) throw new Error(`Достигнут дневной лимит ИИ-запросов (${cfg.dailyLimit}). Изменить его можно в ⚙️.`);
   const backup = cfg && cfg.backup && cfg.backup.key ? cfg.backup : null;
   let primaryError = null;
   try {

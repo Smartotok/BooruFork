@@ -45,6 +45,9 @@
           <label v-if="cfg.provider === 'custom'" class="block text-sm">Адрес (…/chat/completions)
             <input v-model="cfg.url" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" placeholder="https://…/v1/chat/completions" />
           </label>
+          <label class="block text-sm">Лимит запросов в день (0 — без лимита)
+            <input v-model.number="cfg.dailyLimit" type="number" min="0" class="w-full mt-1 bg-gray-900 rounded-lg px-3 py-2 text-sm" placeholder="0" />
+          </label>
           <details class="bg-gray-800 rounded-lg px-3 py-2">
             <summary class="text-sm font-medium">🛟 Запасной ИИ (если основной молчит или упал)</summary>
             <div class="space-y-2 mt-2">

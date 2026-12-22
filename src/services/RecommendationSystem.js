@@ -378,6 +378,7 @@ class RecommendationSystem {
     if (!force && this.ratedKeys && Date.now() - (this.ratedKeysAt || 0) < 20000) return;
     try {
       const saved = await StorageService.loadAppSettings();
+      this.minScore = Number(saved && saved.settings && saved.settings.minScore) || 0;
       if (saved && saved.settings && saved.settings.hideRatedPosts === false) { this.ratedKeys = new Set(); this.ratedKeysAt = Date.now(); return; }
       const rows = await StorageService.getInteractions(['like', 'dislike', 'favorite']);
       this.ratedKeys = new Set(rows.map(r => (r.source ? `${r.source}|${r.postId}` : String(r.postId))));
@@ -394,6 +395,7 @@ class RecommendationSystem {
     const ratingCodes = new Set(selectedRatings.map(rating => RATING_CODES[rating] || rating));
     let allowed = this.applyClientSideFilters(posts, { blacklist });
     if (this.hideChildPosts !== false) allowed = allowed.filter(post => !post.parent_id);
+    if (this.minScore > 0) allowed = allowed.filter(post => !Number.isFinite(Number(post.score)) || Number(post.score) >= this.minScore);
     if (this.ratedKeys && this.ratedKeys.size) allowed = allowed.filter(post => !this.isRated(post));
     if (this.tagRules && this.tagRules.length) {
       allowed = allowed.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules));

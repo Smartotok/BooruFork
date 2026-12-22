@@ -150,6 +150,7 @@ export default {
             if (this.viewed.has(postKey(p)) || contentKeys(p).some(k => this.viewed.has(k) || shownBefore.has(k) || seen.has(k)) || shownBefore.has(key)) continue;
             if (hideChildren && p.parent_id) continue;
             if (RecommendationSystem.isRated(p)) continue;
+            if (RecommendationSystem.minScore > 0 && Number.isFinite(Number(p.score)) && Number(p.score) < RecommendationSystem.minScore) continue;
             if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;
             seen.add(key); contentKeys(p).forEach(k => seen.add(k)); fresh.push(p);
           }
