@@ -13,6 +13,14 @@ export const SETTING_REGISTRY = {
   showWhyChips: { where: 'settings', type: 'bool', label: 'Плашка «почему этот пост»' },
   ratings: { where: 'settings', type: 'list', options: RATINGS, label: 'Рейтинги в ленте (general, sensitive, questionable, explicit)' },
   hideChildPosts: { where: 'prefs', type: 'bool', label: 'Скрывать арты с родителем (parent)' },
+  hideRatedPosts: { where: 'settings', type: 'bool', label: 'Не показывать арты, которые уже оценены (лайк, дизлайк, избранное)' },
+  blacklistPaused: { where: 'settings', type: 'bool', label: 'Временно выключить чёрный список' },
+  offlineCache: { where: 'settings', type: 'bool', label: 'Офлайн-кеш: сохранять арты на телефон' },
+  saveTraffic: { where: 'settings', type: 'bool', label: 'Экономия трафика' },
+  upvoteOnFavorite: { where: 'settings', type: 'bool', label: 'Ставить +1 на Danbooru при добавлении в избранное' },
+  minScore: { where: 'settings', type: 'num', min: 0, max: 1000, label: 'Минимальный счёт арта (0 — выключено)' },
+  historyLimit: { where: 'settings', type: 'num', min: 0, max: 1000, label: 'Сколько просмотренных помнить (0 — все)' },
+  mediaType: { where: 'settings', type: 'media', options: ['images', 'videos', 'gifs'], label: 'Что показывать: список из images, videos, gifs' },
 };
 
 const TRUE = new Set([true, 'true', 1, '1', 'on', 'вкл']);
@@ -30,6 +38,15 @@ export function normalizeSetting(key, value) {
   if (spec.type === 'list') {
     const list = (Array.isArray(value) ? value : String(value || '').split(/[\s,]+/)).map(v => String(v).toLowerCase()).filter(v => spec.options.includes(v));
     return list.length ? { key, value: [...new Set(list)] } : null;
+  }
+  if (spec.type === 'num') {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? { key, value: Math.min(spec.max, Math.max(spec.min, n)) } : null;
+  }
+  if (spec.type === 'media') {
+    const list = (Array.isArray(value) ? value : String(value || '').split(/[\s,]+/)).map(v => String(v).toLowerCase());
+    const on = spec.options.filter(o => list.includes(o));
+    return on.length ? { key, value: on } : null;
   }
   return null;
 }
@@ -73,7 +90,10 @@ export function applyConfigActions(actions, currentRules = []) {
   const summary = [];
   for (const a of actions) {
     if (a.type === 'setSetting') {
-      if (SETTING_REGISTRY[a.key].where === 'prefs') prefsPatch[a.key] = a.value; else settingsPatch[a.key] = a.value;
+      const out = SETTING_REGISTRY[a.key].type === 'media'
+        ? { images: a.value.includes('images'), videos: a.value.includes('videos'), gifs: a.value.includes('gifs') }
+        : a.value;
+      if (SETTING_REGISTRY[a.key].where === 'prefs') prefsPatch[a.key] = out; else settingsPatch[a.key] = out;
       summary.push(describeConfigAction(a));
     } else if (a.type === 'addRule') {
       if (!rules.some(r => r.kind === a.kind && r.a === a.a && (r.b || '') === a.b)) rules.push({ kind: a.kind, a: a.a, b: a.b });
@@ -91,8 +111,9 @@ export function applyConfigActions(actions, currentRules = []) {
 /** Text for the system prompt: what can be changed, with current values. */
 export function describeRegistry(settings = {}, prefs = {}) {
   const lines = Object.entries(SETTING_REGISTRY).map(([key, spec]) => {
+    if (spec.type === 'media') { const m = settings.mediaType || {}; return `- ${key} (список): ${spec.label}. Сейчас: ${JSON.stringify(spec.options.filter(o => m[o]))}`; }
     const cur = spec.where === 'prefs' ? (key === 'hideChildPosts' ? prefs[key] !== false : prefs[key]) : settings[key];
-    return `- ${key} (${spec.type === 'bool' ? 'true/false' : 'список'}): ${spec.label}. Сейчас: ${JSON.stringify(cur)}`;
+    return `- ${key} (${spec.type === 'bool' ? 'true/false' : spec.type === 'num' ? 'число' : 'список'}): ${spec.label}. Сейчас: ${JSON.stringify(cur)}`;
   });
   const kinds = RULE_KINDS.map(k => `${k.id} — ${k.label}${k.needsB ? ' (поля a и b)' : ' (поле a)'}`).join('; ');
   const rules = (prefs.tagRules || []).map(r => `${r.kind}: ${r.a}${r.b ? ' + ' + r.b : ''}`).join('; ') || 'нет';

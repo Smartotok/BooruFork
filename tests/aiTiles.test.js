@@ -156,3 +156,20 @@ describe('ai daily limit', () => {
     expect(isOverLimit({ [k]: { req: 99 } }, 0, now)).toBe(false);
   });
 });
+
+import { normalizeSetting } from '../src/services/aiSettings.js';
+describe('ai settings extra', () => {
+  it('clamps numbers and parses media lists', () => {
+    expect(normalizeSetting('minScore', '5000').value).toBe(1000);
+    expect(normalizeSetting('mediaType', 'images, gifs').value).toEqual(['images', 'gifs']);
+    expect(normalizeSetting('mediaType', 'xx')).toBe(null);
+  });
+});
+
+import { likedSimilarTags } from '../src/services/likedSimilar.js';
+describe('likedSimilarTags', () => {
+  it('returns tags that repeat in recent likes', () => {
+    const mk = (t, g) => ({ type: 'like', timestamp: t, metadata: { post: { tag_string_general: g } } });
+    expect(likedSimilarTags([mk(1, 'cat rain'), mk(2, 'cat sun'), mk(3, 'dog')])).toEqual(['cat']);
+  });
+});
