@@ -39,6 +39,7 @@
 </template>
 
 <script>
+import { addToWatchLater } from '../services/collections.js';
 import { cachePost } from '../services/offlineCache.js';
 import BooruService from '../services/BooruService';
 import { copyToClipboard } from '../services/ShareService';
@@ -76,6 +77,7 @@ export default {
       const items = [
         { id: 'comments', icon: '💬', label: 'Комментарии' },
         { id: 'mode', icon: '🎛️', label: `Режим: ${this.modeName} (сменить)` },
+        { id: 'later', icon: '⏳', label: 'Посмотреть позже' },
         { id: 'collection', icon: '📁', label: 'В коллекцию…' },
         { id: 'ai', icon: '🤖', label: 'ИИ-помощник' },
         { id: 'aiDislike', icon: '👎', label: 'Не нравится…' },
@@ -130,6 +132,11 @@ export default {
           this.say('Сохраняю для офлайна…');
           const ok = await cachePost(this.post, { force: true });
           this.say(ok ? 'Арт сохранён: его можно смотреть без интернета (включите «Кеш артов для офлайна»).' : 'Не удалось сохранить (видео и GIF не поддерживаются).', !ok);
+          break;
+        }
+        case 'later': {
+          await addToWatchLater(this.post);
+          this.say('Добавлено в «Посмотреть позже» (Профиль → Коллекции).');
           break;
         }
         case 'collection': this.$emit('collection'); break;

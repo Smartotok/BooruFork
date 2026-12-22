@@ -129,6 +129,7 @@
         </div>
       </div>
 
+      <TasteReportCard />
       <HideChildCard />
       <AiModeCard />
       <TagRulesCard />
@@ -145,6 +146,7 @@ import RecommendationSystem from '../services/RecommendationSystem';
 import TagInput from '../components/TagInput.vue';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
+import TasteReportCard from '../components/TasteReportCard.vue';
 import HideChildCard from '../components/HideChildCard.vue';
 import TagRulesCard from '../components/TagRulesCard.vue';
 import AiModeCard from '../components/AiModeCard.vue';
@@ -152,7 +154,7 @@ import ChangeLogCard from '../components/ChangeLogCard.vue';
 
 export default {
   name: 'RecommendationSettingsView',
-  components: { HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
+  components: { TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
     return { liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },

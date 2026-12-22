@@ -71,3 +71,31 @@ describe('source diagnosis', () => {
     expect(diagnoseSource({ message: 'Authentication failed' }).code).toBe('key');
   });
 });
+
+import { withWatchLater } from '../src/services/collections.js';
+describe('watch later', () => {
+  it('creates the collection once and never duplicates a post', () => {
+    const post = { id: 5, source: 's' };
+    const once = withWatchLater([], post);
+    expect(once[0].name).toBe('Посмотреть позже');
+    expect(once[0].posts).toHaveLength(1);
+    expect(withWatchLater(once, post)[0].posts).toHaveLength(1);
+  });
+});
+
+import { buildTasteReport } from '../src/services/tasteReport.js';
+describe('taste report', () => {
+  it('counts tags and artists from likes only for the positive side', () => {
+    const now = new Date(2026, 11, 15).getTime();
+    const rows = [
+      { type: 'like', timestamp: now, metadata: { post: { tag_string_general: 'a b', tag_string_artist: 'x' } } },
+      { type: 'favorite', timestamp: now, metadata: { post: { tag_string_general: 'a', tag_string_artist: 'x' } } },
+      { type: 'dislike', timestamp: now, metadata: { post: { tag_string_general: 'c' } } },
+    ];
+    const r = buildTasteReport(rows, { now });
+    expect(r.tags[0]).toEqual(['a', 2]);
+    expect(r.artists[0]).toEqual(['x', 2]);
+    expect(r.disliked[0]).toEqual(['c', 1]);
+    expect(r.trend[r.trend.length - 1].count).toBe(2);
+  });
+});

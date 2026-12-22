@@ -39,3 +39,19 @@ export async function loadCollections() {
 export async function saveCollections(list) {
   await StorageService.storePreferences({ collections: list });
 }
+
+export const WATCH_LATER_ID = 'later';
+
+/** Pure: the list with the post added to the "Посмотреть позже" collection (created on demand). */
+export function withWatchLater(list, post) {
+  let next = list;
+  if (!next.some(c => c.id === WATCH_LATER_ID)) {
+    next = [{ id: WATCH_LATER_ID, name: 'Посмотреть позже', icon: '⏳', createdAt: Date.now(), posts: [] }, ...next];
+  }
+  const target = next.find(c => c.id === WATCH_LATER_ID);
+  return hasPost(target, post) ? next : withToggled(next, WATCH_LATER_ID, post);
+}
+
+export async function addToWatchLater(post) {
+  await saveCollections(withWatchLater(await loadCollections(), post));
+}
