@@ -171,6 +171,7 @@ import { normalizeMedia } from '../services/mediaKinds';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { needsRefererProxy } from '../services/mediaUrl.js';
+import { seenKeys } from '../services/seenIds.js';
 import { cachePost } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
@@ -593,7 +594,7 @@ export default {
         if (newSearch || !this._historyKeys) {
           const viewedHistory = await StorageService.getViewedPosts();
           this.historyContentKeys = new Set(Object.values(viewedHistory).flatMap(entry => contentKeys(entry.data)));
-          this._historyKeys = new Set([...Object.keys(viewedHistory), ...this.historyContentKeys]);
+          this._historyKeys = new Set([...Object.keys(viewedHistory), ...this.historyContentKeys, ...seenKeys()]);
         }
         // Reported/blocked posts, artists, and uploaders must never enter the feed
         const blockSets = await ReportService.getBlockSets();

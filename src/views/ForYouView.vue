@@ -49,6 +49,7 @@
 <script>
 import BooruService from '../services/BooruService';
 import RecommendationSystem from '../services/RecommendationSystem';
+import { seenKeys } from '../services/seenIds.js';
 import StorageService from '../services/StorageService';
 import PostGrid from '../components/PostGrid.vue';
 import SourceChips from '../components/SourceChips.vue';
@@ -88,7 +89,7 @@ export default {
       try {
         // The same art on another site counts as seen too (same file hash)
         const history = await StorageService.getViewedPosts();
-        return new Set([...Object.keys(history), ...Object.values(history).flatMap(e => contentKeys(e && e.data))]);
+        return new Set([...Object.keys(history), ...Object.values(history).flatMap(e => contentKeys(e && e.data)), ...seenKeys()]);
       } catch { return new Set(); }
     },
     async loadSeeds() {
@@ -125,6 +126,7 @@ export default {
       this.loading = true;
       const settings = useSettingsStore();
       const blocked = settings.activeBlacklist || [];
+      await RecommendationSystem.loadRatedKeys(true);
       let hideChildren = true;
       try { hideChildren = ((await StorageService.getPreferences()) || {}).hideChildPosts !== false; } catch { /* default on */ }
       const queries = buildForYouQueries(this.seeds, this.round, this.ratingSuffix(), { combine: !useSettingsStore().aiMode });
@@ -143,6 +145,7 @@ export default {
             // Not what was already seen: viewed before, or shown on an earlier refresh
             if (this.viewed.has(postKey(p)) || contentKeys(p).some(k => this.viewed.has(k) || shownBefore.has(k) || seen.has(k)) || shownBefore.has(key)) continue;
             if (hideChildren && p.parent_id) continue;
+            if (RecommendationSystem.isRated(p)) continue;
             if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;
             seen.add(key); contentKeys(p).forEach(k => seen.add(k)); fresh.push(p);
           }

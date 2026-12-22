@@ -370,12 +370,29 @@ class RecommendationSystem {
       this.tagRules = Array.isArray(preferences.tagRules) ? preferences.tagRules : [];
       this.hideChildPosts = preferences.hideChildPosts !== false;
     } catch { this.tagRules = this.tagRules || []; }
+    await this.loadRatedKeys();
+  }
+
+  /** Arts already marked with like, dislike or favorite never come back as recommendations. */
+  async loadRatedKeys(force = false) {
+    if (!force && this.ratedKeys && Date.now() - (this.ratedKeysAt || 0) < 20000) return;
+    try {
+      const rows = await StorageService.getInteractions(['like', 'dislike', 'favorite']);
+      this.ratedKeys = new Set(rows.map(r => (r.source ? `${r.source}|${r.postId}` : String(r.postId))));
+      this.ratedKeysAt = Date.now();
+    } catch { this.ratedKeys = this.ratedKeys || new Set(); }
+  }
+
+  isRated(post) {
+    if (!post || !this.ratedKeys || !this.ratedKeys.size) return false;
+    return this.ratedKeys.has(post.source ? `${post.source}|${post.id}` : String(post.id)) || this.ratedKeys.has(String(post.id)) && !post.source;
   }
 
   applyContentFilters(posts, { blacklist = [], selectedRatings = [] } = {}) {
     const ratingCodes = new Set(selectedRatings.map(rating => RATING_CODES[rating] || rating));
     let allowed = this.applyClientSideFilters(posts, { blacklist });
     if (this.hideChildPosts !== false) allowed = allowed.filter(post => !post.parent_id);
+    if (this.ratedKeys && this.ratedKeys.size) allowed = allowed.filter(post => !this.isRated(post));
     if (this.tagRules && this.tagRules.length) {
       allowed = allowed.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules));
     }

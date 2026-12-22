@@ -17,6 +17,7 @@ import { isPositiveEngagement } from './signals.js';
 import { db, migrateFromLocalStorage } from './db.js';
 import { profileKey } from './profileKey.js';
 import { writeSourcesFile } from './sourcesFile.js';
+import { markSeen, clearSeen } from './seenIds.js';
 
 // Second copy of sources + logins/API keys outside IndexedDB, so a lost or
 // reset database never makes the user enter them again.
@@ -228,6 +229,7 @@ const trackPostView = async (postId, postData, source = null) => {
       lastViewed: Date.now(),
       data: postData
     }));
+    markSeen(source, postId);
     if (viewedCache) viewedCache[key] = { lastViewed: Date.now(), data: toPlainObject(postData) };
     await pruneHistory(settings && settings.settings ? settings.settings.historyLimit : undefined);
     return true;
@@ -347,6 +349,7 @@ const clearHistory = async () => {
   try {
     await db.viewHistory.clear();
     viewedCache = null;
+    clearSeen();
     return true;
   } catch (error) {
     console.error('Error clearing history:', error);

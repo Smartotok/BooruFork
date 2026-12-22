@@ -24,6 +24,7 @@ import RecommendationSystem from '../services/RecommendationSystem';
 import { useInteractionsStore } from '../stores/interactions';
 import { useSettingsStore } from '../stores/settings';
 import { pickAiQueries } from '../services/aiTaste.js';
+import { seenKeys } from '../services/seenIds.js';
 import { readShown, addShown, pickFresh } from '../services/aiTiles.js';
 
 const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
@@ -47,9 +48,11 @@ export default {
         const suffix = codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
         const blocked = useSettingsStore().activeBlacklist || [];
         let viewed = [];
-        try { const h = await StorageService.getViewedPosts(); viewed = Object.keys(h || {}); } catch { /* ignore */ }
+        try { const h = await StorageService.getViewedPosts(); viewed = [...Object.keys(h || {}), ...seenKeys()]; } catch { /* ignore */ }
         const results = await Promise.allSettled(picked.map(q => BooruService.getPosts({ tags: q + suffix, page: 1 + Math.floor(Math.random() * 5), limit: 30, skipSort: true })));
+        await RecommendationSystem.loadRatedKeys(true);
         const all = results.flatMap(r => (r.status === 'fulfilled' ? r.value || [] : []))
+          .filter(p => !RecommendationSystem.isRated(p))
           .filter(p => !(blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))));
         all.sort(() => Math.random() - 0.5);
         const fresh = pickFresh(all, readShown(), viewed, 6);

@@ -50,3 +50,13 @@ describe('sources file', () => {
       .toEqual({ activeSources: [{ url: 'https://a' }], sourceConfigs: { 'https://a': { apiKey: 'k' } } });
   });
 });
+
+import { serializeSeen, parseSeen } from '../src/services/seenIds.js';
+describe('seen ids', () => {
+  it('stores ids compactly and reads them back', () => {
+    const m = new Map([['https://danbooru.donmai.us', new Set(['36273638', '37388383'])]]);
+    const text = serializeSeen(m);
+    expect(text).toBe('{"https://danbooru.donmai.us":"36273638,37388383"}');
+    expect([...parseSeen(text).get('https://danbooru.donmai.us')]).toEqual(['36273638', '37388383']);
+  });
+});
