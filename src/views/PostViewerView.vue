@@ -363,6 +363,8 @@ export default {
         this.currentPostIndex = closestPostIndex;
         // The runway moved: make sure the clips about to scroll in are loading.
         this.primeNeighbouringVideos();
+        this.processVideoUrls(this.posts);
+        this.loadMoreIfNeeded();
         const currentPost = this.posts[this.currentPostIndex];
         if (currentPost) {
           // Video elements are registered by setVideoRef, keyed by post id
@@ -375,6 +377,21 @@ export default {
       }
       // Sync visibility on every scroll for reliability
       this.syncVisiblePosts();
+    },
+    /** Search results keep loading while you swipe, so you never have to go back to the grid. */
+    async loadMoreIfNeeded() {
+      if (this.source !== 'search' || this._loadingMore) return;
+      const session = getSearchSession();
+      if (!session || typeof session.loadMore !== 'function') return;
+      if (this.currentPostIndex < this.posts.length - 4) return;
+      this._loadingMore = true;
+      try {
+        const all = await session.loadMore();
+        const known = new Set(this.posts.map(p => `${p.source}|${p.id}`));
+        const fresh = (all || []).filter(p => p && p.id && !known.has(`${p.source}|${p.id}`));
+        if (fresh.length) this.posts = [...this.posts, ...fresh];
+      } catch { /* the grid screen reports errors */ }
+      this._loadingMore = false;
     },
     observePosts() {
       if (!this.observer) return;
@@ -602,7 +619,12 @@ export default {
         else video.pause();
     },
     async processVideoUrls(posts) {
+      // Only clips near the one on screen are downloaded: fetching every video of a
+      // long list at once filled the phone's memory (2 GB) and froze the app.
+      const around = this.currentPostIndex;
+      const near = new Set(this.posts.filter((_, i) => i >= around - 1 && i <= around + 2));
       for (const post of posts) {
+        if (!near.has(post)) continue;
         if (this.isVideo(post) && post.file_url) {
           if (this.videoBlobUrls[post.file_url]) continue;
           // Skip if already known to fail the proxy

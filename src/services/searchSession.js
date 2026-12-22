@@ -9,7 +9,8 @@ export function getSearchSession() {
 }
 
 export function setSearchSession(next) {
-  Object.assign(session, next);
+  // loadMore belongs to the screen that set it: never keep one from an earlier screen
+  Object.assign(session, { loadMore: null }, next);
 }
 
 // "Similar to this art": tags handed to the tag search for its next opening

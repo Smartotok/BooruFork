@@ -49,6 +49,7 @@
 </template>
 
 <script>
+import { postMatchesMedia } from '../services/mediaKinds';
 import BooruService from '../services/BooruService';
 import AuthorUpdates from '../components/AuthorUpdates.vue';
 import SavedSearches from '../components/SavedSearches.vue';
@@ -149,6 +150,7 @@ export default {
             // Not what was already seen: viewed before, or shown on an earlier refresh
             if (this.viewed.has(postKey(p)) || contentKeys(p).some(k => this.viewed.has(k) || shownBefore.has(k) || seen.has(k)) || shownBefore.has(key)) continue;
             if (hideChildren && p.parent_id) continue;
+            if (settings.mediaType && !postMatchesMedia(p, settings.mediaType)) continue;
             if (RecommendationSystem.isRated(p)) continue;
             if (RecommendationSystem.minScore > 0 && Number.isFinite(Number(p.score)) && Number(p.score) < RecommendationSystem.minScore) continue;
             if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;
@@ -182,7 +184,7 @@ export default {
       if (tag) this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' ') } });
     },
     open({ post, index }) {
-      setSearchSession({ posts: this.posts });
+      setSearchSession({ posts: this.posts, loadMore: async () => { await this.loadMore(); return this.posts; } });
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: post.id } });
     },
   },

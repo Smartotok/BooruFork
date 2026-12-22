@@ -34,6 +34,7 @@
 </template>
 
 <script>
+import { filterBrowsePosts } from '../services/searchFilters';
 import BooruService from '../services/BooruService';
 import PostGrid from '../components/PostGrid.vue';
 import SourceChips from '../components/SourceChips.vue';
@@ -91,7 +92,8 @@ export default {
         const batch = await BooruService.getPosts({ tags: this.queryString(), page: this.page, limit: PAGE_SIZE, skipSort: true, sources });
         if (!batch || batch.length === 0) this.done = true;
         const seen = new Set(this.posts.map(p => `${p.source}|${p.id}`));
-        const fresh = (batch || []).filter(p => p && p.id && !seen.has(`${p.source}|${p.id}`)
+        const filtered = await filterBrowsePosts(batch || []);
+        const fresh = filtered.filter(p => p && p.id && !seen.has(`${p.source}|${p.id}`)
           && !(blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))));
         this.posts = [...this.posts, ...fresh];
         this.page += 1;
@@ -106,7 +108,7 @@ export default {
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 600) this.loadMore();
     },
     open({ post, index }) {
-      setSearchSession({ posts: this.posts });
+      setSearchSession({ posts: this.posts, loadMore: async () => { await this.loadMore(); return this.posts; } });
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: post.id } });
     },
   },
