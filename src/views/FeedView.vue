@@ -170,6 +170,7 @@ import { mapState } from 'pinia';
 import { normalizeMedia } from '../services/mediaKinds';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
+import { needsRefererProxy } from '../services/mediaUrl.js';
 import { cachePost } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
@@ -973,7 +974,12 @@ export default {
     imagePreloadTier(post) {
       const distance = this.postIndexes.get(post) - this.currentPostIndex;
       // Traffic saving: the original only for the art on screen, samples just around it
-      if (this.saveTraffic) return { loadSample: distance >= -1 && distance <= 2, loadFull: distance === 0 };
+      if (this.saveTraffic) {
+        // Boorus that need a Referer (Gelbooru) pass every file through a slow native
+        // download: the ~850px sample is enough there; the original is one tap away.
+        const slowHost = needsRefererProxy(post.file_url) && !!(post.sample_file_url || post.large_file_url);
+        return { loadSample: distance >= -1 && distance <= 2, loadFull: !slowHost && distance === 0 };
+      }
       return {
         loadSample: distance >= -2 && distance <= 4,
         loadFull: distance >= -1 && distance <= 1,
