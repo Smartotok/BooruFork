@@ -28,6 +28,8 @@ export const useSettingsStore = defineStore('settings', {
         disableHistory: false,
         // How many viewed posts are remembered (0 = all)
         historyLimit: 10,
+        // Arts marked like / dislike / favorite never come back as recommendations
+        hideRatedPosts: true,
         // Keep viewed arts on the phone so they can be opened without internet
         offlineCache: false,
         // Load less: fewer arts ahead, originals only for the art on screen, videos buffer only when opened
@@ -250,6 +252,7 @@ export const useSettingsStore = defineStore('settings', {
                     disableScrollAnimation: this.disableScrollAnimation,
                     disableHistory: this.disableHistory,
                     historyLimit: this.historyLimit,
+                    hideRatedPosts: this.hideRatedPosts,
                     offlineCache: this.offlineCache,
                     saveTraffic: this.saveTraffic,
                     upvoteOnFavorite: this.upvoteOnFavorite,

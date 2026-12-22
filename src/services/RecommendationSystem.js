@@ -377,6 +377,8 @@ class RecommendationSystem {
   async loadRatedKeys(force = false) {
     if (!force && this.ratedKeys && Date.now() - (this.ratedKeysAt || 0) < 20000) return;
     try {
+      const saved = await StorageService.loadAppSettings();
+      if (saved && saved.settings && saved.settings.hideRatedPosts === false) { this.ratedKeys = new Set(); this.ratedKeysAt = Date.now(); return; }
       const rows = await StorageService.getInteractions(['like', 'dislike', 'favorite']);
       this.ratedKeys = new Set(rows.map(r => (r.source ? `${r.source}|${r.postId}` : String(r.postId))));
       this.ratedKeysAt = Date.now();
