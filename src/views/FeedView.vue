@@ -300,7 +300,7 @@ export default {
     postIndexes() {
       return new Map(this.posts.map((post, index) => [post, index]));
     },
-    ...mapState(useSettingsStore, ['autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos', 'debugMode', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'mediaType', 'aiTaggingEnabled', 'showWhyChips', 'focusMode', 'avoidedTags']),
+    ...mapState(useSettingsStore, ['autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos', 'debugMode', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'saveTraffic', 'mediaType', 'aiTaggingEnabled', 'showWhyChips', 'focusMode', 'avoidedTags']),
     ...mapState(usePlayerStore, ['volume', 'muted', 'defaultMuted']),
     // Override rules and enabled plugins; the watcher refills the feed when
     // they change.
@@ -965,6 +965,8 @@ export default {
     // full original for a back-glance.
     imagePreloadTier(post) {
       const distance = this.postIndexes.get(post) - this.currentPostIndex;
+      // Traffic saving: the original only for the art on screen, samples just around it
+      if (this.saveTraffic) return { loadSample: distance >= -1 && distance <= 2, loadFull: distance === 0 };
       return {
         loadSample: distance >= -2 && distance <= 4,
         loadFull: distance >= -1 && distance <= 1,
@@ -976,10 +978,12 @@ export default {
     // visible post's video still buffers fully ahead of playback.
     videoPreloadAttr(post) {
       const distance = this.postIndexes.get(post) - this.currentPostIndex;
+      if (this.saveTraffic) return distance === 0 ? 'auto' : 'metadata';
       const near = distance >= -VIDEO_FRAME_RUNWAY_BEHIND && distance <= VIDEO_FRAME_RUNWAY_AHEAD;
       return near ? 'auto' : 'metadata';
     },
     primeNeighbouringVideos() {
+      if (this.saveTraffic) return undefined;
       // The preload attribute is only a hint and phones ignore one set after the
       // element was created, which leaves a clip entering the viewport with no
       // frame to show. Loading the runway explicitly keeps the stand-in canvas

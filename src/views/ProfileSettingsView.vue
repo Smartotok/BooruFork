@@ -712,6 +712,21 @@
               <p class="text-xs text-gray-500 mt-2">Leave empty to use the default: a BooruRamen folder inside your Downloads folder.</p>
             </div>
 
+            <!-- Save traffic -->
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
+              <div>
+                <span class="font-medium">Экономия трафика</span>
+                <p class="text-xs text-gray-400 mt-1">Оригинал загружается только для арта на экране, заранее подгружается меньше соседних артов, видео не буферизуются заранее. Если арты стали грузиться хуже — выключите.</p>
+              </div>
+              <button
+                @click="saveTraffic = !saveTraffic; saveSettings()"
+                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                :class="saveTraffic ? 'bg-pink-600' : 'bg-gray-600'"
+              >
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="saveTraffic ? 'translate-x-6' : 'translate-x-1'"></span>
+              </button>
+            </div>
+
             <!-- Upvote on favorite -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
               <div>
@@ -1060,7 +1075,7 @@ export default {
   },
   computed: {
     ...mapWritableState(useSettingsStore, [
-      'disableHistory', 'offlineCache', 'upvoteOnFavorite', 'debugMode', 'customSources', 'activeSource',
+      'disableHistory', 'offlineCache', 'upvoteOnFavorite', 'saveTraffic', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
       'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',

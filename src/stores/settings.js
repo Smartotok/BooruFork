@@ -28,6 +28,8 @@ export const useSettingsStore = defineStore('settings', {
         disableHistory: false,
         // Keep viewed arts on the phone so they can be opened without internet
         offlineCache: false,
+        // Load less: fewer arts ahead, originals only for the art on screen, videos buffer only when opened
+        saveTraffic: true,
         // Favoriting on Danbooru also gives the post a +1 vote
         upvoteOnFavorite: true,
         aiTaggingEnabled: false,
@@ -246,6 +248,7 @@ export const useSettingsStore = defineStore('settings', {
                     disableScrollAnimation: this.disableScrollAnimation,
                     disableHistory: this.disableHistory,
                     offlineCache: this.offlineCache,
+                    saveTraffic: this.saveTraffic,
                     upvoteOnFavorite: this.upvoteOnFavorite,
                     aiTaggingEnabled: this.aiTaggingEnabled,
                     doubleTapToLike: this.doubleTapToLike,
