@@ -104,6 +104,22 @@
             </button>
 
             <button
+              @click="navigateTo('whatsnew')"
+              class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+            >
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-pink-600/20 flex items-center justify-center text-lg">🆕</div>
+                <div class="text-left">
+                  <div class="font-medium">Что нового</div>
+                  <div class="text-xs text-gray-400">Что появилось в приложении</div>
+                </div>
+              </div>
+              <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </button>
+
+            <button
               @click="navigateTo('advanced')"
               class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
             >
@@ -123,6 +139,16 @@
                 <path d="M9 18l6-6-6-6"/>
               </svg>
             </button>
+          </div>
+        </div>
+
+        <!-- What's new -->
+        <div v-else-if="currentPage === 'whatsnew'" key="whatsnew" class="p-4 space-y-3">
+          <div v-for="block in whatsNew" :key="block.title" class="bg-gray-800 rounded-lg p-4">
+            <h2 class="text-lg font-medium mb-2">{{ block.title }}</h2>
+            <ul class="list-disc pl-5 space-y-1 text-sm text-gray-200">
+              <li v-for="item in block.items" :key="item">{{ item }}</li>
+            </ul>
           </div>
         </div>
 
@@ -1012,6 +1038,7 @@ import { getLanguage, setLanguage } from '../i18n/index.js';
 import ReportService from '../services/ReportService';
 import RecommendationSystem, { COMMON_TAGS } from '../services/RecommendationSystem';
 
+import { WHATS_NEW } from '../services/whatsNew.js';
 import { diagnoseSource } from '../services/sourceDiagnosis.js';
 import BooruService from '../services/BooruService';
 import { DanbooruAdapter, GelbooruAdapter, MoebooruAdapter, PixivAdapter } from '../services/BooruAdapters';
@@ -1063,6 +1090,7 @@ export default {
       isTestingAuth: false,
       authTestResult: null,
       testResults: [],
+      whatsNew: WHATS_NEW,
       sourceReason: {},
       repairing: false,
       sourceStatus: {},
@@ -1158,6 +1186,7 @@ export default {
         reported: 'Reported & Blocked',
         download: 'Download',
         advanced: 'Advanced',
+        whatsnew: 'Что нового',
       };
       return titles[this.currentPage] || 'Settings';
     },
