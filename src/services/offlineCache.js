@@ -71,3 +71,18 @@ export async function isPostCached(post) {
   if (!hasCaches() || !post) return false;
   try { return !!(await (await caches.open(cacheName())).match(metaUrl(keyOf(post)))); } catch { return false; }
 }
+
+/** Pure: posts that carry every typed tag (space separated), or all of them for an empty filter. */
+export function filterByTags(posts, text) {
+  const wanted = String(text || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!wanted.length) return posts;
+  return posts.filter(p => {
+    const tags = new Set(String(p.tag_string || '').split(' '));
+    return wanted.every(t => tags.has(t));
+  });
+}
+
+export async function clearOfflineCache() {
+  if (!hasCaches()) return;
+  try { await caches.delete(cacheName()); } catch { /* ignore */ }
+}

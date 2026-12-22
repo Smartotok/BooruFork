@@ -118,3 +118,30 @@ describe('similar search', () => {
     expect(t).toEqual(['kantoku', 'a', 'b', 'red_dress', 'garden', 'ribbon']);
   });
 });
+
+import { withSaved, withoutSaved } from '../src/services/savedSearches.js';
+describe('saved searches', () => {
+  it('normalizes, skips duplicates and removes', () => {
+    const a = withSaved([], ' Hatsune_Miku,  blue_hair ');
+    expect(a).toEqual([{ query: 'hatsune_miku blue_hair' }]);
+    expect(withSaved(a, 'hatsune_miku blue_hair')).toHaveLength(1);
+    expect(withoutSaved(a, 'hatsune_miku blue_hair')).toEqual([]);
+  });
+});
+
+import { filterByTags } from '../src/services/offlineCache.js';
+describe('offline filter', () => {
+  it('keeps posts that carry every typed tag', () => {
+    const posts = [{ id: 1, tag_string: 'a b' }, { id: 2, tag_string: 'a' }];
+    expect(filterByTags(posts, 'a b').map(p => p.id)).toEqual([1]);
+    expect(filterByTags(posts, '')).toHaveLength(2);
+  });
+});
+
+import { countNew } from '../src/services/authorUpdates.js';
+describe('author updates', () => {
+  it('counts posts newer than the last seen id', () => {
+    expect(countNew([{ id: 10 }, { id: 8 }, { id: 5 }], 7)).toMatchObject({ count: 2, newest: 10 });
+    expect(countNew([{ id: 10 }], 0)).toMatchObject({ first: true, newest: 10 });
+  });
+});

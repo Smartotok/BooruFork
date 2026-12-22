@@ -17,6 +17,8 @@
     </div>
 
     <div class="px-4 mt-3"><TagInput placeholder="Быстрый поиск по тегу…" button-label="Найти" @submit="quickSearch" /></div>
+    <SavedSearches />
+    <AuthorUpdates />
 
     <div v-if="dailyPicks.length" class="px-4 mt-3 fade-in" data-daily-picks>
       <div class="text-sm font-semibold mb-2">⭐ Подборка дня</div>
@@ -48,6 +50,8 @@
 
 <script>
 import BooruService from '../services/BooruService';
+import AuthorUpdates from '../components/AuthorUpdates.vue';
+import SavedSearches from '../components/SavedSearches.vue';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { seenKeys } from '../services/seenIds.js';
 import StorageService from '../services/StorageService';
@@ -74,7 +78,7 @@ const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit
 
 export default {
   name: 'ForYouView',
-  components: { PostGrid, SourceChips, RecommendedPools, TagInput, DescribeSearch },
+  components: { AuthorUpdates, SavedSearches, PostGrid, SourceChips, RecommendedPools, TagInput, DescribeSearch },
   data() {
     return { dailyPicks: readDailyPicks(), viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
   },

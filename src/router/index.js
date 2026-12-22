@@ -11,6 +11,7 @@ import ProfileAnalyticsView from '../views/ProfileAnalyticsView.vue';
 import RecommendationSettingsView from '../views/RecommendationSettingsView.vue';
 import ForYouView from '../views/ForYouView.vue';
 import MyCollectionsView from '../views/MyCollectionsView.vue';
+import OfflineView from '../views/OfflineView.vue';
 import TagSearchView from '../views/TagSearchView.vue';
 import PostBrowseView from '../views/PostBrowseView.vue';
 import CollectionView from '../views/CollectionView.vue';
@@ -64,6 +65,11 @@ const routes = [
     path: '/profile/collections',
     name: 'MyCollections',
     component: MyCollectionsView,
+  },
+  {
+    path: '/profile/offline',
+    name: 'OfflineSaved',
+    component: OfflineView,
   },
   {
     path: '/profile/analytics',
