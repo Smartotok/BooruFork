@@ -12,7 +12,13 @@
     <!-- Post feed -->
     <div class="h-full overflow-y-auto snap-y snap-mandatory" ref="feedContainer" :style="containerStyle">
       <div v-if="loading" class="h-full flex items-center justify-center">
-        <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-pink-600"></div>
+        <div class="flex flex-col items-center gap-3 px-6 text-center">
+          <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-pink-600"></div>
+          <template v-if="slowLoad">
+            <p class="text-sm text-gray-300">Что-то долго. Проверьте интернет и источники (Профиль → Источники: кружок должен быть зелёным).</p>
+            <button class="px-4 py-2 rounded-lg bg-pink-600 text-sm" @click="slowLoad = false; fetchPosts(true)">Повторить</button>
+          </template>
+        </div>
       </div>
 
       <div v-else-if="posts.length === 0" class="h-full flex items-center justify-center">
@@ -225,6 +231,7 @@ export default {
       loading: true,
       page: 1,
       currentPostIndex: 0,
+      slowLoad: false,
       currentPostKey: null,
       tags: 'rating:general',
       sort: 'score',
@@ -1423,6 +1430,7 @@ export default {
     });
   },
   beforeUnmount() {
+    clearTimeout(this._slowTimer);
     window.removeEventListener('booru-advance', this.onAdvanceRequest);
     clearTimeout(this._revisitTimer);
     clearTimeout(this._whyChipTimer);
@@ -1450,6 +1458,11 @@ export default {
     Object.values(this.videoBlobUrls).forEach(revokeBlobUrl);
   },
   watch: {
+    loading(on) {
+      clearTimeout(this._slowTimer);
+      this.slowLoad = false;
+      if (on) this._slowTimer = setTimeout(() => { if (this.loading) this.slowLoad = true; }, 20000);
+    },
     // Turning chips off, or entering focus mode, clears one already on screen.
     showWhyChips(on) {
       if (!on) this.hideWhyChip();
