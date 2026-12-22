@@ -199,6 +199,19 @@ const getPreferences = async () => {
  * @param {Object} postData - The full post data object
  * @param {string} source - The source URL (e.g., 'https://danbooru.donmai.us')
  */
+/** Keeps only the newest `limit` viewed posts (default 10; 0 = no limit). */
+const pruneHistory = async (limit) => {
+  const max = Number.isFinite(limit) ? limit : 10;
+  if (max <= 0) return;
+  try {
+    const count = await db.viewHistory.count();
+    if (count <= max) return;
+    const oldKeys = await db.viewHistory.orderBy('lastViewed').limit(count - max).primaryKeys();
+    await db.viewHistory.bulkDelete(oldKeys);
+    if (viewedCache) for (const k of oldKeys) delete viewedCache[k];
+  } catch { /* best-effort */ }
+};
+
 const trackPostView = async (postId, postData, source = null) => {
   // Only track view if history is not disabled in settings
   const settings = await loadAppSettings();
@@ -216,6 +229,7 @@ const trackPostView = async (postId, postData, source = null) => {
       data: postData
     }));
     if (viewedCache) viewedCache[key] = { lastViewed: Date.now(), data: toPlainObject(postData) };
+    await pruneHistory(settings && settings.settings ? settings.settings.historyLimit : undefined);
     return true;
   } catch (error) {
     console.error('Error tracking post view:', error);

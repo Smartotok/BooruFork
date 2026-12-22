@@ -833,6 +833,21 @@
               </div>
             </div>
 
+            <!-- History limit -->
+            <div class="flex items-center justify-between gap-3 p-4 bg-gray-800 rounded-lg">
+              <div class="flex flex-col">
+                <span class="font-medium">Сколько просмотренных помнить</span>
+                <span class="text-sm text-gray-400">Чем меньше, тем легче приложению, но уже виденные арты будут чаще возвращаться в ленту.</span>
+              </div>
+              <select v-model.number="historyLimit" class="bg-gray-700 rounded px-2 py-1 text-sm" @change="saveSettings()">
+                <option :value="10">10</option>
+                <option :value="50">50</option>
+                <option :value="200">200</option>
+                <option :value="1000">1000</option>
+                <option :value="0">Все</option>
+              </select>
+            </div>
+
             <!-- Disable History -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleHistory">
               <div class="flex flex-col">
@@ -1075,7 +1090,7 @@ export default {
   },
   computed: {
     ...mapWritableState(useSettingsStore, [
-      'disableHistory', 'offlineCache', 'upvoteOnFavorite', 'saveTraffic', 'debugMode', 'customSources', 'activeSource',
+      'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'saveTraffic', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
       'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',
