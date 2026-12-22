@@ -15,6 +15,22 @@
 import { recordPrefsChange } from './changeLog.js';
 import { isPositiveEngagement } from './signals.js';
 import { db, migrateFromLocalStorage } from './db.js';
+import { profileKey } from './profileKey.js';
+
+// Second copy of sources + logins/API keys outside IndexedDB, so a lost or
+// reset database never makes the user enter them again.
+const SOURCES_BACKUP_KEY = () => profileKey('booru-sources-backup');
+const mirrorSources = (prefs) => {
+  try {
+    const keys = ['activeSources', 'sourceConfigs', 'customSources'];
+    if (!prefs || !keys.some(k => prefs[k] !== undefined)) return;
+    const old = JSON.parse(localStorage.getItem(SOURCES_BACKUP_KEY()) || '{}');
+    const next = { ...old };
+    for (const k of keys) if (prefs[k] !== undefined) next[k] = prefs[k];
+    localStorage.setItem(SOURCES_BACKUP_KEY(), JSON.stringify(next));
+  } catch { /* best-effort */ }
+};
+const readSourcesBackup = () => { try { return JSON.parse(localStorage.getItem(SOURCES_BACKUP_KEY()) || 'null'); } catch { return null; } };
 
 // Run migration on module load
 migrateFromLocalStorage();
@@ -143,6 +159,7 @@ const storePreferences = async (preferences) => {
   try {
     const current = await db.preferences.get('singleton') || { id: 'singleton' };
     await db.preferences.put(toPlainObject({ ...current, ...preferences }));
+    mirrorSources(preferences);
     try { recordPrefsChange(current, preferences); } catch { /* the journal is best-effort */ }
     return true;
   } catch (error) {
@@ -156,8 +173,18 @@ const storePreferences = async (preferences) => {
  */
 const getPreferences = async () => {
   try {
-    const prefs = await db.preferences.get('singleton');
-    return prefs ? { ...prefs, id: undefined } : {};
+    const prefs = (await db.preferences.get('singleton')) || {};
+    const out = { ...prefs, id: undefined };
+    const backup = readSourcesBackup();
+    if (backup) {
+      // Restore whatever the database lost
+      if (!(Array.isArray(out.activeSources) && out.activeSources.length) && Array.isArray(backup.activeSources)) out.activeSources = backup.activeSources;
+      if (!out.sourceConfigs || !Object.keys(out.sourceConfigs).length) { if (backup.sourceConfigs) out.sourceConfigs = backup.sourceConfigs; }
+      if (!(Array.isArray(out.customSources) && out.customSources.length) && Array.isArray(backup.customSources)) out.customSources = backup.customSources;
+    } else if (out.activeSources || out.sourceConfigs) {
+      mirrorSources(out);
+    }
+    return out;
   } catch (error) {
     console.error('Error getting preferences:', error);
     return {};

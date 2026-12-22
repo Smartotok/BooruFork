@@ -1283,10 +1283,12 @@ export default {
 
     // Source Methods
     isSourceActive(source) {
-      return this.localActiveSources.some(s => s.url === source.url);
+      const norm = u => String(u || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      return this.localActiveSources.some(s => norm(s.url) === norm(source.url));
     },
     toggleSource(source) {
-      const index = this.localActiveSources.findIndex(s => s.url === source.url);
+      const normU = u => String(u || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      const index = this.localActiveSources.findIndex(s => normU(s.url) === normU(source.url));
       if (index > -1) {
         this.localActiveSources.splice(index, 1);
       } else {
