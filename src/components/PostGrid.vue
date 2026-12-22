@@ -12,10 +12,10 @@
     <div 
       v-for="(post, index) in posts" 
       :key="post.id" 
-      class="relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer"
+      class="relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer" style="content-visibility:auto;contain-intrinsic-size:160px"
       @click="emitPostClick(post, index)"
     >
-      <BooruImage :src="post.preview_file_url || post.file_url" :alt="post.tag_string" class="w-full h-full object-cover" />
+      <BooruImage :src="post.preview_file_url || post.file_url" :alt="post.tag_string" class="w-full h-full object-cover" loading="lazy" decoding="async" />
     </div>
   </div>
 </template>

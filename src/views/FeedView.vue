@@ -10,6 +10,7 @@
 <template>
   <div class="w-full relative overflow-hidden" :style="feedContainerStyle">
     <!-- Post feed -->
+    <div v-if="offlineMode" class="absolute top-2 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-black/70 text-xs text-white">📴 Нет сети — показано сохранённое</div>
     <div class="h-full overflow-y-auto snap-y snap-mandatory" ref="feedContainer" :style="containerStyle">
       <div v-if="loading" class="h-full flex items-center justify-center">
         <div class="flex flex-col items-center gap-3 px-6 text-center">
@@ -172,7 +173,7 @@ import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { needsRefererProxy } from '../services/mediaUrl.js';
 import { seenKeys } from '../services/seenIds.js';
-import { cachePost, prefetchPosts } from '../services/offlineCache.js';
+import { cachePost, prefetchPosts, isOffline, loadOfflinePosts } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
 import StorageService from '../services/StorageService';
@@ -241,6 +242,7 @@ export default {
       isFetching: false,
       lastPostY: 0,
       observer: null,
+      offlineMode: false,
       videoBlobUrls: {}, // Map of original URL -> blob URL for Tauri production
       // Local tracking for video elements to interactions
       videoElements: {}, 
@@ -504,8 +506,16 @@ export default {
       return this.videoBlobUrls[post.file_url] || post.file_url;
     },
     async processVideoUrls(posts) {
-      // Pre-fetch video URLs as blobs for Tauri production
+      // Only videos near the current one: downloading a whole batch eats RAM
+      const at = Math.max(this.currentPostIndex, 0);
+      const near = new Set(this.posts.slice(Math.max(0, at - 1), at + 3));
+      // Free the blobs of videos that are far behind
+      const keep = new Set(this.posts.slice(Math.max(0, at - 3), at + 6).map(p => p.file_url));
+      for (const url of Object.keys(this.videoBlobUrls)) {
+        if (!keep.has(url)) { revokeBlobUrl(this.videoBlobUrls[url]); delete this.videoBlobUrls[url]; }
+      }
       for (const post of posts) {
+        if (!near.has(post)) continue;
         if (this.isVideoPost(post) && post.file_url) {
            // If we already have a blob, skip (avoid redundant work)
            if (this.videoBlobUrls[post.file_url]) continue;
@@ -629,6 +639,17 @@ export default {
           }
         }
       
+        // No network: show what was saved for offline instead of a blank spinner
+        if (isOffline()) {
+          if (!this.posts.length) {
+            const saved = await loadOfflinePosts();
+            if (saved.length) { this.posts = saved; this.offlineMode = true; }
+          }
+          this.hasMorePosts = false;
+          return;
+        }
+        this.offlineMode = false;
+
         if (!this.hasMorePosts) return;
 
         let newPosts = [];
@@ -862,6 +883,7 @@ export default {
         (calculatedIndex !== this.currentPostIndex || currentPostKey !== this.currentPostKey)
       ) {
         this.currentPostIndex = calculatedIndex;
+        this.processVideoUrls(this.posts);
         this.currentPostKey = currentPostKey;
         this.showWhyChip(currentPost);
         // The window moved: make sure the clips about to scroll in are loading.
@@ -1281,6 +1303,8 @@ export default {
     this.unsubscribeMode = recommendationSystem.subscribeMode(this.onRecommendationModeChanged);
     this.$refs.feedContainer.addEventListener('scroll', this.handleScroll, { passive: true });
     this.$refs.feedContainer.addEventListener('wheel', this._onWheel, { passive: false });
+    this._onOnline = () => { if (this.offlineMode) { this.hasMorePosts = true; this.fetchPosts(true); } };
+    window.addEventListener('online', this._onOnline);
     window.addEventListener('keydown', this.onShortcutKey);
     window.addEventListener('booru-advance', this.onAdvanceRequest);
     document.addEventListener('visibilitychange', this.onFeedVisibility);
@@ -1455,6 +1479,7 @@ export default {
     clearTimeout(this.sessionRankTimer);
     this.$refs.feedContainer.removeEventListener('scroll', this.handleScroll);
     this.$refs.feedContainer.removeEventListener('wheel', this._onWheel);
+    window.removeEventListener('online', this._onOnline);
     window.removeEventListener('keydown', this.onShortcutKey);
     document.removeEventListener('visibilitychange', this.onFeedVisibility);
     if (this.observer) {
