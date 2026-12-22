@@ -28,6 +28,8 @@ export const useSettingsStore = defineStore('settings', {
         disableHistory: false,
         // Keep viewed arts on the phone so they can be opened without internet
         offlineCache: false,
+        // Favoriting on Danbooru also gives the post a +1 vote
+        upvoteOnFavorite: true,
         aiTaggingEnabled: false,
         // Post interaction feedback: the double-tap gesture and the burst
         // played over a post's media for each kind of interaction
@@ -244,6 +246,7 @@ export const useSettingsStore = defineStore('settings', {
                     disableScrollAnimation: this.disableScrollAnimation,
                     disableHistory: this.disableHistory,
                     offlineCache: this.offlineCache,
+                    upvoteOnFavorite: this.upvoteOnFavorite,
                     aiTaggingEnabled: this.aiTaggingEnabled,
                     doubleTapToLike: this.doubleTapToLike,
                     showLikeAnimation: this.showLikeAnimation,

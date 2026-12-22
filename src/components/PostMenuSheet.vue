@@ -181,7 +181,9 @@ export default {
         } else {
           await this.adapter.addFavorite(this.post.id);
           this.favorited = true;
-          this.say('Добавлено в любимое на Danbooru.');
+          let voted = false;
+          if (useSettingsStore().upvoteOnFavorite) voted = await this.adapter.upvote(this.post.id);
+          this.say(voted ? 'Добавлено в любимое на Danbooru и поставлен плюс арту.' : 'Добавлено в любимое на Danbooru.');
         }
       } catch (e) {
         this.say('Не получилось: ' + (e && e.message ? e.message : 'ошибка сети'), true);

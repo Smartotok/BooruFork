@@ -297,6 +297,16 @@ export class DanbooruAdapter extends BooruAdapter {
         }
     }
 
+    /** +1 vote on the post (Danbooru allows one vote per account; a repeat is harmless). */
+    async upvote(postId) {
+        try {
+            await this.apiWrite('POST', `/posts/${encodeURIComponent(postId)}/votes.json`, { score: 1 });
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
     async removeFavorite(postId) {
         await this.apiWrite('DELETE', `/favorites/${encodeURIComponent(postId)}.json`);
     }
