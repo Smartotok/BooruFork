@@ -42,6 +42,7 @@
 import { setPendingSearch, similarTags } from '../services/searchSession.js';
 import { addToWatchLater } from '../services/collections.js';
 import { cachePost } from '../services/offlineCache.js';
+import ReportService from '../services/ReportService';
 import BooruService from '../services/BooruService';
 import { copyToClipboard } from '../services/ShareService';
 import { hostOf } from '../services/feedInfo';
@@ -74,6 +75,7 @@ export default {
       const list = modesOrDefault(st.feedModes);
       return (list.find(m => m.id === st.activeModeId) || list[0]).name;
     },
+    authorTag() { return String((this.post && this.post.tag_string_artist) || '').split(' ').filter(Boolean)[0] || ''; },
     visibleItems() {
       const items = [
         { id: 'comments', icon: '💬', label: 'Комментарии' },
@@ -102,6 +104,7 @@ export default {
         { id: 'slideshow', icon: this.slideshow ? '⏹️' : '▶️', label: this.slideshow ? 'Остановить слайд-шоу' : 'Слайд-шоу' },
       );
       if (this.isDanbooru) items.push({ id: 'profile', icon: '👤', label: 'Профиль Danbooru' });
+      if (this.authorTag) items.push({ id: 'blockAuthor', icon: '🚫', label: `Скрыть автора «${this.authorTag.replace(/_/g, ' ')}»` });
       items.push({ id: 'settings', icon: '⚙️', label: 'Настройки' });
       return items;
     },
@@ -142,6 +145,11 @@ export default {
           setPendingSearch(tags);
           this.$emit('close');
           this.$router.push('/profile/search');
+          break;
+        }
+        case 'blockAuthor': {
+          await ReportService.reportArtist(this.authorTag);
+          this.say(`Автор «${this.authorTag}» скрыт. Вернуть: Настройки → Reported & Blocked.`);
           break;
         }
         case 'later': {
