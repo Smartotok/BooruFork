@@ -38,6 +38,8 @@ export const useSettingsStore = defineStore('settings', {
         offlineCache: false,
         // Load less: fewer arts ahead, originals only for the art on screen, videos buffer only when opened
         saveTraffic: true,
+        // Hide arts already seen in ANY profile of this phone
+        onlyNew: false,
         // Favoriting on Danbooru also gives the post a +1 vote
         upvoteOnFavorite: true,
         aiTaggingEnabled: false,
@@ -261,6 +263,7 @@ export const useSettingsStore = defineStore('settings', {
                     minScore: this.minScore,
                     offlineCache: this.offlineCache,
                     saveTraffic: this.saveTraffic,
+                    onlyNew: this.onlyNew,
                     upvoteOnFavorite: this.upvoteOnFavorite,
                     aiTaggingEnabled: this.aiTaggingEnabled,
                     doubleTapToLike: this.doubleTapToLike,

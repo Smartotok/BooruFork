@@ -10,6 +10,7 @@
 <template>
   <div class="w-full relative overflow-hidden" :style="feedContainerStyle">
     <!-- Post feed -->
+    <div v-if="trafficNote" class="absolute top-10 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-black/70 text-xs text-white">🐢 Слабая сеть — включена экономия трафика</div>
     <div v-if="offlineMode" class="absolute top-2 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-black/70 text-xs text-white">📴 Нет сети — показано сохранённое</div>
     <div class="h-full overflow-y-auto snap-y snap-mandatory" ref="feedContainer" :style="containerStyle">
       <div v-if="loading" class="h-full flex items-center justify-center">
@@ -172,7 +173,7 @@ import { normalizeMedia } from '../services/mediaKinds';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { needsRefererProxy } from '../services/mediaUrl.js';
-import { seenKeys } from '../services/seenIds.js';
+import { seenKeys, allProfilesSeenKeys } from '../services/seenIds.js';
 import { cachePost, prefetchPosts, isOffline, loadOfflinePosts } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
@@ -243,6 +244,7 @@ export default {
       lastPostY: 0,
       observer: null,
       offlineMode: false,
+      trafficNote: false,
       videoBlobUrls: {}, // Map of original URL -> blob URL for Tauri production
       // Local tracking for video elements to interactions
       videoElements: {}, 
@@ -391,6 +393,10 @@ export default {
   },
   // beforeUpdate removed to prevent clearing refs and causing infinite loops/resetting state
   async created() {
+    try {
+      const c = typeof navigator !== 'undefined' && navigator.connection;
+      if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) this.enableSaveTraffic();
+    } catch { /* no network info */ }
     this.videoElements = {}; // Non-reactive to prevent infinite render loops
     this.videoCanvases = {}; // Non-reactive: first-frame canvas elements by composite key
     this.recommendationSystem = recommendationSystem;
@@ -500,6 +506,14 @@ export default {
     // pointercancel when a drag starts, which would kill the gesture
     // mid-swipe. Preventing dragstart keeps the pointer stream intact.
     blockRowDrag() {},
+    /** Weak network: turn traffic saving on by itself and say so once. */
+    enableSaveTraffic() {
+      const st = useSettingsStore();
+      if (st.saveTraffic) return;
+      st.saveTraffic = true; st.saveSettings();
+      this.trafficNote = true;
+      setTimeout(() => { this.trafficNote = false; }, 6000);
+    },
     getVideoSrc(post) {
       if (!post || !post.file_url) return '';
       // Use blob URL if available (set by processVideoUrls via getPlayableVideoUrl)
@@ -604,7 +618,7 @@ export default {
         if (newSearch || !this._historyKeys) {
           const viewedHistory = await StorageService.getViewedPosts();
           this.historyContentKeys = new Set(Object.values(viewedHistory).flatMap(entry => contentKeys(entry.data)));
-          this._historyKeys = new Set([...Object.keys(viewedHistory), ...this.historyContentKeys, ...seenKeys()]);
+          this._historyKeys = new Set([...Object.keys(viewedHistory), ...this.historyContentKeys, ...(useSettingsStore().onlyNew ? allProfilesSeenKeys() : seenKeys())]);
         }
         // Reported/blocked posts, artists, and uploaders must never enter the feed
         const blockSets = await ReportService.getBlockSets();
@@ -1497,7 +1511,7 @@ export default {
     loading(on) {
       clearTimeout(this._slowTimer);
       this.slowLoad = false;
-      if (on) this._slowTimer = setTimeout(() => { if (this.loading) this.slowLoad = true; }, 20000);
+      if (on) this._slowTimer = setTimeout(() => { if (this.loading) { this.slowLoad = true; this.enableSaveTraffic(); } }, 20000);
     },
     // Turning chips off, or entering focus mode, clears one already on screen.
     showWhyChips(on) {

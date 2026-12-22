@@ -761,6 +761,21 @@
               </button>
             </div>
 
+            <!-- Only new -->
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
+              <div>
+                <span class="font-medium">Только новое</span>
+                <p class="text-xs text-gray-400 mt-1">Лента не показывает арты, которые вы уже видели в любом профиле.</p>
+              </div>
+              <button
+                @click="onlyNew = !onlyNew; saveSettings()"
+                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                :class="onlyNew ? 'bg-pink-600' : 'bg-gray-600'"
+              >
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="onlyNew ? 'translate-x-6' : 'translate-x-1'"></span>
+              </button>
+            </div>
+
             <!-- Upvote on favorite -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
               <div>
@@ -1129,7 +1144,7 @@ export default {
   },
   computed: {
     ...mapWritableState(useSettingsStore, [
-      'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'saveTraffic', 'debugMode', 'customSources', 'activeSource',
+      'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'saveTraffic', 'onlyNew', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
       'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',

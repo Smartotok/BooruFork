@@ -18,6 +18,7 @@ export const SETTING_REGISTRY = {
   offlineCache: { where: 'settings', type: 'bool', label: 'Офлайн-кеш: сохранять арты на телефон' },
   saveTraffic: { where: 'settings', type: 'bool', label: 'Экономия трафика' },
   upvoteOnFavorite: { where: 'settings', type: 'bool', label: 'Ставить +1 на Danbooru при добавлении в избранное' },
+  onlyNew: { where: 'settings', type: 'bool', label: 'Только новое: не показывать арты, виденные в любом профиле' },
   minScore: { where: 'settings', type: 'num', min: 0, max: 1000, label: 'Минимальный счёт арта (0 — выключено)' },
   historyLimit: { where: 'settings', type: 'num', min: 0, max: 1000, label: 'Сколько просмотренных помнить (0 — все)' },
   mediaType: { where: 'settings', type: 'media', options: ['images', 'videos', 'gifs'], label: 'Что показывать: список из images, videos, gifs' },

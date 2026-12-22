@@ -69,6 +69,20 @@ export function seenKeys() {
   return out;
 }
 
+/** Seen arts of every profile on this phone (their lists live in localStorage). */
+export function allProfilesSeenKeys() {
+  const out = new Set();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('booru-seen-ids')) continue;
+      for (const [source, ids] of parseSeen(localStorage.getItem(k))) for (const id of ids) out.add(source ? `${source}|${id}` : id);
+    }
+  } catch { /* ignore */ }
+  for (const k of seenKeys()) out.add(k);
+  return out;
+}
+
 export function clearSeen() {
   seen = new Map();
   try { localStorage.removeItem(KEY()); } catch { /* ignore */ }
