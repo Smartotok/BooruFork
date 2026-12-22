@@ -1,4 +1,5 @@
 // "If this tag is there, then ..." rules for the recommended feed.
+// Any tag field can hold alternatives joined with ~ (a~b = a or b).
 //   only   {a}      show only posts that have tag a
 //   skip   {a}      skip posts that have tag a
 //   ifThen {a, b}   a post with tag a must also have tag b, otherwise skip
@@ -12,13 +13,15 @@ export const RULE_KINDS = [
   { id: 'ifNot', label: 'Если есть тег… то не должно быть', needsB: true },
 ];
 
+const alt = t => String(t || '').split('~').join(' или ');
+
 export function describeRule(rule) {
   switch (rule.kind) {
-    case 'only': return `Только с «${rule.a}»`;
-    case 'skip': return `Пропускать «${rule.a}»`;
-    case 'ifThen': return `Если есть «${rule.a}», то нужен «${rule.b}»`;
-    case 'both': return `Пропускать, если вместе «${rule.a}» и «${rule.b}»`;
-    case 'ifNot': return `Если есть «${rule.a}», то без «${rule.b}»`;
+    case 'only': return `Только с «${alt(rule.a)}»`;
+    case 'skip': return `Пропускать «${alt(rule.a)}»`;
+    case 'ifThen': return `Если есть «${alt(rule.a)}», то нужен «${alt(rule.b)}»`;
+    case 'both': return `Пропускать, если вместе «${alt(rule.a)}» и «${alt(rule.b)}»`;
+    case 'ifNot': return `Если есть «${alt(rule.a)}», то без «${alt(rule.b)}»`;
     default: return '';
   }
 }
@@ -28,16 +31,19 @@ export function isValidRule(rule) {
   return !!kind && !!rule.a && (!kind.needsB || !!rule.b);
 }
 
+/** A rule field may list alternatives with "~": "red_hair~blue_hair" matches either. */
+const hasAny = (tags, field) => String(field || '').split('~').map(t => t.trim()).filter(Boolean).some(t => tags.has(t));
+
 /** Does a post (Set of tags) pass every rule? */
 export function passesRules(postTags, rules) {
   for (const rule of rules || []) {
     if (!isValidRule(rule)) continue;
-    const hasA = postTags.has(rule.a);
+    const hasA = hasAny(postTags, rule.a);
     if (rule.kind === 'only' && !hasA) return false;
     if (rule.kind === 'skip' && hasA) return false;
-    if (rule.kind === 'ifThen' && hasA && !postTags.has(rule.b)) return false;
-    if (rule.kind === 'both' && hasA && postTags.has(rule.b)) return false;
-    if (rule.kind === 'ifNot' && hasA && postTags.has(rule.b)) return false;
+    if (rule.kind === 'ifThen' && hasA && !hasAny(postTags, rule.b)) return false;
+    if (rule.kind === 'both' && hasA && hasAny(postTags, rule.b)) return false;
+    if (rule.kind === 'ifNot' && hasA && hasAny(postTags, rule.b)) return false;
   }
   return true;
 }

@@ -114,6 +114,7 @@
       <div class="mb-3 rounded-xl bg-gray-900/70 p-3">
         <label class="text-sm font-medium block mb-1">Blacklist Tags</label>
         <p class="text-xs text-gray-400 mb-2">Скрывать арты с этими тегами.</p>
+        <ToggleRow v-model="blacklistPaused" label="Выключить чёрный список на время" hint="Список останется, но арты с этими тегами будут показываться (для новых загрузок ленты)" />
         <div class="mb-2">
           <TagInput placeholder="Add tag..." :exclude="blacklistTags" @submit="commitTag('blacklist', $event)" />
         </div>
@@ -168,7 +169,7 @@ export default {
   computed: {
     ...mapWritableState(useSettingsStore, [
       'autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos',
-      'mediaType', 'whitelistTags', 'blacklistTags', 'focusMode', 'scrollStyle', 'fullscreen', 'dislikeAutoAdvance', 'aiDislikeAsk', 'freezeRecommendations', 'onlyFavoriteAuthors'
+      'mediaType', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'focusMode', 'scrollStyle', 'fullscreen', 'dislikeAutoAdvance', 'aiDislikeAsk', 'freezeRecommendations', 'onlyFavoriteAuthors'
     ]),
     ...mapWritableState(usePlayerStore, ['defaultMuted']),
     gifsOn() { return normalizeMedia(this.mediaType).gifs; },

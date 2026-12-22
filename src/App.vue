@@ -656,6 +656,7 @@ export default {
       'mediaType',
       'whitelistTags',
       'blacklistTags',
+      'blacklistPaused',
       'activeSource',
       'customSources',
       'debugMode',
@@ -1095,7 +1096,7 @@ export default {
         videos: this.mediaType.videos ? '1' : '0',
         gifs: normalizeMedia(this.mediaType).gifs ? '1' : '0',
         whitelist: this.whitelistTags.join(','),
-        blacklist: this.blacklistTags.join(',')
+        blacklist: (this.blacklistPaused ? [] : this.blacklistTags).join(',')
       };
       return query;
     },

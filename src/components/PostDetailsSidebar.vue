@@ -346,7 +346,7 @@ export default {
         videos: settings.mediaType.videos ? '1' : '0',
         gifs: normalizeMedia(settings.mediaType).gifs ? '1' : '0',
         whitelist: settings.whitelistTags.join(','),
-        blacklist: settings.blacklistTags.join(','),
+        blacklist: settings.activeBlacklist.join(','),
       };
       if (JSON.stringify(this.$route.query) === JSON.stringify(query)) return;
       this.$router.replace({ name: 'Home', query });

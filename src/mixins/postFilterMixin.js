@@ -38,7 +38,7 @@ export const postFilterMixin = {
         }
 
         // Filter by Blacklist Tags
-        if (settings.blacklistTags && settings.blacklistTags.length > 0) {
+        if (!settings.blacklistPaused && settings.blacklistTags && settings.blacklistTags.length > 0) {
           if (settings.blacklistTags.some(tag => postTags.has(tag))) {
             return false;
           }

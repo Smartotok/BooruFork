@@ -11,11 +11,13 @@
       <select v-model="kind" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-sm text-white">
         <option v-for="k in kinds" :key="k.id" :value="k.id">{{ k.label }}</option>
       </select>
-      <TagInput :key="'a' + kind" :placeholder="needsB ? 'Первый тег (условие)…' : 'Тег…'" button-label="Выбрать" @submit="a = $event" />
-      <p v-if="a" class="text-xs text-pink-300">Тег: {{ a }}</p>
+      <TagInput :key="'a' + kind" :placeholder="needsB ? 'Первый тег (условие)…' : 'Тег…'" button-label="Выбрать" @submit="a = pick(a, $event, orA)" />
+      <p v-if="a" class="text-xs text-pink-300">Тег: {{ a.split('~').join(' или ') }}
+        <button type="button" class="ml-2 underline" @click="orA = !orA">{{ orA ? '✓ добавлю ещё через «или»' : '＋ «или» другой тег' }}</button></p>
       <template v-if="needsB">
-        <TagInput :key="'b' + kind" placeholder="Второй тег…" button-label="Выбрать" @submit="b = $event" />
-        <p v-if="b" class="text-xs text-pink-300">Второй тег: {{ b }}</p>
+        <TagInput :key="'b' + kind" placeholder="Второй тег…" button-label="Выбрать" @submit="b = pick(b, $event, orB)" />
+        <p v-if="b" class="text-xs text-pink-300">Второй тег: {{ b.split('~').join(' или ') }}
+          <button type="button" class="ml-2 underline" @click="orB = !orB">{{ orB ? '✓ добавлю ещё через «или»' : '＋ «или» другой тег' }}</button></p>
       </template>
       <button type="button" class="press w-full py-2 rounded bg-pink-600 disabled:opacity-40 text-white text-sm font-medium" :disabled="!canAdd" data-add-rule @click="addRule">Добавить правило</button>
     </div>
@@ -38,7 +40,7 @@ import { RULE_KINDS, describeRule, isValidRule } from '../services/tagRules';
 export default {
   name: 'TagRulesCard',
   components: { TagInput },
-  data() { return { kinds: RULE_KINDS, kind: 'only', a: '', b: '', rules: [] }; },
+  data() { return { kinds: RULE_KINDS, kind: 'only', a: '', b: '', orA: false, orB: false, rules: [] }; },
   computed: {
     needsB() { return RULE_KINDS.find(k => k.id === this.kind).needsB; },
     canAdd() { return isValidRule({ kind: this.kind, a: this.a, b: this.b }); },
@@ -49,10 +51,11 @@ export default {
   },
   methods: {
     describe: describeRule,
+    pick(current, tag, or) { return or && current ? `${current}~${tag}` : tag; },
     addRule() {
       if (!this.canAdd) return;
       this.rules = [...this.rules, { kind: this.kind, a: this.a, ...(this.needsB ? { b: this.b } : {}) }];
-      this.a = ''; this.b = '';
+      this.a = ''; this.b = ''; this.orA = false; this.orB = false;
       this.save();
     },
     removeRule(index) {

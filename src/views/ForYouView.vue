@@ -124,7 +124,7 @@ export default {
       if (this.loading || this.done || !this.seeds.length) return;
       this.loading = true;
       const settings = useSettingsStore();
-      const blocked = settings.blacklistTags || [];
+      const blocked = settings.activeBlacklist || [];
       let hideChildren = true;
       try { hideChildren = ((await StorageService.getPreferences()) || {}).hideChildPosts !== false; } catch { /* default on */ }
       const queries = buildForYouQueries(this.seeds, this.round, this.ratingSuffix(), { combine: !useSettingsStore().aiMode });

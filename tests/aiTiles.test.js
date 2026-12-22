@@ -31,3 +31,13 @@ describe('offline cache', () => {
     expect(overflowKeys([{ key: 'a', at: 1 }, { key: 'b', at: 3 }, { key: 'c', at: 2 }], 2)).toEqual(['a']);
   });
 });
+
+import { passesRules } from '../src/services/tagRules.js';
+describe('tag rules with ~', () => {
+  it('treats a~b as either tag', () => {
+    const rules = [{ kind: 'ifThen', a: 'miku', b: 'twintails~long_hair' }];
+    expect(passesRules(new Set(['miku', 'long_hair']), rules)).toBe(true);
+    expect(passesRules(new Set(['miku', 'short_hair']), rules)).toBe(false);
+    expect(passesRules(new Set(['rin']), rules)).toBe(true);
+  });
+});

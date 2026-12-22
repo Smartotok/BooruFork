@@ -45,7 +45,7 @@ export default {
         if (!picked.length) { this.error = 'Пока нечего предложить: отметьте несколько тегов как «нравится».'; this.loading = false; return; }
         const codes = (useSettingsStore().ratings || ['general']).map(r => RATING_CODES[r]).filter(Boolean);
         const suffix = codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
-        const blocked = useSettingsStore().blacklistTags || [];
+        const blocked = useSettingsStore().activeBlacklist || [];
         let viewed = [];
         try { const h = await StorageService.getViewedPosts(); viewed = Object.keys(h || {}); } catch { /* ignore */ }
         const results = await Promise.allSettled(picked.map(q => BooruService.getPosts({ tags: q + suffix, page: 1 + Math.floor(Math.random() * 5), limit: 30, skipSort: true })));

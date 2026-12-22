@@ -63,6 +63,8 @@ export const useSettingsStore = defineStore('settings', {
         overrideNeverInclude: [],
         whitelistTags: ['meme'],
         blacklistTags: [],
+        // Blacklist switched off for a while (the list itself stays)
+        blacklistPaused: false,
         activeSource: { type: 'danbooru', url: 'https://danbooru.donmai.us', name: 'Danbooru' },
         customSources: [],
         debugMode: false,
@@ -84,6 +86,11 @@ export const useSettingsStore = defineStore('settings', {
         settingsVersion: 0,
         initialized: false
     }),
+
+    getters: {
+        /** The blacklist that is really applied (empty while paused) */
+        activeBlacklist: state => (state.blacklistPaused ? [] : state.blacklistTags),
+    },
 
     actions: {
         async initialize() {
@@ -259,6 +266,7 @@ export const useSettingsStore = defineStore('settings', {
                     overrideNeverInclude: [...this.overrideNeverInclude],
                     whitelistTags: this.whitelistTags,
                     blacklistTags: this.blacklistTags,
+                    blacklistPaused: this.blacklistPaused,
                     activeSource: this.activeSource,
                     customSources: this.customSources,
                     debugMode: this.debugMode,

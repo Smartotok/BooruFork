@@ -300,7 +300,7 @@ export default {
     postIndexes() {
       return new Map(this.posts.map((post, index) => [post, index]));
     },
-    ...mapState(useSettingsStore, ['autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos', 'debugMode', 'whitelistTags', 'blacklistTags', 'mediaType', 'aiTaggingEnabled', 'showWhyChips', 'focusMode', 'avoidedTags']),
+    ...mapState(useSettingsStore, ['autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos', 'debugMode', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'mediaType', 'aiTaggingEnabled', 'showWhyChips', 'focusMode', 'avoidedTags']),
     ...mapState(usePlayerStore, ['volume', 'muted', 'defaultMuted']),
     // Override rules and enabled plugins; the watcher refills the feed when
     // they change.
@@ -652,7 +652,7 @@ export default {
         const { whitelist, blacklist } = this.$route.query;
 
         const activeWhitelist = whitelist ? whitelist.split(',') : (this.whitelistTags || []);
-        const activeBlacklist = blacklist ? blacklist.split(',') : (this.blacklistTags || []);
+        const activeBlacklist = blacklist ? blacklist.split(',') : (this.blacklistPaused ? [] : (this.blacklistTags || []));
 
         // Show the saved runway right away; the fetch below queues fresh
         // posts behind it.
@@ -753,7 +753,7 @@ export default {
       const settings = useSettingsStore();
       return JSON.stringify({
         whitelist: query.whitelist ? query.whitelist.split(',') : (this.whitelistTags || []),
-        blacklist: query.blacklist ? query.blacklist.split(',') : (this.blacklistTags || []),
+        blacklist: query.blacklist ? query.blacklist.split(',') : (this.blacklistPaused ? [] : (this.blacklistTags || [])),
         filters: this.currentFilterSignature(),
         images: 'images' in query ? query.images === '1' : !!this.mediaType.images,
         videos: 'videos' in query ? query.videos === '1' : !!this.mediaType.videos,
@@ -889,7 +889,7 @@ export default {
       if (!post || !this.showWhyChips || this.focusMode || deepDiveState.active) return;
       const key = this.getCompositeKey(post);
       if (this.whyChipShown.has(key)) return;
-      const blacklist = this.$route.query.blacklist ? this.$route.query.blacklist.split(',') : (this.blacklistTags || []);
+      const blacklist = this.$route.query.blacklist ? this.$route.query.blacklist.split(',') : (this.blacklistPaused ? [] : (this.blacklistTags || []));
       const text = whyChipText(post, { blacklist, avoided: this.avoidedTags || [] });
       if (!text) return;
       this.whyChipShown.add(key);
