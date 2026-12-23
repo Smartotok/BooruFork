@@ -17,6 +17,7 @@ export const SETTING_REGISTRY = {
   blacklistPaused: { where: 'settings', type: 'bool', label: 'Временно выключить чёрный список' },
   offlineCache: { where: 'settings', type: 'bool', label: 'Офлайн-кеш: сохранять арты на телефон' },
   saveTraffic: { where: 'settings', type: 'bool', label: 'Экономия трафика' },
+  syncDanbooruFavorites: { where: 'settings', type: 'bool', label: 'Каждое избранное дублировать в избранное на Danbooru' },
   upvoteOnFavorite: { where: 'settings', type: 'bool', label: 'Ставить +1 на Danbooru при добавлении в избранное' },
   onlyNew: { where: 'settings', type: 'bool', label: 'Только новое: не показывать арты, виденные в любом профиле' },
   minScore: { where: 'settings', type: 'num', min: 0, max: 1000, label: 'Минимальный счёт арта (0 — выключено)' },

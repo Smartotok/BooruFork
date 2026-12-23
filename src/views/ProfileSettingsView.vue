@@ -776,6 +776,21 @@
               </button>
             </div>
 
+            <!-- Sync favorites to Danbooru -->
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
+              <div>
+                <span class="font-medium">Избранное и на Danbooru</span>
+                <p class="text-xs text-gray-400 mt-1">Каждый новый арт, добавленный в избранное (⭐), добавляется и в избранное на вашем аккаунте Danbooru. Старые не трогаются. Нужен вход в Danbooru.</p>
+              </div>
+              <button
+                @click="syncDanbooruFavorites = !syncDanbooruFavorites; saveSettings()"
+                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                :class="syncDanbooruFavorites ? 'bg-pink-600' : 'bg-gray-600'"
+              >
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="syncDanbooruFavorites ? 'translate-x-6' : 'translate-x-1'"></span>
+              </button>
+            </div>
+
             <!-- Upvote on favorite -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
               <div>
@@ -1145,7 +1160,7 @@ export default {
   },
   computed: {
     ...mapWritableState(useSettingsStore, [
-      'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'saveTraffic', 'onlyNew', 'debugMode', 'customSources', 'activeSource',
+      'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'syncDanbooruFavorites', 'saveTraffic', 'onlyNew', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
       'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',

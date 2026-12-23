@@ -42,6 +42,8 @@ export const useSettingsStore = defineStore('settings', {
         onlyNew: false,
         // Favoriting on Danbooru also gives the post a +1 vote
         upvoteOnFavorite: true,
+        // A favorite of a Danbooru art in the app is also a favorite on the Danbooru account
+        syncDanbooruFavorites: true,
         aiTaggingEnabled: false,
         // Post interaction feedback: the double-tap gesture and the burst
         // played over a post's media for each kind of interaction
@@ -265,6 +267,7 @@ export const useSettingsStore = defineStore('settings', {
                     saveTraffic: this.saveTraffic,
                     onlyNew: this.onlyNew,
                     upvoteOnFavorite: this.upvoteOnFavorite,
+                    syncDanbooruFavorites: this.syncDanbooruFavorites,
                     aiTaggingEnabled: this.aiTaggingEnabled,
                     doubleTapToLike: this.doubleTapToLike,
                     showLikeAnimation: this.showLikeAnimation,

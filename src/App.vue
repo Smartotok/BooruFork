@@ -1036,6 +1036,17 @@ export default {
             this.showMediaBurst(post, 'undislike');
         }
     },
+    /** New favorite of a Danbooru art: add it to the Danbooru account too (quietly; old ones are not touched). */
+    async syncFavoriteToDanbooru(post) {
+      try {
+        const settings = useSettingsStore();
+        if (!settings.syncDanbooruFavorites || !/donmai\.us/i.test(String(post.source || ''))) return;
+        const adapter = await BooruService.danbooru();
+        if (!adapter || !adapter.isSignedIn) return;
+        await adapter.addFavorite(post.id);
+        if (settings.upvoteOnFavorite) await adapter.upvote(post.id);
+      } catch (e) { console.warn('[Favorites] Danbooru sync failed:', e && e.message); }
+    },
     toggleFavorite(post) {
         if (!post) return;
         post.favorited = !post.favorited;
@@ -1050,6 +1061,7 @@ export default {
         if (post.favorited && this.downloadFavorited) {
           this.downloadPostFile(post, 'favorited');
         }
+        if (post.favorited) this.syncFavoriteToDanbooru(post);
         if (post.favorited) {
           this.showMediaBurst(post, 'favorite');
         } else {
