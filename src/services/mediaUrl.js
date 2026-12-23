@@ -212,8 +212,20 @@ function runLimited(task) {
     });
 }
 
+// A download that hangs must not hold one of the 4 slots forever: give up after
+// 25 s, try once more, then let the caller fall back to the direct URL.
+const DOWNLOAD_TIMEOUT_MS = 25000;
+function withTimeout(task) {
+    return () => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Media download timed out')), DOWNLOAD_TIMEOUT_MS);
+        task().then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
+    });
+}
+
 function sharedDownload(key, task) {
-    if (!inFlight.has(key)) inFlight.set(key, runLimited(task).finally(() => inFlight.delete(key)));
+    const guarded = withTimeout(task);
+    const attempt = () => runLimited(guarded).catch(() => runLimited(guarded));
+    if (!inFlight.has(key)) inFlight.set(key, attempt().finally(() => inFlight.delete(key)));
     return inFlight.get(key);
 }
 
@@ -241,11 +253,17 @@ export async function getDisplayableMediaUrl(url) {
 
     if (isTauri()) {
         const { convertFileSrc, invoke } = await import('@tauri-apps/api/core');
-        const cachedPath = await sharedDownload(`r|${url}`, () => invoke('cache_booru_media', {
-            url,
-            referer: source.referer,
-        }));
-        return convertFileSrc(cachedPath);
+        try {
+            const cachedPath = await sharedDownload(`r|${url}`, () => invoke('cache_booru_media', {
+                url,
+                referer: source.referer,
+            }));
+            return convertFileSrc(cachedPath);
+        } catch (error) {
+            // Last resort: let the WebView load the file itself instead of leaving a broken picture
+            console.warn('[mediaUrl] Native download failed, loading directly:', url, error);
+            return url;
+        }
     }
 
     throw new Error('This booru protects its media; use the Vite proxy or a packaged Tauri app');

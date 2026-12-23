@@ -1499,6 +1499,10 @@ export class GelbooruAdapter extends BooruAdapter {
     }
 
     normalizePost(post) {
+        // Gelbooru escapes quotes in tag names ("&#039;"): store the real characters
+        if (post && typeof post.tags === 'string' && post.tags.includes('&')) {
+            post = { ...post, tags: post.tags.replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&') };
+        }
         // Determine file URL
         // Safebooru/Gelbooru often gives 'directory' and 'image' relative paths, OR 'file_url' absolute (modern)
         let fileUrl = post.file_url;

@@ -223,3 +223,15 @@ describe('weeklyTags', () => {
     expect(w[1].tags).toEqual(['sun']);
   });
 });
+
+import { describeTaste, ruPlural } from '../src/services/TasteNarrative.js';
+describe('taste narrative ru', () => {
+  it('plurals and short stories', () => {
+    expect(ruPlural(1, 'арт', 'арта', 'артов')).toBe('арт');
+    expect(ruPlural(3, 'арт', 'арта', 'артов')).toBe('арта');
+    expect(ruPlural(12, 'арт', 'арта', 'артов')).toBe('артов');
+    const r = describeTaste({ topByCategory: {}, engagement: { impressions: 3 }, rising: [], fading: [], newInterests: [], avoidedTags: [], baseRate: 0, deepDives: [] }, 'ru');
+    expect(r.ready).toBe(false);
+    expect(r.sections[0].title).toBe('Мы только знакомимся');
+  });
+});

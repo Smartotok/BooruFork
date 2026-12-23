@@ -828,7 +828,7 @@ export default {
       const allowed = posts => excludeDuplicateContent(
         ReportService.filterPosts(rs.applyClientSideFilters(this.passesContentFilters(posts, contentFilters), { whitelist }), blockSets),
         blockedKeys
-      ).filter(post => fetchedUnder(post, filters));
+      ).filter(post => fetchedUnder(post, filters) && (typeof BooruService.isActiveSource !== 'function' || BooruService.isActiveSource(post.source)));
       const runway = allowed(saved.runway);
       for (const post of runway) {
         blockedKeys.add(this.getCompositeKey(post));

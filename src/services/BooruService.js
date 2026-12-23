@@ -217,8 +217,21 @@ class BooruService {
 
     async getPosts(params) {
         this.activePostRequests++;
-        try { return await this.fetchPosts(params); }
+        try { return this.onlyActive(await this.fetchPosts(params)); }
         finally { this.activePostRequests--; }
+    }
+
+    /** Is this post source (a site URL) one of the sources that are switched on? */
+    isActiveSource(url) {
+        if (!url || !this.activeSources || !this.activeSources.length) return true;
+        const host = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return String(u || ''); } };
+        const h = host(url);
+        return this.activeSources.some(s => host(s.url) === h);
+    }
+
+    /** Posts that come from a source which is switched off (old cache, saved lists) never reach the screen. */
+    onlyActive(posts) {
+        return Array.isArray(posts) ? posts.filter(p => !p || !p.source || this.isActiveSource(p.source)) : posts;
     }
 
     async fetchPosts(params) {
