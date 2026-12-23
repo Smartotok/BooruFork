@@ -3,6 +3,7 @@
 // downloaded by the browser when the app runs elsewhere.
 import { httpFetch } from './httpClient.js';
 import { saveBinaryNative } from './nativeFiles.js';
+import { getDisplayableMediaUrl, refererForMediaUrl } from './mediaUrl.js';
 
 const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm' };
 export const MAX_NATIVE_BYTES = 25 * 1024 * 1024;
@@ -32,7 +33,18 @@ export async function downloadPost(post) {
   const info = postFileInfo(post);
   if (!info) return { ok: false, error: 'У этого арта нет файла для сохранения.' };
   try {
-    const res = await httpFetch(info.url, { timeoutMs: 90000 });
+    // Pixiv and Gelbooru refuse files without their Referer (403): such a file
+    // goes through the same native route as viewing, which sends it.
+    let res;
+    const referer = refererForMediaUrl(info.url);
+    if (referer) {
+      const local = await getDisplayableMediaUrl(info.url);
+      res = local && local !== info.url
+        ? await fetch(local)
+        : await httpFetch(info.url, { timeoutMs: 90000, headers: { Referer: referer } });
+    } else {
+      res = await httpFetch(info.url, { timeoutMs: 90000 });
+    }
     if (!res.ok) return { ok: false, error: `Сайт не отдал файл (${res.status}).` };
     const blob = await res.blob();
     if (blob.size <= MAX_NATIVE_BYTES) {

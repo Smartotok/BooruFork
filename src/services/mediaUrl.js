@@ -217,16 +217,20 @@ function runLimited(task) {
 // A download that hangs must not hold one of the 4 slots forever: give up after
 // 25 s, try once more, then let the caller fall back to the direct URL.
 const DOWNLOAD_TIMEOUT_MS = 25000;
-function withTimeout(task) {
+// Pixiv's CDN through a VPN is slow and has no usable direct fallback (the WebView
+// cannot send its Referer), so it gets longer waits and an extra retry.
+const SLOW_DOWNLOAD_TIMEOUT_MS = 70000;
+function withTimeout(task, ms = DOWNLOAD_TIMEOUT_MS) {
     return () => new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('Media download timed out')), DOWNLOAD_TIMEOUT_MS);
+        const timer = setTimeout(() => reject(new Error('Media download timed out')), ms);
         task().then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
     });
 }
 
 function sharedDownload(key, task) {
-    const guarded = withTimeout(task);
-    const attempt = () => runLimited(guarded).catch(() => runLimited(guarded));
+    const slow = /pximg\.net/i.test(key);
+    const guarded = withTimeout(task, slow ? SLOW_DOWNLOAD_TIMEOUT_MS : DOWNLOAD_TIMEOUT_MS);
+    const attempt = () => runLimited(guarded).catch(() => runLimited(guarded)).catch(error => (slow ? runLimited(guarded) : Promise.reject(error)));
     if (!inFlight.has(key)) inFlight.set(key, attempt().finally(() => inFlight.delete(key)));
     return inFlight.get(key);
 }

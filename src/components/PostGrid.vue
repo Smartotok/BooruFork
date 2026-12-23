@@ -14,7 +14,7 @@
         @pointercancel="endPress"
         @contextmenu.prevent
       >
-        <BooruImage :src="post.preview_file_url || post.file_url" :alt="post.tag_string" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+        <BooruImage :src="post.preview_file_url || post.file_url" :alt="post.tag_string" class="w-full h-full object-cover" :loading="index < 18 ? 'eager' : 'lazy'" :fetchpriority="index < 18 ? 'high' : 'auto'" decoding="async" />
         <div v-if="isSelected(post)" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-pink-600 text-white text-sm flex items-center justify-center">✓</div>
       </div>
     </div>
