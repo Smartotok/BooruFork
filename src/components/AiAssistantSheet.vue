@@ -70,6 +70,9 @@
             <div class="text-sm font-medium mb-1">🧠 Что ИИ помнит о вашем вкусе</div>
             <p v-if="!notes.length" class="text-xs text-gray-500">Пока пусто. ИИ сам добавит заметку, если вы скажете что-то о вкусе надолго. Можно написать и вручную.</p>
             <div v-for="(n, i) in notes" :key="i" class="flex justify-between gap-2 text-sm bg-gray-800 rounded-lg px-3 py-1.5 mb-1"><span>{{ n }}</span><button class="text-gray-400" @click="delNote(i)">✕</button></div>
+            <div class="text-sm font-medium mt-3 mb-1">💖 Любимые арты ({{ loved.length }})</div>
+            <p v-if="!loved.length" class="text-xs text-gray-500">Скажите ИИ «этот арт мне очень нравится», и он запомнит именно его.</p>
+            <div class="flex flex-wrap gap-2"><div v-for="a in loved" :key="a.key" class="relative w-14 h-14 rounded-lg overflow-hidden bg-gray-800"><img v-if="a.thumb" :src="a.thumb" class="w-full h-full object-cover" loading="lazy" /><button class="absolute top-0 right-0 text-xs bg-black/60 rounded-bl px-1" @click="delLoved(a.key)">✕</button></div></div>
             <div class="flex gap-2 mt-1"><input v-model="noteDraft" maxlength="160" class="flex-1 bg-gray-800 rounded-lg px-3 py-1.5 text-sm" placeholder="Новая заметка" @keyup.enter="addNote" /><button class="px-3 rounded-lg bg-gray-700 text-sm" @click="addNote">＋</button></div>
           </div>
         </div>
@@ -170,6 +173,9 @@ import httpFetch from '../services/httpClient';
 import { setChangeSource } from '../services/changeLog';
 import { postKey } from '../services/postKey';
 import { previewUrl, loadSmallImage, compareCandidates } from '../services/aiTaste';
+import { loadPostFrames } from '../services/mediaFrames';
+import { mediaKind } from '../services/mediaKinds';
+import { addLoved, removeLoved, loadLoved } from '../services/lovedArts';
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat } from '../services/aiAssistant';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
@@ -184,7 +190,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },
@@ -233,6 +239,13 @@ export default {
       setChangeSource('ИИ');
       await StorageService.storePreferences(res.prefs);
       res.blacklist.forEach(t => settings.addBlacklistTag(t));
+      if (res.lovePost && this.post) {
+        addLoved(this.post, this.lastUserText());
+        this.loved = loadLoved();
+        const store = useInteractionsStore();
+        store.logInteraction({ postId: this.post.id, type: 'like', value: 1, metadata: { post: this.post } });
+        this.post.liked = true;
+      }
       if (res.ratePost && this.post) {
         const store = useInteractionsStore();
         const type = res.ratePost > 0 ? 'like' : 'dislike';
@@ -248,6 +261,8 @@ export default {
       if (addNotes([this.noteDraft]).length) this.notes = loadNotes();
       this.noteDraft = '';
     },
+    lastUserText() { const m = [...this.messages].reverse().find(x => x.role === 'user'); return m ? String(m.text).slice(0, 120) : ''; },
+    delLoved(key) { removeLoved(key); this.loved = loadLoved(); },
     delNote(i) { this.notes = this.notes.filter((_, k) => k !== i); saveNotes(this.notes); },
     actionLabel(a) {
       if (CONFIG_TYPES.includes(a.type)) return describeConfigAction(a);
@@ -391,14 +406,14 @@ export default {
       try {
         let img = image;
         if (!img && (opts.forceImage || this.cfg.vision) && this.post) {
-          try { img = await this.loadPostImage(); } catch { if (opts.forceImage) throw new Error('Не удалось загрузить картинку арта (возможно, это видео или GIF).'); }
+          try { img = mediaKind(this.post) === 'image' ? await this.loadPostImage() : await loadPostFrames(this.post); } catch { if (opts.forceImage) throw new Error('Не удалось загрузить картинку арта (файл не скачался или слишком большой).'); }
         }
         const prefsNow = (await StorageService.getPreferences()) || {};
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (r.actions.length && opts.suggestOnly) {
-          this.pending = r.actions.filter(a => a.type !== 'ratePost').map(a => ({ ...a, on: true }));
+          this.pending = r.actions.filter(a => a.type !== 'ratePost' && a.type !== 'lovePost').map(a => ({ ...a, on: true }));
         } else if (r.actions.length) {
           // Changes to settings and rules always wait for the user's tick
           const cfgNow = r.actions.filter(a => CONFIG_TYPES.includes(a.type));

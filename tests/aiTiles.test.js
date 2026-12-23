@@ -254,3 +254,22 @@ describe('favorite tags', () => {
     expect(toggleFavoriteTag({ favoriteTags: ['a'] }, 'a').favoriteTags).toEqual([]);
   });
 });
+
+describe('loved arts', () => {
+  it('describes remembered arts and parses lovePost', async () => {
+    const { describeLoved } = await import('../src/services/lovedArts.js');
+    const { parseAiReply, applyAiActions } = await import('../src/services/aiAssistant.js');
+    expect(describeLoved([{ id: 5, artist: 'bob', tags: '1girl smile', note: 'очень' }])).toContain('#5 от bob');
+    const r = parseAiReply('{"say":"ура","actions":[{"type":"lovePost"}]}');
+    expect(r.actions[0].type).toBe('lovePost');
+    expect(applyAiActions({}, r.actions).lovePost).toBe(true);
+  });
+});
+
+describe('media frames', () => {
+  it('spreads frame moments across a clip', async () => {
+    const { frameTimes } = await import('../src/services/mediaFrames.js');
+    expect(frameTimes(8, 4)).toEqual([1, 3, 5, 7]);
+    expect(frameTimes(0)).toEqual([0]);
+  });
+});

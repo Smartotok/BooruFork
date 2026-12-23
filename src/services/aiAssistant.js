@@ -3,6 +3,7 @@
 // of actions, and `applyAiActions` maps them to the same tag lists the round
 // tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
 import { profileKey } from './profileKey.js';
+import { loadLoved, describeLoved } from './lovedArts.js';
 import { httpFetch } from './httpClient.js';
 import { nextTagLists } from './tagActions.js';
 import { normalizeConfigAction, CONFIG_TYPES, describeRegistry } from './aiSettings.js';
@@ -16,12 +17,13 @@ export const AI_PROVIDERS = {
   custom: { label: 'Свой (OpenAI-совместимый)', url: '', model: '', kind: 'openai' },
 };
 
-export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArtist', 'ratePost'];
+export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArtist', 'ratePost', 'lovePost'];
 
 const SYSTEM = `Ты мини-помощник в приложении-браузере артов (booru). Помогаешь настроить рекомендации пользователя по тегам.
 Отвечай по-русски, коротко. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
-{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"]}
-Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен).
+{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"]}
+Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен), lovePost = запомнить ТЕКУЩИЙ арт целиком как любимый (когда пользователь говорит, что этот арт ему очень нравится; tag не нужен).
+Тон: всегда добрый и поддерживающий. Не осуждай вкусы, темы и выбор пользователя, не читай мораль, не стыди; если арт нравится, порадуйся вместе с ним.
 Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. Ты можешь просто болтать с пользователем (об артах, вкусах, чём угодно по теме): тогда отвечай в "say", а "actions" и "ask" оставляй пустыми. Если приложена картинка арта, смотри на неё как обычный человек: что происходит, кто и как изображён, одежда, обстановка, настроение, цвета; не пересказывай теги, а описывай увиденное. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список.`;
 
 const clip = (s, n) => String(s || '').slice(0, n);
@@ -48,8 +50,8 @@ export function parseAiReply(text) {
   const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
   const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
   const actions = rawActions
-    .filter(a => a && AI_ACTION_TYPES.includes(a.type) && (a.type === 'ratePost' || (typeof a.tag === 'string' && a.tag.trim())))
-    .map(a => ({ type: a.type, tag: a.type === 'ratePost' ? '' : a.tag.trim().toLowerCase().replace(/\s+/g, '_'), value: a.value === -1 ? -1 : 1 }))
+    .filter(a => a && AI_ACTION_TYPES.includes(a.type) && (a.type === 'ratePost' || a.type === 'lovePost' || (typeof a.tag === 'string' && a.tag.trim())))
+    .map(a => ({ type: a.type, tag: (a.type === 'ratePost' || a.type === 'lovePost') ? '' : a.tag.trim().toLowerCase().replace(/\s+/g, '_'), value: a.value === -1 ? -1 : 1 }))
     .slice(0, 12)
     .concat(configActions);
   const ask = (Array.isArray(obj.ask) ? obj.ask : [])
@@ -64,7 +66,7 @@ export function parseAiReply(text) {
 export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const notes = loadNotes();
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
-  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}`;
+  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system, history, image);
 }
@@ -162,9 +164,11 @@ export function applyAiActions(prefs, actions, blacklist = []) {
   let favoriteArtists = Array.isArray(prefs?.favoriteArtists) ? [...prefs.favoriteArtists] : [];
   const black = [...blacklist];
   let ratePost = 0;
+  let lovePost = false;
   const summary = [];
   for (const a of actions) {
     if (CONFIG_TYPES.includes(a.type)) continue;
+    if (a.type === 'lovePost') { lovePost = true; summary.push('арт запомнен'); continue; }
     if (a.type === 'ratePost') { ratePost = a.value; summary.push(a.value > 0 ? 'арт: нравится' : 'арт: не нравится'); continue; }
     if (a.type === 'favoriteArtist') {
       if (!favoriteArtists.includes(a.tag)) favoriteArtists.push(a.tag);
@@ -174,7 +178,7 @@ export function applyAiActions(prefs, actions, blacklist = []) {
     if (a.type === 'block' && !black.includes(a.tag)) black.push(a.tag);
     summary.push(`${a.tag}: ${{ more: 'очень нравится', like: 'нравится', dislike: 'не нравится', block: 'блок' }[a.type]}`);
   }
-  return { prefs: { ...cur, favoriteArtists }, blacklist: black, ratePost, summary };
+  return { prefs: { ...cur, favoriteArtists }, blacklist: black, ratePost, lovePost, summary };
 }
 
 /** Answers to "do you like tag X?" mapped to actions. "sometimes" changes nothing. */
