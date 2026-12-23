@@ -22,7 +22,8 @@ class ImageAnalysisService {
       if (!['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'].includes(String(post.file_ext || '').toLowerCase())) continue;
       const key = analysisKey(post);
       if ((this.failedUntil.get(key) || 0) > Date.now()) continue;
-      const needsSha = originalLoaded && !contentKeys(post).some(key => key.startsWith('md5:') || key.startsWith('sha256:'));
+      // Never download whole originals again just to hash them while traffic saving is on (the default)
+      const needsSha = originalLoaded && !useSettingsStore().saveTraffic && !contentKeys(post).some(key => key.startsWith('md5:') || key.startsWith('sha256:'));
       const needsAi = useSettingsStore().aiTaggingEnabled && aiTaggerState.ready && post.imageAnalysis?.aiModel !== TAGGER_MODEL.revision;
       if (post.imageAnalysis?.version === IMAGE_ANALYSIS_VERSION && !needsSha && !needsAi) continue;
       this.queue.set(key, { post, originalLoaded: needsSha || this.queue.get(key)?.originalLoaded });
@@ -80,7 +81,7 @@ class ImageAnalysisService {
         let resolved;
         try {
           await hydrateImageAnalysis([post]);
-          const original = originalLoaded && !contentKeys(post).some(key => key.startsWith('md5:') || key.startsWith('sha256:'));
+          const original = originalLoaded && !useSettingsStore().saveTraffic && !contentKeys(post).some(key => key.startsWith('md5:') || key.startsWith('sha256:'));
           const needsAi = useSettingsStore().aiTaggingEnabled && aiTaggerState.ready && post.imageAnalysis?.aiModel !== TAGGER_MODEL.revision;
           if (post.imageAnalysis?.version === IMAGE_ANALYSIS_VERSION && !original && !needsAi) continue;
           // Small media for composition/tagging; fetch originals only after the

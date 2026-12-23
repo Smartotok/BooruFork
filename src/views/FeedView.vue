@@ -489,7 +489,7 @@ export default {
       imageAnalysis.enqueue([post], true);
     },
     analyzeUpcomingImages() {
-      imageAnalysis.enqueue(this.posts.slice(Math.max(0, this.currentPostIndex), this.currentPostIndex + 8));
+      imageAnalysis.enqueue(this.posts.slice(Math.max(0, this.currentPostIndex), this.currentPostIndex + 3));
     },
     onImageAnalysisReady() {
       // Only remove duplicates ahead of the user; keep the visible post and
@@ -920,7 +920,12 @@ export default {
           this.$emit('current-post-changed', currentPost, videoEl);
           emitPostShown({ post: currentPost, index: calculatedIndex, deepDive: deepDiveState.active });
           
-          await StorageService.trackPostView(currentPost.id, currentPost, currentPost.source);
+          // A fast swipe past a post is not a view: save only after it stays for a moment
+          clearTimeout(this._viewTimer);
+          this._viewTimer = setTimeout(() => {
+            if (this.feedDisposed || this.currentPostKey !== currentPostKey) return;
+            StorageService.trackPostView(currentPost.id, currentPost, currentPost.source).catch(() => {});
+          }, 700);
           if (useSettingsStore().offlineCache) {
             cachePost(currentPost);
             const at = this.posts.indexOf(currentPost);
