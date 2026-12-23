@@ -45,6 +45,7 @@ import PostGrid from '../components/PostGrid.vue';
 import TagInput from '../components/TagInput.vue';
 import SourceChips from '../components/SourceChips.vue';
 import { useSettingsStore } from '../stores/settings';
+import { splitSearchTags, matchesLocalTags } from '../services/tagLimit.js';
 import { filterBrowsePosts } from '../services/searchFilters.js';
 import { setSearchSession, takePendingSearch } from '../services/searchSession.js';
 import { getActiveProfile } from '../services/ProfileService.js';
@@ -122,18 +123,34 @@ export default {
       const ratingTag = codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
       return this.tags.join(' ') + ratingTag;
     },
+    /** Tags for the server (at most 2 for free Danbooru accounts) and the rest for local checking. */
+    searchParts() {
+      const ratings = useSettingsStore().ratings || ['general'];
+      const codes = ratings.map(r => RATING_CODES[r]).filter(Boolean);
+      const all = [...this.tags, ...(codes.length && codes.length < 4 ? [`rating:${codes.join(',')}`] : [])];
+      const plainCount = this.tags.filter(t => !/^[-~]/.test(t)).length;
+      if (plainCount <= 2 && all.length <= 2) return { server: all.join(' '), local: [] };
+      const { server, local } = splitSearchTags(this.tags);
+      const rating = all.length > this.tags.length ? [all[all.length - 1]] : [];
+      return { server: server.join(' '), local: [...local, ...rating] };
+    },
     async loadMore() {
       if (this.loading || this.done || !this.tags.length) return;
       this.loading = true;
       try {
-        const batch = await BooruService.getPosts({
-          tags: this.queryString(), page: this.page, limit: PAGE_SIZE, skipSort: true, sources: this.selectedSources,
-        });
-        if (!batch || batch.length === 0) this.done = true;
-        const seen = new Set(this.posts.map(p => `${p.source}|${p.id}`));
-        const fresh = (await filterBrowsePosts(batch)).filter(p => !seen.has(`${p.source}|${p.id}`));
-        this.posts = [...this.posts, ...fresh];
-        this.page += 1;
+        const parts = this.searchParts();
+        // With locally checked tags a page may keep few arts: take up to 6 pages until there are enough
+        for (let round = 0; round < (parts.local.length ? 6 : 1); round++) {
+          const batch = await BooruService.getPosts({
+            tags: parts.server, page: this.page, limit: PAGE_SIZE, skipSort: true, sources: this.selectedSources,
+          });
+          if (!batch || batch.length === 0) { this.done = true; break; }
+          const seen = new Set(this.posts.map(p => `${p.source}|${p.id}`));
+          const fresh = (await filterBrowsePosts(batch.filter(p => matchesLocalTags(p, parts.local)))).filter(p => !seen.has(`${p.source}|${p.id}`));
+          this.posts = [...this.posts, ...fresh];
+          this.page += 1;
+          if (this.posts.length >= 12 && fresh.length) break;
+        }
       } catch (e) {
         this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e);
       }

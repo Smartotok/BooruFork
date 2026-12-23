@@ -173,3 +173,14 @@ describe('likedSimilarTags', () => {
     expect(likedSimilarTags([mk(1, 'cat rain'), mk(2, 'cat sun'), mk(3, 'dog')])).toEqual(['cat']);
   });
 });
+
+import { splitSearchTags, matchesLocalTags } from '../src/services/tagLimit.js';
+describe('tagLimit', () => {
+  it('sends 2 tags and checks the rest locally', () => {
+    const r = splitSearchTags(['a', 'b', 'c', '-d']);
+    expect(r.server).toEqual(['a', 'b']);
+    expect(r.local).toEqual(['c', '-d']);
+    expect(matchesLocalTags({ tag_string: 'a b c' }, r.local)).toBe(true);
+    expect(matchesLocalTags({ tag_string: 'a b c d' }, r.local)).toBe(false);
+  });
+});
