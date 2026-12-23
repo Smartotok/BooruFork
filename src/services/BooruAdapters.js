@@ -14,7 +14,7 @@
 
 import { gelbooruTagCache } from './GelbooruTagCache.js';
 import { httpFetch, httpError } from './httpClient.js';
-import { PIXIV_URL, parsePixivQuery, normalizePixivItem, extractPixivItems } from './pixivUtil.js';
+import { PIXIV_URL, parsePixivQuery, normalizePixivItem, extractPixivItems, pixivOriginalTag } from './pixivUtil.js';
 
 /**
  * Hosts the dev server has a dedicated proxy for, keyed by the URL fragment the
@@ -1916,6 +1916,7 @@ export class PixivAdapter extends BooruAdapter {
     }
 
     async fetchSearch(word, mode, page, limit) {
+        word = pixivOriginalTag(word);
         const params = new URLSearchParams({
             word,
             order: 'date_d',
@@ -1930,12 +1931,13 @@ export class PixivAdapter extends BooruAdapter {
         if (!response.ok) throw await httpError(response);
         const json = await response.json();
         if (json.error) throw new Error(json.message || 'Pixiv returned an error');
-        const posts = extractPixivItems(json).map(item => this.normalizePost(item));
+        const translations = json.body && json.body.tagTranslation;
+        const posts = extractPixivItems(json).map(item => this.normalizePost(item, translations));
         return limit ? posts.slice(0, Math.max(Number(limit), 1)) : posts;
     }
 
-    normalizePost(item) {
-        return normalizePixivItem(item, this.baseUrl);
+    normalizePost(item, translations = null) {
+        return normalizePixivItem(item, this.baseUrl, translations);
     }
 
     async searchTags(query, limit = 10) {

@@ -55,10 +55,22 @@ export function mapPixivRating(item) {
 
 const toTag = text => String(text).trim().replace(/\s+/g, '_');
 
-export function normalizePixivItem(item, baseUrl = PIXIV_URL) {
+/** English name Pixiv gives a tag (from the search answer's tagTranslation), or the tag itself. */
+const originalByEnglish = new Map();
+export function englishTag(tag, translations) {
+  const en = translations && translations[tag] && translations[tag].en;
+  if (!en || typeof en !== 'string') return tag;
+  const name = toTag(en).toLowerCase();
+  if (name && name !== tag) originalByEnglish.set(name, tag);
+  return name || tag;
+}
+/** A tag the user picked in English goes back to Pixiv in its original language. */
+export const pixivOriginalTag = tag => originalByEnglish.get(String(tag).toLowerCase()) || tag;
+
+export function normalizePixivItem(item, baseUrl = PIXIV_URL, translations = null) {
   const id = Number(item.id);
   const master = masterUrl(item.url);
-  const tags = (Array.isArray(item.tags) ? item.tags : []).map(toTag).filter(Boolean);
+  const tags = (Array.isArray(item.tags) ? item.tags : []).map(toTag).filter(Boolean).map(t => englishTag(t, translations));
   const artist = toTag(item.userName || '');
   const artworkUrl = `${PIXIV_URL}/artworks/${item.id}`;
   return {

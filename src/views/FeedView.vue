@@ -767,9 +767,11 @@ export default {
         } else if (newPosts.length === 0) {
             console.log("No new posts found in batch.");
             this.hasMorePosts = false;
+            await this.showSavedIfEmpty();
         }
       } catch (error) {
         console.error('Failed to fetch posts:', error);
+        await this.showSavedIfEmpty();
       } finally {
         this.isFetching = false;
         this.runningSearchQuery = null;
@@ -785,6 +787,14 @@ export default {
           this.determineCurrentPost();
         });
       }
+    },
+    /** Nothing loaded (weak or no network): fall back to the arts saved for offline. */
+    async showSavedIfEmpty() {
+      try {
+        if (this.posts.length) return;
+        const saved = await loadOfflinePosts();
+        if (saved.length) { this.posts = saved; this.offlineMode = true; this.hasMorePosts = false; }
+      } catch { /* keep the empty feed */ }
     },
     /** The ratings the user picked; General when none are set. */
     feedRatings() {

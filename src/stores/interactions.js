@@ -37,7 +37,16 @@ export const useInteractionsStore = defineStore('interactions', {
                     return
                 }
             } else try {
-                await RecommendationSystem.trackInteraction(interaction.postId, interaction.type, interaction.value, interaction.metadata?.post, false, { deepDive: diving, mediaDuration: interaction.metadata?.mediaDuration, tag: interaction.metadata?.tag, autoScroll: interaction.metadata?.autoScroll })
+                // A stuck learner (e.g. image analysis waiting on a slow host) must not
+                // swallow an explicit like: after 5 s the row is saved directly.
+                let timer
+                const stuck = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('learner timeout')), STATUS_TYPES.includes(interaction.type) ? 5000 : 60000) })
+                try {
+                    await Promise.race([
+                        RecommendationSystem.trackInteraction(interaction.postId, interaction.type, interaction.value, interaction.metadata?.post, false, { deepDive: diving, mediaDuration: interaction.metadata?.mediaDuration, tag: interaction.metadata?.tag, autoScroll: interaction.metadata?.autoScroll }),
+                        stuck,
+                    ])
+                } finally { clearTimeout(timer) }
             } catch (error) {
                 console.warn('[Interactions] Session learner unavailable:', error.message)
                 // A worker failure must not lose the user's explicit actions.
