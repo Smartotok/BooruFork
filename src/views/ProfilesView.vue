@@ -199,6 +199,16 @@
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="backupNow">Сделать копию сейчас</button>
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="restoreLikes">Вернуть лайки из копии</button>
         <p v-if="backupNote" class="text-xs text-green-300">{{ backupNote }}</p>
+        <p class="text-xs" :class="age.stale ? 'text-red-300' : 'text-gray-400'">Последняя копия: {{ age.text }}. Перед установкой новой сборки сделайте копию.</p>
+      </div>
+      <div class="rounded-lg bg-gray-800 p-3 text-sm space-y-2" data-profile-action="errorlog">
+        <div class="font-medium">Журнал ошибок</div>
+        <p class="text-xs text-gray-400">Если приложение сбоит, скопируйте журнал и отправьте разработчику.</p>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="showErrors = !showErrors; errorText = formatErrors()">{{ showErrors ? 'Скрыть' : 'Показать' }}</button>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="copyErrors">Скопировать</button>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="clearLog">Очистить</button>
+        <pre v-if="showErrors" class="text-[11px] text-red-200 whitespace-pre-wrap max-h-48 overflow-auto">{{ errorText }}</pre>
+        <p v-if="errorNote" class="text-xs text-green-300">{{ errorNote }}</p>
       </div>
       <button
         data-profile-action="paste-toggle"
@@ -282,6 +292,7 @@
 
 <script>
 import { saveTextFile, copyText, pickTextFile, hasNativePicker, hasNativeFiles } from '../services/nativeFiles';
+import { formatErrors, clearErrors, backupAge } from '../services/errorLog';
 import { restoreInteractions } from '../services/restoreInteractions';
 import { readBackupState, writeBackupState, runAutoBackup } from '../services/autoBackup';
 import { readSync, writeSync, uploadBackup, downloadBackup, TOKEN_URL } from '../services/cloudSync';
@@ -318,6 +329,7 @@ export default {
       backupAvailable: hasNativeFiles(),
       backupEnabled: readBackupState().enabled,
       backupNote: '',
+      showErrors: false, errorText: '', errorNote: '', age: backupAge(readBackupState().last),
       activeProfileId: null,
       creating: false,
       newProfileName: '',
@@ -466,6 +478,9 @@ export default {
       this.cloudSay('Отключено. Токен удалён с телефона; сама копия на GitHub осталась.');
     },
     toggleBackup() { writeBackupState({ enabled: this.backupEnabled }); },
+    formatErrors,
+    async copyErrors() { this.errorNote = (await copyText(formatErrors())) ? 'Скопировано.' : 'Не удалось скопировать.'; },
+    clearLog() { clearErrors(); this.errorText = formatErrors(); this.errorNote = 'Журнал очищен.'; },
     async restoreLikes() {
       try {
         let text = null;
@@ -480,6 +495,7 @@ export default {
       try {
         const r = await runAutoBackup({ force: true });
         this.backupNote = r && r.ok ? `Сохранено: ${r.where}` : 'Не удалось сохранить копию.';
+        this.age = backupAge(readBackupState().last);
       } catch { this.backupNote = 'Не удалось сохранить копию.'; }
     },
     async exportAll() {

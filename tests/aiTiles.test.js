@@ -202,3 +202,12 @@ describe('buildCustomTheme', () => {
     expect(t.colors.gray[800]).toBe('#17171f');
   });
 });
+
+import { backupAge } from '../src/services/errorLog.js';
+describe('backupAge', () => {
+  it('flags stale backups', () => {
+    expect(backupAge(0).stale).toBe(true);
+    expect(backupAge(Date.now() - 3600000 * 5).stale).toBe(false);
+    expect(backupAge(Date.now() - 3600000 * 100).stale).toBe(true);
+  });
+});
