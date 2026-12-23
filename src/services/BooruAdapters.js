@@ -809,6 +809,8 @@ export class DanbooruAdapter extends BooruAdapter {
     }
 }
 
+function safeHostOf(url) { try { return new URL(url).hostname; } catch { return ''; } }
+
 export class GelbooruAdapter extends BooruAdapter {
     constructor(baseUrl, credentials = {}) {
         super(baseUrl, 'gelbooru');
@@ -1377,6 +1379,13 @@ export class GelbooruAdapter extends BooruAdapter {
                 cleanTags = cleanTags.replace(/age:([<>])?(\d+)([a-z]+)/g, (match, operator, amount, unit) => {
                     return this.translateAgeToId(operator, amount, unit);
                 });
+            }
+
+            // Rule34 has only safe/questionable/explicit: the app's rating words
+            // (general, sensitive) match nothing there, so rating filters are dropped
+            // for it. What shows is then decided by the rating setting after loading.
+            if (/(^|\.)rule34\.xxx$/i.test(safeHostOf(this.baseUrl))) {
+                cleanTags = cleanTags.replace(/-?rating:\S+/g, '');
             }
 
             // Cleanup and ensure sort order

@@ -548,6 +548,14 @@
                 <button class="px-3 py-1 rounded bg-gray-700 text-xs" :disabled="repairing" @click="repairSources">{{ repairing ? 'Проверяю…' : '🔧 Починить и проверить заново' }}</button>
               </div>
 
+              <div v-if="optionalLeft.length" class="mb-3 text-xs">
+                <div class="text-gray-400 mb-1">Можно добавить:</div>
+                <div v-for="o in optionalLeft" :key="o.url" class="flex items-center justify-between bg-gray-900 rounded px-2 py-1.5 mb-1">
+                  <span><span class="font-medium text-sm">{{ o.name }}</span> <span class="text-gray-500">{{ o.hint }}</span></span>
+                  <button class="px-2 py-1 rounded bg-pink-600 text-white" @click="addOptionalSource(o)">＋ Добавить</button>
+                </div>
+              </div>
+
               <!-- Add Custom Source -->
               <button
                 @click="showAddSource = !showAddSource"
@@ -1055,8 +1063,11 @@ const DEFAULT_SOURCES = [
   { name: 'Danbooru', type: 'danbooru', url: 'https://danbooru.donmai.us' },
   { name: 'Safebooru', type: 'gelbooru', url: 'https://safebooru.org' },
   { name: 'Gelbooru', type: 'gelbooru', url: 'https://gelbooru.com' },
-  { name: 'Rule34', type: 'gelbooru', url: 'https://api.rule34.xxx' },
   { name: 'Pixiv', type: 'pixiv', url: 'https://www.pixiv.net' },
+];
+// Sources that are not on by default: added from the «Можно добавить» row.
+const OPTIONAL_SOURCES = [
+  { name: 'Rule34', type: 'gelbooru', url: 'https://api.rule34.xxx', hint: 'нужны User ID и API Key с rule34.xxx (Account → Options)' },
 ];
 /* global __APP_VERSION__, __APP_BUILD__ */
 import { mapWritableState, mapActions } from 'pinia';
@@ -1109,6 +1120,7 @@ export default {
 
       // Source Management
       predefinedSources: DEFAULT_SOURCES.map(s => ({ ...s })),
+      optionalSources: OPTIONAL_SOURCES,
       localActiveSources: [],
       showAddSource: false,
       newSource: { name: '', url: '', type: 'gelbooru' },
@@ -1159,6 +1171,7 @@ export default {
     };
   },
   computed: {
+    optionalLeft() { return this.optionalSources.filter(o => !(this.customSources || []).some(c => c.url === o.url)); },
     ...mapWritableState(useSettingsStore, [
       'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'syncDanbooruFavorites', 'saveTraffic', 'onlyNew', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
@@ -1250,6 +1263,11 @@ export default {
     // would vanish on the next launch.
     if ((this.customSources || []).length === 0 && (preferences.customSources || []).length > 0) {
       this.customSources = preferences.customSources;
+    }
+    // Rule34 used to be a built-in source: keep it for people who had it switched on
+    for (const o of OPTIONAL_SOURCES) {
+      const was = this.localActiveSources.some(a => a.url === o.url) || (preferences.sourceConfigs || {})[o.url];
+      if (was && !this.customSources.some(c => c.url === o.url)) this.customSources.push({ name: o.name, type: o.type, url: o.url, userId: '', apiKey: '' });
     }
     [...this.predefinedSources, ...this.customSources].forEach(source => {
       if (sourceConfigs[source.url]) {
@@ -1410,6 +1428,12 @@ export default {
       } else {
         this.localActiveSources.push(source);
       }
+    },
+    addOptionalSource(o) {
+      if (this.customSources.some(c => c.url === o.url)) return;
+      this.customSources.push({ name: o.name, type: o.type, url: o.url, userId: '', apiKey: '' });
+      this.editingAuth = o.url;
+      this.saveSettings();
     },
     addCustomSource() {
       if (this.newSource.name && this.newSource.url) {

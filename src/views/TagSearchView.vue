@@ -5,6 +5,10 @@
 -->
 <template>
   <div class="h-screen overflow-y-auto pb-16 text-white" @scroll.passive="onScroll">
+    <div v-if="showAiTiles" class="fixed inset-0 z-50 bg-gray-900 flex flex-col text-white">
+      <div class="flex items-center justify-between p-4"><h2 class="text-lg font-bold">✨ ИИ подборка</h2><button class="px-3 py-1 rounded-lg bg-gray-700 text-sm" @click="showAiTiles = false">Закрыть</button></div>
+      <AiTiles />
+    </div>
     <div class="relative flex items-center justify-center p-4 pb-0">
       <router-link to="/profile" class="absolute left-0 text-pink-500 hover:text-pink-400 flex items-center gap-1">
         <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -14,6 +18,7 @@
     </div>
 
     <div class="p-4 space-y-3">
+      <button type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 font-semibold text-sm" @click="showAiTiles = true">✨ ИИ подборка для вас</button>
       <div class="flex gap-2 overflow-x-auto" data-search-kinds>
         <button
           v-for="kind in kinds"
@@ -48,6 +53,7 @@ import BooruService from '../services/BooruService';
 import PostGrid from '../components/PostGrid.vue';
 import TagInput from '../components/TagInput.vue';
 import SourceChips from '../components/SourceChips.vue';
+import AiTiles from '../components/AiTiles.vue';
 import { useSettingsStore } from '../stores/settings';
 import { splitSearchTags, matchesLocalTags } from '../services/tagLimit.js';
 import { filterBrowsePosts } from '../services/searchFilters.js';
@@ -75,9 +81,9 @@ let last = null;
 
 export default {
   name: 'TagSearchView',
-  components: { PostGrid, TagInput, SourceChips },
+  components: { PostGrid, TagInput, SourceChips, AiTiles },
   data() {
-    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new' };
+    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false };
   },
   mounted() {
     const wanted = takePendingSearch();
