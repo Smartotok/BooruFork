@@ -2,6 +2,25 @@
 const top = (counts, n) => [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 
+/** Top liked tags for each of the last weeks, newest first: [{ label, count, tags }]. */
+export function weeklyTags(rows, { weeks = 4, perWeek = 4, now = Date.now() } = {}) {
+  const WEEK = 7 * 24 * 3600 * 1000;
+  const buckets = Array.from({ length: weeks }, () => ({ count: 0, tags: new Map() }));
+  for (const r of rows || []) {
+    if (!r || (r.type !== 'like' && r.type !== 'favorite')) continue;
+    const age = Math.floor((now - (r.timestamp || now)) / WEEK);
+    if (age < 0 || age >= weeks) continue;
+    const post = r.metadata && r.metadata.post;
+    buckets[age].count++;
+    String((post && post.tag_string_general) || '').split(' ').filter(Boolean).forEach(t => bump(buckets[age].tags, t));
+  }
+  return buckets.map((b, i) => ({
+    label: i === 0 ? 'Эта неделя' : i === 1 ? 'Прошлая неделя' : `${i} нед. назад`,
+    count: b.count,
+    tags: top(b.tags, perWeek).filter(([, n]) => n >= 2 || b.count < 4).map(([t]) => t),
+  }));
+}
+
 /** rows: stored interactions ({type, timestamp, metadata:{post}}). */
 export function buildTasteReport(rows, { topTags = 15, topArtists = 8, months = 6, now = Date.now() } = {}) {
   const liked = new Map();
@@ -33,5 +52,5 @@ export function buildTasteReport(rows, { topTags = 15, topArtists = 8, months = 
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     trend.push({ month: key, count: perMonth.get(key) || 0 });
   }
-  return { likes, dislikes, tags: top(liked, topTags), artists: top(artists, topArtists), disliked: top(disliked, 10), trend };
+  return { likes, dislikes, tags: top(liked, topTags), artists: top(artists, topArtists), disliked: top(disliked, 10), trend, weeks: weeklyTags(rows, { now }) };
 }

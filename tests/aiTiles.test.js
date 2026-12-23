@@ -211,3 +211,15 @@ describe('backupAge', () => {
     expect(backupAge(Date.now() - 3600000 * 100).stale).toBe(true);
   });
 });
+
+import { weeklyTags } from '../src/services/tasteReport.js';
+describe('weeklyTags', () => {
+  it('groups likes by week', () => {
+    const now = Date.now();
+    const mk = (age, g) => ({ type: 'like', timestamp: now - age * 7 * 86400000 - 1000, metadata: { post: { tag_string_general: g } } });
+    const w = weeklyTags([mk(0, 'cat dog'), mk(0, 'cat'), mk(1, 'sun')], { now });
+    expect(w[0].count).toBe(2);
+    expect(w[0].tags[0]).toBe('cat');
+    expect(w[1].tags).toEqual(['sun']);
+  });
+});

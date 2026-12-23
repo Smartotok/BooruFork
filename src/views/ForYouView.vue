@@ -36,6 +36,9 @@
       <button class="px-4 py-1.5 rounded-full text-sm border border-gray-600 text-gray-200" @click="reload(true)">Обновить</button>
     </div>
     <p v-if="loaded && seeds.length" class="px-4 mb-1 text-center text-xs text-gray-400">{{ done ? `Новое по вашим запросам закончилось: показано ${posts.length}. Нажмите «Обновить».` : `Новых артов подобрано: ${posts.length}` }}</p>
+    <div v-if="ratingTabs().length" class="px-4 mb-2 flex gap-2 overflow-x-auto">
+      <button v-for="t in ratingTabs()" :key="t" class="shrink-0 px-3 py-1 rounded-full text-xs border" :class="t === ratingTab ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600 text-gray-300'" @click="setRatingTab(t)">{{ t === 'all' ? 'Все' : t }}</button>
+    </div>
     <div class="px-4 mb-2"><SourceChips v-model="selectedSources" @update:model-value="reload()" /></div>
 
     <RecommendedPools :seeds="seeds" />
@@ -84,12 +87,15 @@ export default {
   name: 'ForYouView',
   components: { RecentHidden, AuthorUpdates, SavedSearches, PostGrid, SourceChips, RecommendedPools, TagInput, DescribeSearch },
   data() {
-    return { dailyPicks: readDailyPicks(), viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [] };
+    return { dailyPicks: readDailyPicks(), viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [], ratingTab: 'all' };
   },
   mounted() { this.reload(); },
   methods: {
+    ratingTabs() { const l = useSettingsStore().ratings || ['general']; return l.length > 1 ? ['all', ...l] : []; },
+    setRatingTab(t) { this.ratingTab = t; this.reload(); },
     ratingSuffix() {
-      const codes = (useSettingsStore().ratings || ['general']).map(r => RATING_CODES[r]).filter(Boolean);
+      const list = useSettingsStore().ratings || ['general'];
+      const codes = (this.ratingTab !== 'all' && list.includes(this.ratingTab) ? [this.ratingTab] : list).map(r => RATING_CODES[r]).filter(Boolean);
       return codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
     },
     /** Keys of everything already opened in the feed or viewer. */

@@ -18,6 +18,8 @@
           <div class="flex flex-wrap gap-1"><span v-for="[t, n] in report.artists" :key="t" class="px-2 py-0.5 rounded-full bg-pink-900/50 text-xs">{{ t }} <span class="text-gray-400">{{ n }}</span></span></div></div>
         <div v-if="report.disliked.length"><div class="text-xs text-gray-400 mb-1">Частые теги в дизлайках</div>
           <div class="flex flex-wrap gap-1"><span v-for="[t, n] in report.disliked" :key="t" class="px-2 py-0.5 rounded-full bg-red-900/40 text-xs">{{ t }} <span class="text-gray-400">{{ n }}</span></span></div></div>
+        <div v-if="report.weeks && report.weeks.some(w => w.count)"><div class="text-xs text-gray-400 mb-1">По неделям</div>
+          <div v-for="w in report.weeks" :key="w.label" class="text-xs text-gray-300 mb-0.5"><b>{{ w.label }}</b> ({{ w.count }}): {{ w.tags.join(', ') || '—' }}</div></div>
         <div><div class="text-xs text-gray-400 mb-1">Лайки по месяцам</div>
           <div class="flex items-end gap-2 h-16">
             <div v-for="m in report.trend" :key="m.month" class="flex-1 flex flex-col items-center justify-end">
