@@ -227,6 +227,7 @@ import StorageService from '../services/StorageService';
 import { COMMON_TAGS } from '../services/RecommendationSystem';
 import { computeFeedMetrics } from '../services/FeedMetrics.js';
 import { analyzeTaste, CATEGORIES } from '../services/TasteAnalysis.js';
+import { getLanguage } from '../i18n/index.js';
 import { describeTaste, tagLabel, tagEvidence, splitSegments } from '../services/TasteNarrative.js';
 import { tagColor } from '../services/tagColors.js';
 import TagMap from '../components/TagMap.vue';
@@ -334,7 +335,7 @@ export default {
         const [interactions, preferences] = await Promise.all([StorageService.getInteractions(), StorageService.getPreferences()]);
         const avoided = Array.isArray(preferences?.avoidedTags) ? preferences.avoidedTags : COMMON_TAGS;
         this.analysis = analyzeTaste(interactions, { avoided });
-        this.story = describeTaste(this.analysis);
+        this.story = describeTaste(this.analysis, getLanguage());
         this.v2 = preferences?.analyticsV2 === false ? null : analyzeTasteV2(interactions, this.analysis);
         this.feedMetrics = computeFeedMetrics(interactions, { since: Date.now() - 30 * 24 * 60 * 60 * 1000 });
         this.selectedTag = this.analysis.liked[0]?.tag || null;
@@ -344,7 +345,7 @@ export default {
     },
     label(entry) { return tagLabel(entry); },
     segments(sentence) { return splitSegments(sentence); },
-    evidence(entry) { return tagEvidence(entry); },
+    evidence(entry) { return tagEvidence(entry, getLanguage()); },
     whySentence(entry) {
       const lift = entry.lift;
       const strength = lift >= 2 ? 'far more often than' : lift >= 1.3 ? 'more often than' : lift >= 0.9 ? 'about as often as' : 'less often than';
