@@ -34,6 +34,7 @@
 </template>
 
 <script>
+import { splitSearchTags, matchesLocalTags } from '../services/tagLimit.js';
 import { filterBrowsePosts } from '../services/searchFilters';
 import BooruService from '../services/BooruService';
 import PostGrid from '../components/PostGrid.vue';
@@ -78,6 +79,15 @@ export default {
       const order = this.tab === 'popular' && this.showTabs ? ' order:score' : '';
       return `${this.q.tags || ''}${order}${ratingTag}`.trim();
     },
+    /** At most 2 tags go to a free Danbooru account; the rest is checked on the phone. */
+    searchParts() {
+      const words = this.queryString().split(/\s+/).filter(Boolean);
+      const meta = words.filter(w => /^(order|rating):/.test(w));
+      const tags = words.filter(w => !/^(order|rating):/.test(w));
+      if (tags.filter(t => !/^[-~]/.test(t)).length <= 2 && words.length <= 2) return { server: words.join(' '), local: [] };
+      const { server, local } = splitSearchTags(tags);
+      return { server: [...server, ...meta.filter(m => m.startsWith('order:'))].join(' '), local: [...local, ...meta.filter(m => m.startsWith('rating:'))] };
+    },
     reload() {
       this.posts = []; this.page = 1; this.done = false; this.error = '';
       this.loadMore();
@@ -89,14 +99,22 @@ export default {
       const blocked = useSettingsStore().blacklistTags || [];
       const sources = this.danOnly ? [this.danbooruUrl] : this.selectedSources;
       try {
-        const batch = await BooruService.getPosts({ tags: this.queryString(), page: this.page, limit: PAGE_SIZE, skipSort: true, sources });
-        if (!batch || batch.length === 0) this.done = true;
+        const parts = this.searchParts();
+        let batch = [];
+        let kept = [];
+        for (let round = 0; round < (parts.local.length ? 6 : 1); round++) {
+          batch = await BooruService.getPosts({ tags: parts.server, page: this.page, limit: PAGE_SIZE, skipSort: true, sources });
+          if (!batch || batch.length === 0) { this.done = true; break; }
+          const part = (batch || []).filter(p => matchesLocalTags(p, parts.local));
+          kept = [...kept, ...part];
+          this.page += 1;
+          if (kept.length >= 12) break;
+        }
         const seen = new Set(this.posts.map(p => `${p.source}|${p.id}`));
-        const filtered = await filterBrowsePosts(batch || []);
+        const filtered = await filterBrowsePosts(kept);
         const fresh = filtered.filter(p => p && p.id && !seen.has(`${p.source}|${p.id}`)
           && !(blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))));
         this.posts = [...this.posts, ...fresh];
-        this.page += 1;
       } catch (e) {
         this.error = 'Не удалось загрузить: ' + (e && e.message ? e.message : e);
       }
