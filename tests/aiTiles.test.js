@@ -235,3 +235,12 @@ describe('taste narrative ru', () => {
     expect(r.sections[0].title).toBe('Мы только знакомимся');
   });
 });
+
+import { pickTagsToAsk } from '../src/services/askedTags.js';
+describe('pickTagsToAsk', () => {
+  it('skips common and already asked tags', () => {
+    const post = { tag_string_general: '1girl cat dog bird fish' };
+    expect(pickTagsToAsk(post, { asked: ['cat'], count: 2 })).toEqual(['dog', 'bird']);
+    expect(pickTagsToAsk(post, { asked: ['cat', 'dog', 'bird', 'fish'] })).toEqual([]);
+  });
+});

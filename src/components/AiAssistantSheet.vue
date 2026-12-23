@@ -145,7 +145,7 @@
             <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openMarks">🖍️ Отметить на арте</button>
-            <button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send('Задай мне вопросы про 2–3 тега этого арта, в которых ты не уверен, что они мне нравятся, и объясни, что это за теги.')">❓ Спросить про теги</button>
+            <button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="askAboutTags">❓ Спросить про теги</button>
             <div class="flex gap-2">
               <input v-model="draft" class="flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Скажите ИИ…" @keyup.enter="send(draft)" />
               <button class="px-4 rounded-xl bg-blue-600" :disabled="busy || !draft.trim()" @click="send(draft)">➤</button>
@@ -161,6 +161,7 @@
 import { profileKey } from '../services/profileKey.js';
 import AiTiles from './AiTiles.vue';
 import { CONFIG_TYPES, applyConfigActions, describeConfigAction, describeRegistry } from '../services/aiSettings.js';
+import { pickTagsToAsk, markAsked } from '../services/askedTags.js';
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { useSettingsStore } from '../stores/settings';
@@ -373,6 +374,13 @@ export default {
       const marks = this.marks.length;
       this.marking = false; this.marks = []; this.markNote = '';
       await this.send(text, c.toDataURL('image/jpeg', 0.85), `🖍️ Отметок: ${marks}${text.includes('Комментарий') ? ' + комментарий' : ''}`);
+    },
+    askAboutTags() {
+      const known = [...(this.notes || []).map(n => String(n)).join(' ').split(/\s+/)];
+      const tags = pickTagsToAsk(this.post, { known });
+      if (!tags.length) { this.notice = 'Про все теги этого арта я уже спрашивал. Откройте другой арт или напишите мне сами.'; return; }
+      markAsked(tags);
+      this.send(`Спроси меня, нравятся ли мне именно эти теги этого арта: ${tags.join(', ')}. Коротко объясни, что каждый значит, и задай по одному вопросу. Про другие теги пока не спрашивай.`);
     },
     async send(text, image = '', shown = '', opts = {}) {
       const t = String(text || '').trim();

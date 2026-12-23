@@ -10,8 +10,8 @@
       <PluginSlot name="feed.sidebar" class="mb-4 space-y-4" :slot-props="{ post }" />
       
       <!-- Scrolling -->
-      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-1">
-        <h3 class="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Прокрутка</h3>
+      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-1" :class="{ 'sb-collapsed': collapsed.scroll }">
+        <h3 class="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none flex items-center justify-between" @click="toggle('scroll')">Прокрутка<span class="text-gray-400">{{ collapsed.scroll ? '▸' : '▾' }}</span></h3>
         <div class="text-sm font-medium mt-2 mb-2">Стиль прокрутки</div>
         <div class="grid grid-cols-2 gap-2 mb-2" data-scroll-style>
           <button
@@ -53,8 +53,8 @@
       </section>
 
       <!-- Video -->
-      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-1">
-        <h3 class="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Видео</h3>
+      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-1" :class="{ 'sb-collapsed': collapsed.video }">
+        <h3 class="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none flex items-center justify-between" @click="toggle('video')">Видео<span class="text-gray-400">{{ collapsed.video ? '▸' : '▾' }}</span></h3>
         <ToggleRow v-model="autoplayVideos" label="Autoplay Videos" />
         <ToggleRow v-model="loopVideos" label="Loop Videos" />
         <ToggleRow :modelValue="defaultMuted" label="Start Videos Muted" @update:modelValue="defaultMuted = $event; $emit('save-player-preferences')" />
@@ -63,8 +63,8 @@
       <FeedModesCard />
 
       <!-- Viewing -->
-      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-2">
-        <h3 class="pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Просмотр</h3>
+      <section class="mb-3 rounded-xl bg-gray-900/70 px-3 py-2" :class="{ 'sb-collapsed': collapsed.view }">
+        <h3 class="pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none flex items-center justify-between" @click="toggle('view')">Просмотр<span class="text-gray-400">{{ collapsed.view ? '▸' : '▾' }}</span></h3>
         <div data-focus-mode-toggle>
           <ToggleRow v-model="focusMode" label="Focus mode" hint="Прячет кнопки, остаётся только арт" />
         </div>
@@ -95,7 +95,8 @@
         </div>
       </section>
 
-      <h3 class="px-1 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Теги</h3>
+      <div :class="{ 'sb-collapsed': collapsed.tags }">
+      <h3 class="px-1 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none flex items-center justify-between" @click="toggle('tags')">Теги<span class="text-gray-400">{{ collapsed.tags ? '▸' : '▾' }}</span></h3>
       <!-- Tag management -->
       <div class="mb-3 rounded-xl bg-gray-900/70 p-3">
         <label class="text-sm font-medium block mb-1">Whitelist Tags</label>
@@ -138,6 +139,7 @@
           </div>
         </div>
       </div>
+      </div>
       
       <div class="mt-4">
         <button
@@ -170,8 +172,9 @@ export default {
     post: { type: Object, default: null },
   },
   data() {
-    return {
-    };
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('booru-sidebar-collapsed') || '{}') || {}; } catch { /* ignore */ }
+    return { collapsed: { scroll: !!saved.scroll, video: !!saved.video, view: !!saved.view, tags: !!saved.tags } };
   },
   computed: {
     ...mapWritableState(useSettingsStore, [
@@ -182,6 +185,10 @@ export default {
     gifsOn() { return normalizeMedia(this.mediaType).gifs; },
   },
   methods: {
+    toggle(key) {
+      this.collapsed = { ...this.collapsed, [key]: !this.collapsed[key] };
+      try { localStorage.setItem('booru-sidebar-collapsed', JSON.stringify(this.collapsed)); } catch { /* ignore */ }
+    },
     ...mapActions(useSettingsStore, [
       'addWhitelistTag', 'removeWhitelistTag',
       'addBlacklistTag', 'removeBlacklistTag'
@@ -197,3 +204,7 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.sb-collapsed > :not(h3) { display: none; }
+</style>
