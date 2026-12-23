@@ -775,7 +775,7 @@ export class DanbooruAdapter extends BooruAdapter {
 
         try {
             console.log(`[Danbooru] Fetching usernames for ${userIds.length} users`);
-            const response = await httpFetch(url);
+            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
             if (!response.ok) {
                 console.warn(`[Danbooru] Failed to fetch usernames: ${response.status}`);
                 return;
