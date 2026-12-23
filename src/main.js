@@ -18,6 +18,9 @@ import { cleanupPendingDeletes } from './services/ProfileService'
 import { finishPendingVerification } from './services/cloudflareVerify'
 import { startPlugins, setUiRouter } from './plugins'
 
+import { startGuard } from './startupGuard.js'
+startGuard()
+
 // Retry profile database deletions that were interrupted by a reload
 cleanupPendingDeletes()
 

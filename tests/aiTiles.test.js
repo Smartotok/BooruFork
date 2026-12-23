@@ -193,3 +193,12 @@ describe('interactionsFromBackup', () => {
     expect(() => interactionsFromBackup('nope')).toThrow();
   });
 });
+
+import { buildCustomTheme } from '../src/services/ThemeService.js';
+describe('buildCustomTheme', () => {
+  it('survives broken colors', () => {
+    const t = buildCustomTheme({ background: 'oops', surface: null, text: '', accent: 123, font: '' });
+    expect(t.colors.black).toBe('#0b0b10');
+    expect(t.colors.gray[800]).toBe('#17171f');
+  });
+});

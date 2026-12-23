@@ -856,6 +856,13 @@ export default {
     },
     onVisibilityChange() {
         watchTimer.setHidden(document.hidden);
+        if (document.hidden) { this._hiddenAt = Date.now(); return; }
+        // Back from the background: a long absence restarts the page (a stale WebView can come back black);
+        // a short one just forces a repaint
+        if (this._hiddenAt && Date.now() - this._hiddenAt > 20 * 60 * 1000) { window.location.reload(); return; }
+        const root = document.documentElement;
+        root.style.transform = 'translateZ(0)';
+        requestAnimationFrame(() => { root.style.transform = ''; });
     },
     getRatingFromCode(rating) {
       const ratingMap = { 'g': 'General', 's': 'Sensitive', 'q': 'Questionable', 'e': 'Explicit' };

@@ -39,6 +39,12 @@
     'Helvetica Neue', Arial, sans-serif;
 }
 
+html, body {
+  background-color: rgb(var(--c-black));
+  color: rgb(var(--c-white));
+  min-height: 100%;
+}
+
 body {
   font-family: var(--theme-font);
 }

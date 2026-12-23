@@ -31,7 +31,7 @@
 // ---------------------------------------------------------------------------
 
 function hexToRgb(hex) {
-    const h = String(hex).replace('#', '');
+    const h = String(hex == null ? '' : hex).replace('#', '');
     const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
     const n = parseInt(full, 16);
     if (Number.isNaN(n)) return [0, 0, 0];
@@ -235,8 +235,12 @@ export const DEFAULT_CUSTOM_THEME = {
  * The gray scale ramps from the background/surface toward the text color,
  * and the accent scale is derived by shifting the accent's lightness.
  */
+const isHex = v => typeof v === 'string' && /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim());
 export function buildCustomTheme(config) {
-    const c = { ...DEFAULT_CUSTOM_THEME, ...(config || {}) };
+    const c = { ...DEFAULT_CUSTOM_THEME };
+    for (const [k, v] of Object.entries(config || {})) {
+        if (k === 'font') { if (typeof v === 'string' && v) c.font = v; } else if (isHex(v)) c[k] = v.trim().startsWith('#') ? v.trim() : `#${v.trim()}`;
+    }
     const { background, surface, text, accent } = c;
     return {
         label: 'Custom',
@@ -290,7 +294,8 @@ export function resolveTheme(themeId, customConfig) {
  */
 export function applyTheme(themeId, customConfig) {
     if (typeof document === 'undefined') return;
-    const theme = resolveTheme(themeId, customConfig);
+    let theme;
+    try { theme = resolveTheme(themeId, customConfig); } catch { theme = THEME_PRESETS.default; }
     const root = document.documentElement;
     const set = (name, hex) => root.style.setProperty(name, toTriple(hex));
 
