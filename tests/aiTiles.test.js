@@ -244,3 +244,13 @@ describe('pickTagsToAsk', () => {
     expect(pickTagsToAsk(post, { asked: ['cat', 'dog', 'bird', 'fish'] })).toEqual([]);
   });
 });
+
+import { hasFavoriteTag, toggleFavoriteTag } from '../src/services/tagActions.js';
+describe('favorite tags', () => {
+  it('requires at least one favorite tag', () => {
+    expect(hasFavoriteTag({ tag_string: 'a b' }, ['b', 'z'])).toBe(true);
+    expect(hasFavoriteTag({ tag_string: 'a b' }, ['z'])).toBe(false);
+    expect(hasFavoriteTag({ tag_string: 'a b' }, [])).toBe(true);
+    expect(toggleFavoriteTag({ favoriteTags: ['a'] }, 'a').favoriteTags).toEqual([]);
+  });
+});

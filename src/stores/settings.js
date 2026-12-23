@@ -23,6 +23,8 @@ export const useSettingsStore = defineStore('settings', {
         // [{ from: '18:00', to: '23:59', modeId }] - switches the feed mode by time of day
         modeSchedule: [],
         onlyFavoriteAuthors: false,
+        // Only arts that carry at least one tag from «Любимые теги»
+        onlyFavoriteTags: false,
         autoScrollSeconds: 5,
         autoScrollWaitForVideo: true,
         autoScrollSpeed: 'medium',
@@ -255,6 +257,7 @@ export const useSettingsStore = defineStore('settings', {
                     modeSchedule: this.modeSchedule,
                     activeModeId: this.activeModeId,
                     onlyFavoriteAuthors: this.onlyFavoriteAuthors,
+                    onlyFavoriteTags: this.onlyFavoriteTags,
                     autoScrollSeconds: this.autoScrollSeconds,
                     autoScrollWaitForVideo: this.autoScrollWaitForVideo,
                     autoScrollSpeed: this.autoScrollSpeed,

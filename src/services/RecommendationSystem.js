@@ -12,6 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
+import { hasFavoriteTag } from './tagActions.js';
 import StorageService from './StorageService';
 import { filetypeTerm } from './mediaKinds';
 import { whitelistMatches } from './whitelist';
@@ -369,6 +370,7 @@ class RecommendationSystem {
       const preferences = (await StorageService.getPreferences()) || {};
       this.tagRules = Array.isArray(preferences.tagRules) ? preferences.tagRules : [];
       this.hideChildPosts = preferences.hideChildPosts !== false;
+      this.favoriteTags = Array.isArray(preferences.favoriteTags) ? preferences.favoriteTags : [];
     } catch { this.tagRules = this.tagRules || []; }
     await this.loadRatedKeys();
   }
@@ -395,6 +397,7 @@ class RecommendationSystem {
     const ratingCodes = new Set(selectedRatings.map(rating => RATING_CODES[rating] || rating));
     let allowed = this.applyClientSideFilters(posts, { blacklist });
     if (this.hideChildPosts !== false) allowed = allowed.filter(post => !post.parent_id);
+    if (useSettingsStore().onlyFavoriteTags && this.favoriteTags && this.favoriteTags.length) allowed = allowed.filter(post => hasFavoriteTag(post, this.favoriteTags));
     if (this.minScore > 0) allowed = allowed.filter(post => !Number.isFinite(Number(post.score)) || Number(post.score) >= this.minScore);
     if (this.ratedKeys && this.ratedKeys.size) allowed = allowed.filter(post => !this.isRated(post));
     if (this.tagRules && this.tagRules.length) {
@@ -458,6 +461,15 @@ class RecommendationSystem {
     if (!skipFetch && useSettingsStore().onlyFavoriteAuthors && !deepDiveState.active) {
       const { pool } = await getAuthorPool();
       if (pool.length) queries = this.authorQueries(pool);
+    }
+    // "Only favourite tags": ask for those tags, nothing else
+    if (!skipFetch && useSettingsStore().onlyFavoriteTags && !deepDiveState.active && this.favoriteTags && this.favoriteTags.length) {
+      const list = this.favoriteTags;
+      const start = this.favoriteTagCursor || 0;
+      const picked = [];
+      for (let i = 0; picked.length < Math.min(3, list.length) && i < list.length; i++) picked.push(list[(start + i) % list.length]);
+      this.favoriteTagCursor = (start + picked.length) % list.length;
+      queries = picked.map(tags => ({ tags, type: 'favorite-tag', intent: 'One of your favourite tags' }));
     }
     // Full AI mode: queries the AI wrote after looking at the liked arts
     if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active) {

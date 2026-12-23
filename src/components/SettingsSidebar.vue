@@ -68,6 +68,7 @@
         <div data-focus-mode-toggle>
           <ToggleRow v-model="focusMode" label="Focus mode" hint="Прячет кнопки, остаётся только арт" />
         </div>
+        <ToggleRow v-model="onlyFavoriteTags" label="Только любимые теги" hint="Лента берёт арты хотя бы с одним из «Любимых тегов» (💖 в меню тега)" />
         <ToggleRow v-model="onlyFavoriteAuthors" label="Только любимые авторы и похожие" hint="Лента берёт арты только у авторов из «Любимых авторов» и похожих на них" />
         <ToggleRow v-model="freezeRecommendations" label="Не менять рекомендации" hint="Лента показывает уже подобранное: лайки и просмотры её больше не меняют" />
         <ToggleRow v-model="fullscreen" label="Полный экран" hint="Скрывает системные панели и кнопки приложения" />
@@ -179,7 +180,7 @@ export default {
   computed: {
     ...mapWritableState(useSettingsStore, [
       'autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos',
-      'mediaType', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'hideRatedPosts', 'minScore', 'focusMode', 'scrollStyle', 'fullscreen', 'dislikeAutoAdvance', 'aiDislikeAsk', 'freezeRecommendations', 'onlyFavoriteAuthors'
+      'mediaType', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'hideRatedPosts', 'minScore', 'focusMode', 'scrollStyle', 'fullscreen', 'dislikeAutoAdvance', 'aiDislikeAsk', 'freezeRecommendations', 'onlyFavoriteAuthors', 'onlyFavoriteTags'
     ]),
     ...mapWritableState(usePlayerStore, ['defaultMuted']),
     gifsOn() { return normalizeMedia(this.mediaType).gifs; },

@@ -54,6 +54,7 @@
 </template>
 
 <script>
+import { hasFavoriteTag } from '../services/tagActions.js';
 import { postMatchesMedia } from '../services/mediaKinds';
 import BooruService from '../services/BooruService';
 import AuthorUpdates from '../components/AuthorUpdates.vue';
@@ -87,7 +88,7 @@ export default {
   name: 'ForYouView',
   components: { RecentHidden, AuthorUpdates, SavedSearches, PostGrid, SourceChips, RecommendedPools, TagInput, DescribeSearch },
   data() {
-    return { dailyPicks: readDailyPicks(), viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [], ratingTab: 'all' };
+    return { dailyPicks: readDailyPicks(), viewed: new Set(), posts: [], seeds: [], round: 0, emptyRounds: 0, done: false, loading: false, loaded: false, error: '', selectedSources: [], ratingTab: 'all', favTags: [] };
   },
   mounted() { this.reload(); },
   methods: {
@@ -118,6 +119,8 @@ export default {
       const fromFavorites = preferences.useDanbooruFavorites && Array.isArray(preferences.favoriteTasteTags) ? preferences.favoriteTasteTags.slice(0, 12) : [];
       // Full AI mode: this page follows the queries the AI wrote
       if (useSettingsStore().aiMode && Array.isArray(preferences.aiQueries) && preferences.aiQueries.length) return [...new Set(preferences.aiQueries)];
+      // Only favourite tags: this page searches those tags
+      if (useSettingsStore().onlyFavoriteTags && Array.isArray(preferences.favoriteTags) && preferences.favoriteTags.length) return [...new Set(preferences.favoriteTags)];
       // Switched on in the feed settings: this page also sticks to those authors
       if (useSettingsStore().onlyFavoriteAuthors) {
         const { pool } = await getAuthorPool();
@@ -127,6 +130,7 @@ export default {
       return [...new Set([...liked, ...fromFavorites, ...learned, ...artists.slice(0, 2)])].filter(Boolean);
     },
     async reload(fromButton) {
+      try { this.favTags = ((await StorageService.getPreferences()) || {}).favoriteTags || []; } catch { this.favTags = []; }
       // Each tap on "Обновить" starts further along, so other pages come up
       if (fromButton === true) refreshes += 1;
       this.viewed = await this.loadViewedKeys();
@@ -160,6 +164,7 @@ export default {
             if (this.viewed.has(postKey(p)) || contentKeys(p).some(k => this.viewed.has(k) || shownBefore.has(k) || seen.has(k)) || shownBefore.has(key)) continue;
             if (hideChildren && p.parent_id) continue;
             if (settings.mediaType && !postMatchesMedia(p, settings.mediaType)) continue;
+            if (useSettingsStore().onlyFavoriteTags && !hasFavoriteTag(p, this.favTags)) continue;
             if (RecommendationSystem.isRated(p)) continue;
             if (RecommendationSystem.minScore > 0 && Number.isFinite(Number(p.score)) && Number(p.score) < RecommendationSystem.minScore) continue;
             if (blocked.length && (p.tag_string || '').split(' ').some(t => blocked.includes(t))) continue;

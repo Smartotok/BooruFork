@@ -147,7 +147,7 @@ import TagRadialMenu from './TagRadialMenu.vue';
 import StorageService from '../services/StorageService';
 import { setChangeSource } from '../services/changeLog';
 import RecommendationSystem from '../services/RecommendationSystem';
-import { nextTagLists, toggleFavoriteArtist, TAG_ACTION_MESSAGES } from '../services/tagActions';
+import { nextTagLists, toggleFavoriteArtist, toggleFavoriteTag, TAG_ACTION_MESSAGES } from '../services/tagActions';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
 import PluginSlot from './plugins/PluginSlot.vue';
@@ -274,6 +274,16 @@ export default {
           await StorageService.storePreferences({ favoriteArtists: res.favoriteArtists });
           RecommendationSystem.updateUserProfile().catch(() => {});
           this.showTagPop(res.added ? `⭐ «${tag}» — любимый автор` : `«${tag}» убран из любимых`, pseudoEvent);
+        } catch { /* ignore */ }
+        return;
+      }
+      if (action === 'favoriteTag') {
+        try {
+          const prefs = (await StorageService.getPreferences()) || {};
+          const res = toggleFavoriteTag(prefs, tag);
+          setChangeSource('меню тега');
+          await StorageService.storePreferences({ favoriteTags: res.favoriteTags });
+          this.showTagPop(res.added ? `💖 «${tag}» — любимый тег` : `«${tag}» убран из любимых тегов`, pseudoEvent);
         } catch { /* ignore */ }
         return;
       }

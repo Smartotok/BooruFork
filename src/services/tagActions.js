@@ -5,6 +5,8 @@
 // Extra action shown only on artist tags
 export const ARTIST_ACTION = { id: 'favoriteArtist', icon: '⭐', label: 'Любимый' };
 
+export const FAVORITE_TAG_ACTION = { id: 'favoriteTag', icon: '💖', label: 'Любимый тег' };
+
 export const TAG_ACTIONS = [
   { id: 'more', icon: '🔥', label: 'Больше' },
   { id: 'like', icon: '👍', label: 'Нравится' },
@@ -41,7 +43,22 @@ export function toggleFavoriteArtist(prefs, tag) {
   return { favoriteArtists: added ? [...list, tag] : list.filter(t => t !== tag), added };
 }
 
+/** New favoriteTags list after toggling `tag`; `added` says which way it went. */
+export function toggleFavoriteTag(prefs, tag) {
+  const list = Array.isArray(prefs && prefs.favoriteTags) ? prefs.favoriteTags : [];
+  const added = !list.includes(tag);
+  return { favoriteTags: added ? [...list, tag] : list.filter(t => t !== tag), added };
+}
+
+/** Keeps only arts that carry at least one favorite tag (an empty list keeps everything). */
+export function hasFavoriteTag(post, favoriteTags) {
+  if (!favoriteTags || !favoriteTags.length) return true;
+  const have = new Set(String((post && post.tag_string) || '').split(' '));
+  return favoriteTags.some(t => have.has(t));
+}
+
 export const TAG_ACTION_MESSAGES = {
+  favoriteTag: tag => `«${tag}» — любимый тег`,
   favoriteArtist: tag => `«${tag}» — любимый автор`,
   more: tag => `Буду показывать больше «${tag}»`,
   like: tag => `«${tag}» нравится`,
