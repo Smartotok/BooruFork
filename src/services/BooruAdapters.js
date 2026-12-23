@@ -443,7 +443,7 @@ export class DanbooruAdapter extends BooruAdapter {
             params.set('limit', '1');
             url = `${this.baseUrl}/users.json?${params.toString()}`;
         }
-        const response = await httpFetch(url);
+        const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
         if (!response.ok) throw await httpError(response);
         const data = await response.json();
         const user = Array.isArray(data) ? data[0] : data;
@@ -496,7 +496,7 @@ export class DanbooruAdapter extends BooruAdapter {
             const url = `${this.baseUrl}/profile.json?${params.toString()}`;
             console.log(`[Danbooru] Testing authentication...`);
 
-            const response = await httpFetch(url);
+            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
 
             if (response.status === 401) {
                 return {
@@ -653,7 +653,7 @@ export class DanbooruAdapter extends BooruAdapter {
         }
 
         const url = `${this.baseUrl}/autocomplete/tags.json?${params.toString()}`;
-        const response = await httpFetch(url);
+        const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const data = await response.json();
         if (!Array.isArray(data)) return [];
@@ -711,7 +711,7 @@ export class DanbooruAdapter extends BooruAdapter {
 
         try {
             console.log(`[Danbooru] Fetching comments for post ${postId}`);
-            const response = await httpFetch(url);
+            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             const data = await response.json();
 
@@ -752,7 +752,7 @@ export class DanbooruAdapter extends BooruAdapter {
 
         try {
             console.log(`[Danbooru] Fetching usernames for ${userIds.length} users`);
-            const response = await httpFetch(url);
+            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
             if (!response.ok) {
                 console.warn(`[Danbooru] Failed to fetch usernames: ${response.status}`);
                 return;
@@ -1047,7 +1047,7 @@ export class GelbooruAdapter extends BooruAdapter {
             const url = toDevProxiedUrl(`${cleanBaseUrl}/index.php?${params.toString()}`);
             console.log(`[Gelbooru] Testing authentication...`);
 
-            const response = await httpFetch(url);
+            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
 
             if (response.status === 401 || response.status === 403) {
                 return {
@@ -1193,7 +1193,7 @@ export class GelbooruAdapter extends BooruAdapter {
                 const url = toDevProxiedUrl(`${cleanBaseUrl}/index.php?${params.toString()}`);
                 console.log(`[Gelbooru] Fetching tag categories for ${batch.length} tags`);
 
-                const response = await httpFetch(url);
+                const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
                 if (!response.ok) {
                     // Not cached as general (0): that would label these tags
                     // general for good. They are retried after a cooldown.
@@ -1568,7 +1568,7 @@ export class GelbooruAdapter extends BooruAdapter {
 
         try {
             console.log(`[Gelbooru] Fetching comments from post page ${postId}`);
-            const response = await httpFetch(url);
+            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
             const html = await response.text();
@@ -1716,7 +1716,7 @@ export class MoebooruAdapter extends BooruAdapter {
         const cleanBaseUrl = this.baseUrl.endsWith('/') ? this.baseUrl.slice(0, -1) : this.baseUrl;
         const url = toDevProxiedUrl(`${cleanBaseUrl}/tag.json?${params.toString()}`);
 
-        const response = await httpFetch(url);
+        const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const data = await response.json();
         if (!Array.isArray(data)) return [];
@@ -1822,7 +1822,7 @@ export class MoebooruAdapter extends BooruAdapter {
 
         try {
             console.log(`[Moebooru] Fetching comments for post ${postId}`);
-            const response = await httpFetch(url);
+            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             const data = await response.json();
             return data.map(comment => this.normalizeComment(comment));
