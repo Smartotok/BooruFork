@@ -1040,6 +1040,7 @@ const DEFAULT_SOURCES = [
   { name: 'Danbooru', type: 'danbooru', url: 'https://danbooru.donmai.us' },
   { name: 'Safebooru', type: 'gelbooru', url: 'https://safebooru.org' },
   { name: 'Gelbooru', type: 'gelbooru', url: 'https://gelbooru.com' },
+  { name: 'Rule34', type: 'gelbooru', url: 'https://api.rule34.xxx' },
   { name: 'Pixiv', type: 'pixiv', url: 'https://www.pixiv.net' },
 ];
 /* global __APP_VERSION__, __APP_BUILD__ */
@@ -1493,7 +1494,7 @@ export default {
       }
 
       const gelbooruSource = this.localActiveSources.find(
-        s => s.type === 'gelbooru' && s.url.toLowerCase().includes('gelbooru.com')
+        s => s.type === 'gelbooru' && /gelbooru\.com|rule34\.xxx/i.test(s.url)
       );
       if (gelbooruSource) {
         const fullSource = this.predefinedSources.find(p => p.url === gelbooruSource.url)

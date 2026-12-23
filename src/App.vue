@@ -880,6 +880,7 @@ export default {
       const sourceMap = {
         'https://danbooru.donmai.us': 'Danbooru',
         'https://safebooru.org': 'Safebooru',
+        'https://api.rule34.xxx': 'Rule34',
         'https://gelbooru.com': 'Gelbooru',
         'https://konachan.com': 'Konachan',
         'https://yande.re': 'Yande.re',

@@ -846,7 +846,7 @@ export default {
       // (pre-fetching): waiting until the last post is on screen turns the end
       // of the list into a spinner. Three posts of runway is usually enough
       // for an API round-trip to finish unseen.
-      if (this.hasMorePosts && container.scrollTop + container.clientHeight >= container.scrollHeight - container.clientHeight * 4) {
+      if (this.hasMorePosts && container.scrollTop + container.clientHeight >= container.scrollHeight - container.clientHeight * 9) {
         this.fetchPosts();
       }
     },
@@ -1020,6 +1020,12 @@ export default {
     imagePreloadTier(post) {
       const distance = this.postIndexes.get(post) - this.currentPostIndex;
       // Traffic saving: the original only for the art on screen, samples just around it
+      // On Wi-Fi the neighbours load ahead too: traffic is not a problem there
+      const wifi = (() => { try { return navigator.connection && navigator.connection.type === 'wifi'; } catch { return false; } })();
+      if (this.saveTraffic && wifi) {
+        const slowHost = needsRefererProxy(post.file_url) && !!(post.sample_file_url || post.large_file_url);
+        return { loadSample: distance >= -1 && distance <= 3, loadFull: !slowHost && distance >= 0 && distance <= 1 };
+      }
       if (this.saveTraffic) {
         // Boorus that need a Referer (Gelbooru) pass every file through a slow native
         // download: the ~850px sample is enough there; the original is one tap away.

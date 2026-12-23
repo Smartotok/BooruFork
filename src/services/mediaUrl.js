@@ -119,6 +119,8 @@ export function registerRefererMediaSources(sources) {
         if (!source || source.type !== 'gelbooru' || !source.url) continue;
         const host = safeHost(source.url);
         if (!host) continue;
+        // rule34.xxx serves files without a Referer; the slower native download is not needed
+        if (/(^|\.)rule34\.xxx$/.test(host)) continue;
         if (registered.some(entry => entry.host === host)) continue;
         registered.push({ host, referer: refererForHost(host) });
     }
@@ -193,7 +195,7 @@ async function clearanceFor(url) {
 // Native downloads (sites that need a Referer, e.g. Gelbooru) run a few at a
 // time: a dozen at once made every one of them slow. The same file asked twice
 // shares one download.
-const MAX_NATIVE_DOWNLOADS = 4;
+const MAX_NATIVE_DOWNLOADS = 6;
 let activeDownloads = 0;
 const downloadQueue = [];
 const inFlight = new Map();
@@ -204,7 +206,7 @@ function runLimited(task) {
             activeDownloads++;
             task().then(resolve, reject).finally(() => {
                 activeDownloads--;
-                const next = downloadQueue.shift();
+                const next = downloadQueue.pop(); // newest first: what the user scrolled to last
                 if (next) next();
             });
         };

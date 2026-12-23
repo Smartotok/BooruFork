@@ -5,6 +5,7 @@ const KNOWN_HOSTS = [
   ['donmai.us', 'Danbooru'],
   ['gelbooru.com', 'Gelbooru'],
   ['safebooru.org', 'Safebooru'],
+  ['rule34.xxx', 'Rule34'],
   ['konachan.com', 'Konachan'],
   ['konachan.net', 'Konachan'],
   ['yande.re', 'Yande.re'],

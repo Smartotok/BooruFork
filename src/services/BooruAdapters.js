@@ -817,7 +817,8 @@ export class GelbooruAdapter extends BooruAdapter {
         // chain so concurrent feed queries cannot all pass the same timestamp
         // check and burst through the adapter in one tick.
         this.lastRequestTime = 0;
-        this.minRequestInterval = 500; // Minimum 500ms between requests
+        this.minRequestInterval = 400; // Minimum 400ms between requests
+        this.postsInFlight = 0; // post-list requests running (tag lookups wait for them)
         this.throttleQueue = Promise.resolve();
         // tag -> time of its last failed category lookup (memory only)
         this.failedTagLookups = new Map();
@@ -1189,6 +1190,9 @@ export class GelbooruAdapter extends BooruAdapter {
             const batch = uncachedTags.slice(i, i + batchSize);
 
             try {
+                // Tag names are a nicety: they wait while a page of posts is on its way,
+                // so the next page is never stuck behind a queue of tag lookups
+                for (let waited = 0; this.postsInFlight > 0 && waited < 10000; waited += 250) await new Promise(r => setTimeout(r, 250));
                 await this.throttle();
 
                 // Build the tag query - Gelbooru accepts comma-separated names
@@ -1401,9 +1405,13 @@ export class GelbooruAdapter extends BooruAdapter {
 
         try {
             // Rate limit requests to avoid 429 errors
-            await this.throttle();
-            console.log(`[Gelbooru] Fetching: ${url}`);
-            const response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
+            this.postsInFlight++;
+            let response;
+            try {
+                await this.throttle();
+                console.log(`[Gelbooru] Fetching: ${url}`);
+                response = await httpFetch(url, { timeoutMs: POST_REQUEST_TIMEOUT_MS });
+            } finally { this.postsInFlight--; }
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
             // Safely handle non-JSON or empty responses
