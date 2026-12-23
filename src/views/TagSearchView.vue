@@ -29,6 +29,10 @@
       <div class="flex flex-wrap gap-2">
         <button v-for="tag in tags" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-300 text-sm" @click="removeTag(tag)">{{ tag }} ✕</button>
       </div>
+      <div v-if="tags.length" class="flex gap-2 items-center text-xs text-gray-300">
+        <span>Порядок:</span>
+        <button v-for="o in sorts" :key="o.id" type="button" class="px-2.5 py-1 rounded-full border" :class="o.id === sortId ? 'bg-pink-600 border-pink-600 text-white' : 'border-gray-600'" @click="setSort(o.id)">{{ o.label }}</button>
+      </div>
       <p v-if="tags.length" class="text-xs text-gray-500">Можно добавить несколько тегов: покажутся посты со всеми сразу.</p>
     </div>
 
@@ -56,6 +60,7 @@ const loadState = () => { try { return JSON.parse(localStorage.getItem(stateKey(
 const saveState = v => { try { localStorage.setItem(stateKey(), JSON.stringify(v)); } catch { /* ignore */ } };
 
 const PAGE_SIZE = 40;
+const SORTS = [{ id: 'new', label: 'Новые' }, { id: 'score', label: 'По счёту' }, { id: 'random', label: 'Случайные' }];
 const RATING_CODES = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
 
 const SEARCH_KINDS = [
@@ -72,7 +77,7 @@ export default {
   name: 'TagSearchView',
   components: { PostGrid, TagInput, SourceChips },
   data() {
-    return { kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [] };
+    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new' };
   },
   mounted() {
     const wanted = takePendingSearch();
@@ -83,6 +88,7 @@ export default {
       this.kindId = saved.kindId || '';
       this.tags = saved.tags;
       this.selectedSources = Array.isArray(saved.selectedSources) ? saved.selectedSources : [];
+      this.sortId = saved.sortId || 'new';
       this.search();
     } else if (saved) {
       this.kindId = saved.kindId || '';
@@ -101,7 +107,8 @@ export default {
     currentKind() { return SEARCH_KINDS.find(k => k.id === this.kindId) || SEARCH_KINDS[0]; },
   },
   methods: {
-    persist() { saveState({ kindId: this.kindId, tags: this.tags, selectedSources: this.selectedSources }); },
+    persist() { saveState({ kindId: this.kindId, tags: this.tags, selectedSources: this.selectedSources, sortId: this.sortId }); },
+    setSort(id) { this.sortId = id; this.persist(); this.search(); },
     addTag(tag) {
       if (!this.tags.includes(tag)) this.tags = [...this.tags, tag];
       // A pasted list adds several tags in a row: search once afterwards
@@ -123,16 +130,17 @@ export default {
       const ratingTag = codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
       return this.tags.join(' ') + ratingTag;
     },
+    orderTag() { return this.sortId === 'score' ? ['order:score'] : this.sortId === 'random' ? ['order:random'] : []; },
     /** Tags for the server (at most 2 for free Danbooru accounts) and the rest for local checking. */
     searchParts() {
       const ratings = useSettingsStore().ratings || ['general'];
       const codes = ratings.map(r => RATING_CODES[r]).filter(Boolean);
       const all = [...this.tags, ...(codes.length && codes.length < 4 ? [`rating:${codes.join(',')}`] : [])];
       const plainCount = this.tags.filter(t => !/^[-~]/.test(t)).length;
-      if (plainCount <= 2 && all.length <= 2) return { server: all.join(' '), local: [] };
+      if (plainCount <= 2 && all.length <= 2) return { server: [...all, ...this.orderTag()].join(' '), local: [] };
       const { server, local } = splitSearchTags(this.tags);
       const rating = all.length > this.tags.length ? [all[all.length - 1]] : [];
-      return { server: server.join(' '), local: [...local, ...rating] };
+      return { server: [...server, ...this.orderTag()].join(' '), local: [...local, ...rating] };
     },
     async loadMore() {
       if (this.loading || this.done || !this.tags.length) return;
