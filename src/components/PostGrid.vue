@@ -1,27 +1,37 @@
-<!--
-  BooruRamen - A personalized booru browser
-  Copyright (C) 2025 SoupDevs
-
-  This program is free software: you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation, either version 3 of the License, or
-  (at your option) any later version.
--->
 <template>
-  <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 p-4">
-    <div 
-      v-for="(post, index) in posts" 
-      :key="post.id" 
-      class="relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer" style="content-visibility:auto;contain-intrinsic-size:160px"
-      @click="emitPostClick(post, index)"
-    >
-      <BooruImage :src="post.preview_file_url || post.file_url" :alt="post.tag_string" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+  <div>
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 p-4">
+      <div
+        v-for="(post, index) in shown"
+        :key="post.id"
+        class="relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer"
+        :class="isSelected(post) ? 'ring-4 ring-pink-500' : ''"
+        style="content-visibility:auto;contain-intrinsic-size:160px"
+        @click="onTap(post, index)"
+        @pointerdown="startPress(post)"
+        @pointerup="endPress"
+        @pointerleave="endPress"
+        @pointercancel="endPress"
+        @contextmenu.prevent
+      >
+        <BooruImage :src="post.preview_file_url || post.file_url" :alt="post.tag_string" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+        <div v-if="isSelected(post)" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-pink-600 text-white text-sm flex items-center justify-center">✓</div>
+      </div>
+    </div>
+    <div v-if="selected.length || note" class="fixed bottom-16 left-2 right-2 z-40 p-3 rounded-xl bg-gray-900 border border-gray-700 shadow-lg flex flex-wrap gap-2 items-center text-sm">
+      <span v-if="selected.length" class="text-gray-300">Выбрано: {{ selected.length }}</span>
+      <button v-if="selected.length" class="px-3 py-1.5 rounded bg-red-700" @click="hideAuthors">🚫 Скрыть авторов</button>
+      <button v-if="selected.length" class="px-3 py-1.5 rounded bg-gray-700" @click="later">⏳ Позже</button>
+      <button class="px-3 py-1.5 rounded bg-gray-800" @click="selected = []; note = ''">✕</button>
+      <span v-if="note" class="w-full text-xs text-green-300">{{ note }}</span>
     </div>
   </div>
 </template>
 
 <script>
 import BooruImage from './BooruImage.vue';
+import ReportService from '../services/ReportService';
+import { addToWatchLater } from '../services/collections.js';
 
 export default {
   name: 'PostGrid',
@@ -34,7 +44,46 @@ export default {
       required: true,
     },
   },
+  data() { return { selected: [], hidden: new Set(), note: '' }; },
+  computed: {
+    shown() { return this.hidden.size ? this.posts.filter(p => !this.hidden.has(`${p.source}|${p.id}`)) : this.posts; },
+  },
   methods: {
+    keyOf(p) { return `${p.source}|${p.id}`; },
+    isSelected(p) { return this.selected.includes(this.keyOf(p)); },
+    startPress(post) {
+      this._longPress = false;
+      clearTimeout(this._pressTimer);
+      this._pressTimer = setTimeout(() => { this._longPress = true; this.toggle(post); }, 500);
+    },
+    endPress() { clearTimeout(this._pressTimer); },
+    toggle(post) {
+      const k = this.keyOf(post);
+      this.selected = this.selected.includes(k) ? this.selected.filter(x => x !== k) : [...this.selected, k];
+      this.note = '';
+    },
+    onTap(post, index) {
+      if (this._longPress) { this._longPress = false; return; }
+      if (this.selected.length) { this.toggle(post); return; }
+      this.emitPostClick(post, this.posts.indexOf(post));
+    },
+    chosen() { return this.posts.filter(p => this.selected.includes(this.keyOf(p))); },
+    async hideAuthors() {
+      const names = new Set();
+      for (const p of this.chosen()) String(p.tag_string_artist || '').split(' ').filter(Boolean).slice(0, 1).forEach(a => names.add(a));
+      for (const n of names) await ReportService.reportArtist(n);
+      const hide = new Set(this.hidden);
+      for (const p of this.posts) if (String(p.tag_string_artist || '').split(' ').some(a => names.has(a))) hide.add(this.keyOf(p));
+      this.hidden = hide;
+      this.note = names.size ? `Скрыто авторов: ${names.size}` : 'У выбранных нет тега автора';
+      this.selected = [];
+    },
+    async later() {
+      const list = this.chosen();
+      for (const p of list) await addToWatchLater(p);
+      this.note = `В «Посмотреть позже»: ${list.length}`;
+      this.selected = [];
+    },
     emitPostClick(post, index) {
       this.$emit('post-clicked', { post, index });
     },
