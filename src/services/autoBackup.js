@@ -4,7 +4,7 @@ import { dumpAllProfiles } from './ProfileService.js';
 import { hasNativeFiles, saveTextFileNative } from './nativeFiles.js';
 
 const KEY = 'booru-autobackup';
-export const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const BACKUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 export function readBackupState() {
   try { return { enabled: true, last: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { enabled: true, last: 0 }; }
@@ -23,6 +23,9 @@ export async function runAutoBackup({ force = false, now = Date.now() } = {}) {
   if (!force && !isBackupDue(state, now)) return null;
   const payload = await dumpAllProfiles({ light: true });
   const result = saveTextFileNative(backupFileName(now), JSON.stringify(payload));
-  if (result.ok) writeBackupState({ last: now });
+  if (result.ok) {
+    writeBackupState({ last: now });
+    saveTextFileNative('Boorufork-latest.json', JSON.stringify(payload)); // fixed name: easy to find
+  }
   return result;
 }

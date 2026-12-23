@@ -197,6 +197,7 @@
           <input v-model="backupEnabled" type="checkbox" @change="toggleBackup" />
         </label>
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="backupNow">Сделать копию сейчас</button>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="restoreLikes">Вернуть лайки из копии</button>
         <p v-if="backupNote" class="text-xs text-green-300">{{ backupNote }}</p>
       </div>
       <button
@@ -281,6 +282,7 @@
 
 <script>
 import { saveTextFile, copyText, pickTextFile, hasNativePicker, hasNativeFiles } from '../services/nativeFiles';
+import { restoreInteractions } from '../services/restoreInteractions';
 import { readBackupState, writeBackupState, runAutoBackup } from '../services/autoBackup';
 import { readSync, writeSync, uploadBackup, downloadBackup, TOKEN_URL } from '../services/cloudSync';
 import { User, Check, Plus, Trash2, AlertTriangle, RefreshCw, Pencil, Download, Upload } from 'lucide-vue-next';
@@ -464,6 +466,16 @@ export default {
       this.cloudSay('Отключено. Токен удалён с телефона; сама копия на GitHub осталась.');
     },
     toggleBackup() { writeBackupState({ enabled: this.backupEnabled }); },
+    async restoreLikes() {
+      try {
+        let text = null;
+        if (hasNativePicker()) text = await pickTextFile();
+        else { this.backupNote = 'Выбор файла доступен в приложении на Android. Иначе используйте импорт ниже.'; return; }
+        if (text === null) return;
+        const n = await restoreInteractions(text);
+        this.backupNote = `Возвращено оценок: ${n}. Перезапустите приложение.`;
+      } catch (e) { this.backupNote = e && e.message ? e.message : 'Не удалось вернуть лайки.'; }
+    },
     async backupNow() {
       try {
         const r = await runAutoBackup({ force: true });

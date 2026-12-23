@@ -481,7 +481,23 @@ const getProfileSnapshot = async () => {
   }
 };
 
+/** Adds likes/dislikes/favorites from a backup, skipping ones that already exist. Returns how many were added. */
+const mergeInteractions = async (rows) => {
+  let added = 0;
+  for (const row of rows || []) {
+    if (!row || !row.postId || !['like', 'dislike', 'favorite'].includes(row.type)) continue;
+    const source = row.source || (row.metadata && row.metadata.post ? row.metadata.post.source : null) || null;
+    const exists = await db.interactions.where('[postId+type+source]').equals([row.postId, row.type, source]).first();
+    if (exists) continue;
+    const { id, ...rest } = row;
+    await db.interactions.add(toPlainObject({ ...rest, source }));
+    added++;
+  }
+  return added;
+};
+
 export default {
+  mergeInteractions,
   storeInteraction,
   getInteractions,
   getRecentInteractions,

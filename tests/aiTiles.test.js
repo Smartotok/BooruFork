@@ -184,3 +184,12 @@ describe('tagLimit', () => {
     expect(matchesLocalTags({ tag_string: 'a b c d' }, r.local)).toBe(false);
   });
 });
+
+import { interactionsFromBackup } from '../src/services/restoreInteractions.js';
+describe('interactionsFromBackup', () => {
+  it('collects interactions from all profiles', () => {
+    const t = JSON.stringify({ profiles: [{ data: { interactions: [{ postId: 1, type: 'like' }] } }, { data: { interactions: [{ postId: 2, type: 'dislike' }] } }] });
+    expect(interactionsFromBackup(t).length).toBe(2);
+    expect(() => interactionsFromBackup('nope')).toThrow();
+  });
+});
