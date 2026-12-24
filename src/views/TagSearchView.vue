@@ -31,6 +31,11 @@
       </div>
       <TagInput :key="kindId" :category="kindId" :placeholder="currentKind.placeholder" button-label="Искать" @submit="addTag" />
       <SourceChips v-model="selectedSources" @update:model-value="tags.length && search()" />
+      <div v-if="posts.length" class="flex items-center gap-2 text-xs">
+        <button type="button" class="px-3 py-1.5 rounded-lg bg-blue-700 text-white" :disabled="massBusy" @click="massDownload">{{ massBusy ? `⬇ ${massProgress}` : `⬇ Скачать все найденные (${posts.length})` }}</button>
+        <button v-if="massBusy" type="button" class="px-3 py-1.5 rounded-lg bg-gray-700" @click="massStop = true">Стоп</button>
+        <span v-if="massNote" class="text-gray-300">{{ massNote }}</span>
+      </div>
       <div class="flex flex-wrap gap-2">
         <button v-for="tag in tags" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-300 text-sm" @click="removeTag(tag)">{{ tag }} ✕</button>
       </div>
@@ -54,9 +59,11 @@ import PostGrid from '../components/PostGrid.vue';
 import TagInput from '../components/TagInput.vue';
 import SourceChips from '../components/SourceChips.vue';
 import AiTiles from '../components/AiTiles.vue';
+import { downloadMany, summaryText } from '../services/massDownload.js';
 import { useSettingsStore } from '../stores/settings';
 import { splitSearchTags, matchesLocalTags } from '../services/tagLimit.js';
 import { filterBrowsePosts } from '../services/searchFilters.js';
+import { contentKeys, excludeDuplicateContent } from '../services/contentIdentity.js';
 import { setSearchSession, takePendingSearch } from '../services/searchSession.js';
 import { getActiveProfile } from '../services/ProfileService.js';
 
@@ -83,7 +90,7 @@ export default {
   name: 'TagSearchView',
   components: { PostGrid, TagInput, SourceChips, AiTiles },
   data() {
-    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false };
+    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false, massBusy: false, massStop: false, massProgress: '', massNote: '' };
   },
   mounted() {
     const wanted = takePendingSearch();
@@ -148,6 +155,12 @@ export default {
       const rating = all.length > this.tags.length ? [all[all.length - 1]] : [];
       return { server: [...server, ...this.orderTag()].join(' '), local: [...local, ...rating] };
     },
+    async massDownload() {
+      if (this.massBusy) return;
+      this.massBusy = true; this.massStop = false; this.massNote = ''; this.massProgress = '0';
+      const r = await downloadMany(this.posts, { onProgress: p => { this.massProgress = `${p.done + p.failed}/${p.total}`; }, shouldStop: () => this.massStop });
+      this.massBusy = false; this.massNote = summaryText(r);
+    },
     async loadMore() {
       if (this.loading || this.done || !this.tags.length) return;
       this.loading = true;
@@ -159,8 +172,9 @@ export default {
             tags: parts.server, page: this.page, limit: PAGE_SIZE, skipSort: true, sources: this.selectedSources,
           });
           if (!batch || batch.length === 0) { this.done = true; break; }
-          const seen = new Set(this.posts.map(p => `${p.source}|${p.id}`));
-          const fresh = (await filterBrowsePosts(batch.filter(p => matchesLocalTags(p, parts.local)))).filter(p => !seen.has(`${p.source}|${p.id}`));
+          // Same file on two boorus (same md5) is shown once
+          const seen = new Set(this.posts.flatMap(p => [`${p.source}|${p.id}`, ...contentKeys(p)]));
+          const fresh = excludeDuplicateContent(await filterBrowsePosts(batch.filter(p => matchesLocalTags(p, parts.local))), seen);
           this.posts = [...this.posts, ...fresh];
           this.page += 1;
           if (this.posts.length >= 12 && fresh.length) break;

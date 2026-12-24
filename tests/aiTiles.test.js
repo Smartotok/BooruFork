@@ -273,3 +273,19 @@ describe('media frames', () => {
     expect(frameTimes(0)).toEqual([0]);
   });
 });
+
+describe('quiet hours and mass download', () => {
+  it('knows the night window, also across midnight', async () => {
+    const { isQuietNow } = await import('../src/services/quietHours.js');
+    const cfg = { enabled: true, from: '23:00', to: '07:00' };
+    expect(isQuietNow(cfg, new Date(2026, 0, 1, 23, 30))).toBe(true);
+    expect(isQuietNow(cfg, new Date(2026, 0, 1, 3, 0))).toBe(true);
+    expect(isQuietNow(cfg, new Date(2026, 0, 1, 12, 0))).toBe(false);
+    expect(isQuietNow({ ...cfg, enabled: false }, new Date(2026, 0, 1, 3, 0))).toBe(false);
+  });
+  it('a failing file does not stop the queue', async () => {
+    const { runQueue } = await import('../src/services/massDownload.js');
+    const r = await runQueue([1, 2, 3, 4], async n => (n === 2 ? { ok: false, error: 'x' } : { ok: true }));
+    expect(r).toMatchObject({ done: 3, failed: 1 });
+  });
+});

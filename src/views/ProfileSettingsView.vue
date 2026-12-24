@@ -784,6 +784,27 @@
               </button>
             </div>
 
+            <!-- Quiet hours -->
+            <div class="p-4 bg-gray-800 rounded-lg">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-medium">Тихие часы</span>
+                  <p class="text-xs text-gray-400 mt-1">В это время приложение затемняется, без анимаций и автопрокрутки.</p>
+                </div>
+                <button
+                  @click="quietHours = !quietHours; saveSettings()"
+                  class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                  :class="quietHours ? 'bg-pink-600' : 'bg-gray-600'"
+                >
+                  <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="quietHours ? 'translate-x-6' : 'translate-x-1'"></span>
+                </button>
+              </div>
+              <div v-if="quietHours" class="flex items-center gap-2 mt-3 text-sm">
+                <span class="text-gray-400">с</span><input type="time" v-model="quietFrom" @change="saveSettings()" class="bg-gray-900 rounded px-2 py-1" />
+                <span class="text-gray-400">до</span><input type="time" v-model="quietTo" @change="saveSettings()" class="bg-gray-900 rounded px-2 py-1" />
+              </div>
+            </div>
+
             <!-- Sync favorites to Danbooru -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
               <div>
@@ -1173,7 +1194,7 @@ export default {
   computed: {
     optionalLeft() { return this.optionalSources.filter(o => !(this.customSources || []).some(c => c.url === o.url)); },
     ...mapWritableState(useSettingsStore, [
-      'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'syncDanbooruFavorites', 'saveTraffic', 'onlyNew', 'debugMode', 'customSources', 'activeSource',
+      'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'syncDanbooruFavorites', 'saveTraffic', 'onlyNew', 'quietHours', 'quietFrom', 'quietTo', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
       'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',

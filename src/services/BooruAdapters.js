@@ -1559,6 +1559,7 @@ export class GelbooruAdapter extends BooruAdapter {
             sample_file_url: post.sample_url,
             // Map rating properly
             rating: this.mapRating(post.rating),
+            md5: post.md5 || post.hash || '',
             tag_string: post.tags,
             // Gelbooru doesn't provide tag categories in the posts API
             // All tags go to general for now
@@ -1827,6 +1828,7 @@ export class MoebooruAdapter extends BooruAdapter {
             image_width: post.width,
             image_height: post.height,
             file_ext: post.file_url ? post.file_url.split('.').pop() : 'jpg',
+            md5: post.md5 || "",
             file_url: post.file_url,
             // Low-res thumbnail + ~850px sample so the feed can paint a
             // preview before the (multi-MB) original finishes downloading.

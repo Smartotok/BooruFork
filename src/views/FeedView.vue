@@ -174,6 +174,7 @@ import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { needsRefererProxy } from '../services/mediaUrl.js';
 import { seenKeys, allProfilesSeenKeys } from '../services/seenIds.js';
+import { isQuietActive } from '../services/quietHours.js';
 import { cachePost, prefetchPosts, isOffline, loadOfflinePosts } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
@@ -1179,6 +1180,7 @@ export default {
     _startAutoScrollTimer() {
       if (this.autoScrollInterval) return;
       this.autoScrollInterval = setInterval(() => {
+        if (isQuietActive()) return;
         if (this.autoScrollWaitForVideo && this._isCurrentPostVideo()) return;
         this._doAutoScroll();
       }, this.autoScrollSeconds * 1000);

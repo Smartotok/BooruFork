@@ -20,6 +20,7 @@ export const SETTING_REGISTRY = {
   syncDanbooruFavorites: { where: 'settings', type: 'bool', label: 'Каждое избранное дублировать в избранное на Danbooru' },
   onlyFavoriteTags: { where: 'settings', type: 'bool', label: 'Только любимые теги: в каждом арте есть хотя бы один любимый тег' },
   upvoteOnFavorite: { where: 'settings', type: 'bool', label: 'Ставить +1 на Danbooru при добавлении в избранное' },
+  quietHours: { where: 'settings', type: 'bool', label: 'Тихие часы: ночью затемнение, без анимаций и автопрокрутки' },
   onlyNew: { where: 'settings', type: 'bool', label: 'Только новое: не показывать арты, виденные в любом профиле' },
   minScore: { where: 'settings', type: 'num', min: 0, max: 1000, label: 'Минимальный счёт арта (0 — выключено)' },
   historyLimit: { where: 'settings', type: 'num', min: 0, max: 1000, label: 'Сколько просмотренных помнить (0 — все)' },

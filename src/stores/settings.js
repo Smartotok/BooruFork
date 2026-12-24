@@ -42,6 +42,9 @@ export const useSettingsStore = defineStore('settings', {
         saveTraffic: true,
         // Hide arts already seen in ANY profile of this phone
         onlyNew: false,
+        quietHours: false,
+        quietFrom: '23:00',
+        quietTo: '07:00',
         // Favoriting on Danbooru also gives the post a +1 vote
         upvoteOnFavorite: true,
         // A favorite of a Danbooru art in the app is also a favorite on the Danbooru account
@@ -269,6 +272,9 @@ export const useSettingsStore = defineStore('settings', {
                     offlineCache: this.offlineCache,
                     saveTraffic: this.saveTraffic,
                     onlyNew: this.onlyNew,
+                    quietHours: this.quietHours,
+                    quietFrom: this.quietFrom,
+                    quietTo: this.quietTo,
                     upvoteOnFavorite: this.upvoteOnFavorite,
                     syncDanbooruFavorites: this.syncDanbooruFavorites,
                     aiTaggingEnabled: this.aiTaggingEnabled,

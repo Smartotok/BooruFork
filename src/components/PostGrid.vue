@@ -22,6 +22,8 @@
       <span v-if="selected.length" class="text-gray-300">Выбрано: {{ selected.length }}</span>
       <button v-if="selected.length" class="px-3 py-1.5 rounded bg-red-700" @click="hideAuthors">🚫 Скрыть авторов</button>
       <button v-if="selected.length" class="px-3 py-1.5 rounded bg-gray-700" @click="later">⏳ Позже</button>
+      <button v-if="selected.length" class="px-3 py-1.5 rounded bg-blue-700" :disabled="saving" @click="saveSelected">{{ saving ? '⬇ ' + progress : '⬇ Сохранить' }}</button>
+      <button v-if="selected.length && selected.length < posts.length" class="px-3 py-1.5 rounded bg-gray-700" @click="selected = posts.map(keyOf)">Все</button>
       <button class="px-3 py-1.5 rounded bg-gray-800" @click="selected = []; note = ''">✕</button>
       <span v-if="note" class="w-full text-xs text-green-300">{{ note }}</span>
     </div>
@@ -32,6 +34,7 @@
 import BooruImage from './BooruImage.vue';
 import ReportService from '../services/ReportService';
 import { addToWatchLater } from '../services/collections.js';
+import { downloadMany, summaryText } from '../services/massDownload.js';
 
 export default {
   name: 'PostGrid',
@@ -44,7 +47,7 @@ export default {
       required: true,
     },
   },
-  data() { return { selected: [], hidden: new Set(), note: '' }; },
+  data() { return { selected: [], hidden: new Set(), note: '', saving: false, progress: '' }; },
   computed: {
     shown() { return this.hidden.size ? this.posts.filter(p => !this.hidden.has(`${p.source}|${p.id}`)) : this.posts; },
   },
@@ -66,6 +69,12 @@ export default {
       if (this._longPress) { this._longPress = false; return; }
       if (this.selected.length) { this.toggle(post); return; }
       this.emitPostClick(post, this.posts.indexOf(post));
+    },
+    async saveSelected() {
+      if (this.saving) return;
+      this.saving = true; this.progress = '0';
+      const r = await downloadMany(this.chosen(), { onProgress: p => { this.progress = `${p.done + p.failed}/${p.total}`; } });
+      this.saving = false; this.selected = []; this.note = summaryText(r);
     },
     chosen() { return this.posts.filter(p => this.selected.includes(this.keyOf(p))); },
     async hideAuthors() {

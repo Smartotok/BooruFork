@@ -61,3 +61,7 @@ body {
 .hover\:bg-pink-700:hover {
   color: rgb(var(--c-on-accent));
 }
+
+/* Quiet hours: dimmer, warmer and still */
+html.quiet-night { filter: brightness(0.72) sepia(0.18); }
+html.quiet-night *, html.quiet-night *::before, html.quiet-night *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
