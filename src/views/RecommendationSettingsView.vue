@@ -122,7 +122,8 @@
         <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться в ленте чаще. Можно вставить сразу список: 1girl, black_thighhighs.</p>
         <TagInput placeholder="Добавить тег…" :exclude="liked" @submit="add('liked', $event)" />
         <div class="flex flex-wrap gap-2">
-          <button v-for="tag in liked" :key="tag" class="px-3 py-1 rounded-full bg-green-600/20 text-green-300 text-sm" @click="remove('liked', tag)">{{ tag }} ✕</button>
+          <button v-for="tag in shownLiked" :key="tag" class="px-3 py-1 rounded-full bg-green-600/20 text-green-300 text-sm" @click="remove('liked', tag)">{{ tag }} ✕</button>
+          <button v-if="liked.length > CAP && !all" class="px-3 py-1 rounded-full bg-gray-700 text-sm" @click="all = true">Показать все ({{ liked.length }})</button>
           <span v-if="!liked.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
       </div>
@@ -132,7 +133,8 @@
         <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться реже. Список тоже можно вставить целиком. Чтобы скрыть их совсем, используйте чёрный список.</p>
         <TagInput placeholder="Добавить тег…" :exclude="disliked" @submit="add('disliked', $event)" />
         <div class="flex flex-wrap gap-2">
-          <button v-for="tag in disliked" :key="tag" class="px-3 py-1 rounded-full bg-red-600/20 text-red-300 text-sm" @click="remove('disliked', tag)">{{ tag }} ✕</button>
+          <button v-for="tag in shownDisliked" :key="tag" class="px-3 py-1 rounded-full bg-red-600/20 text-red-300 text-sm" @click="remove('disliked', tag)">{{ tag }} ✕</button>
+          <button v-if="disliked.length > CAP && !all" class="px-3 py-1 rounded-full bg-gray-700 text-sm" @click="all = true">Показать все ({{ disliked.length }})</button>
           <span v-if="!disliked.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
       </div>
@@ -165,7 +167,11 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
-    return { noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+  },
+  computed: {
+    shownLiked() { return this.all ? this.liked : this.liked.slice(0, this.CAP); },
+    shownDisliked() { return this.all ? this.disliked : this.disliked.slice(0, this.CAP); },
   },
   mounted() { return this.loadPrefs(); },
   methods: {

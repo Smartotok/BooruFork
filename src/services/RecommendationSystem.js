@@ -330,10 +330,14 @@ class RecommendationSystem {
   applyClientSideFilters(posts, { whitelist = [], blacklist = [] }) {
     if (!posts || posts.length === 0) return [];
 
+    // Single-word blacklist entries are looked up in a Set (hundreds of entries stay fast)
+    const single = new Set(), multi = [];
+    for (const raw of blacklist) { const t = String(raw).toLowerCase(); if (/\s/.test(t.trim())) multi.push(' ' + t.trim() + ' '); else single.add(t.trim()); }
     return posts.filter(post => {
       const tagString = ' ' + (post.tag_string || '').toLowerCase() + ' ';
 
-      if (blacklist.some(tag => tagString.includes(' ' + String(tag).toLowerCase() + ' '))) return false;
+      if (single.size && tagString.trim().split(' ').some(t => single.has(t))) return false;
+      if (multi.some(m => tagString.includes(m))) return false;
 
       if (whitelist.length > 0) {
         if (!whitelistMatches(new Set(tagString.trim().split(' ')), whitelist)) {

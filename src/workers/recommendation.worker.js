@@ -800,20 +800,36 @@ export class RecommendationWorkerCore {
    * Multiplier from the tags the user picked by hand: each liked tag on a
    * post lifts it (up to 2.25x; "more of this" tags lift 2.2x each), each disliked tag lowers it (down to 0.064x).
    */
+  /** Lookup tables for the hand-made tag lists, rebuilt only when the lists change (big lists made scoring slow). */
+  manualIndex() {
+    const key = [this.likedTags, this.dislikedTags, this.boostedTags, this.favoriteArtists, this.favoriteTasteTags];
+    const c = this._manualIdx;
+    if (c && c.key.every((v, i) => v === key[i])) return c;
+    const index = list => { const m = new Map(); (list || []).forEach((t, i) => { if (!m.has(t)) m.set(t, i); }); return m; };
+    this._manualIdx = {
+      key, liked: index(this.likedTags), disliked: index(this.dislikedTags), boosted: new Set(this.boostedTags || []),
+      artists: new Set(this.favoriteArtists || []), taste: index(this.favoriteTasteTags),
+    };
+    return this._manualIdx;
+  }
+
   manualTagWeight(post) {
     if (!this.likedTags?.length && !this.dislikedTags?.length && !this.favoriteArtists?.length && !this.favoriteTasteTags?.length) return 1;
-    const tags = new Set((post.tag_string || '').split(/\s+/).filter(Boolean));
+    const ix = this.manualIndex();
+    const likedHits = [], dislikedHits = [], tasteHits = [];
+    let artistHit = false;
+    for (const tag of new Set((post.tag_string || '').split(/\s+/).filter(Boolean))) {
+      if (ix.liked.has(tag)) likedHits.push(tag);
+      if (ix.disliked.has(tag)) dislikedHits.push(ix.disliked.get(tag));
+      if (ix.artists.has(tag)) artistHit = true;
+      if (ix.taste.has(tag)) tasteHits.push(ix.taste.get(tag));
+    }
     let weight = 1;
-    let liked = 0;
-    const boosted = new Set(this.boostedTags || []);
-    for (const tag of this.likedTags) if (tags.has(tag) && liked++ < 2) weight *= boosted.has(tag) ? 2.2 : 1.5;
-    // Favourite artists: a clear lift for one matching artist
-    for (const artist of this.favoriteArtists || []) if (tags.has(artist)) { weight *= 1.4; break; }
-    // Tags that keep showing up among the Danbooru favourites: a gentle lift
-    let fromFavorites = 0;
-    for (const tag of this.favoriteTasteTags || []) if (tags.has(tag) && fromFavorites++ < 3) weight *= 1.2;
-    let disliked = 0;
-    for (const tag of this.dislikedTags) if (tags.has(tag) && disliked++ < 3) weight *= 0.4;
+    // Same caps as before: the first 2 liked, 1 artist, 3 favourite-taste, 3 disliked matches count
+    likedHits.sort((a, b) => ix.liked.get(a) - ix.liked.get(b)).slice(0, 2).forEach(tag => { weight *= ix.boosted.has(tag) ? 2.2 : 1.5; });
+    if (artistHit) weight *= 1.4;
+    for (let i = 0; i < Math.min(3, tasteHits.length); i++) weight *= 1.2;
+    for (let i = 0; i < Math.min(3, dislikedHits.length); i++) weight *= 0.4;
     return weight;
   }
 
