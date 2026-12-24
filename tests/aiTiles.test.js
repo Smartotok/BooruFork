@@ -381,3 +381,13 @@ describe('taste note timing', () => {
     expect(isDue(3, now - 4 * 86400000, now)).toBe(true);
   });
 });
+
+import { areaOf } from '../src/services/uiVersion.js';
+describe('ui areas', () => {
+  it('splits profile pages from the feed', () => {
+    expect(areaOf('/profile/settings')).toBe('profile');
+    expect(areaOf('/likes')).toBe('profile');
+    expect(areaOf('/')).toBe('feed');
+    expect(areaOf('/view/search')).toBe('feed');
+  });
+});

@@ -322,6 +322,13 @@
                     <option v-for="a in (g.id === 'gridLongPress' ? gridActionList : gestureActionList)" :key="a.id" :value="a.id">{{ a.label }}</option>
                   </select>
                 </div>
+                <div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-gray-900">
+                  <label class="text-sm font-medium">Версия интерфейса</label>
+                  <select v-model="uiVersion" class="bg-gray-800 rounded-lg px-2 py-1 text-sm" @change="onUiVersion">
+                    <option value="v2">Новая (v2)</option>
+                    <option value="v1">Старая (v1)</option>
+                  </select>
+                </div>
                 <p class="text-xs text-gray-500 px-3">Жест работает, только если включён переключатель выше (двойное нажатие, свайпы). Долгое нажатие на видео по умолчанию перематывает.</p>
 
                 <!-- Feedback animations over a post's media -->
@@ -1126,6 +1133,7 @@ const OPTIONAL_SOURCES = [
 /* global __APP_VERSION__, __APP_BUILD__ */
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
+import { getUiVersion, setUiVersion } from '../services/uiVersion';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
 import { translateEnabled, setTranslateEnabled } from '../services/tagTranslate';
 import { GESTURE_ACTIONS, GRID_ACTIONS, GESTURE_NAMES, actionFor } from '../services/gestureActions';
@@ -1183,6 +1191,7 @@ export default {
       gestureActionList: GESTURE_ACTIONS,
       gridActionList: GRID_ACTIONS,
       httpVersion: getHttpVersion(),
+      uiVersion: getUiVersion(),
       localActiveSources: [],
       showAddSource: false,
       newSource: { name: '', url: '', type: 'gelbooru' },
@@ -1494,6 +1503,7 @@ export default {
     gestureActionOf(id) { return actionFor(this.gestureActions, id); },
     setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
     toggleTranslate() { this.translateTags = !this.translateTags; setTranslateEnabled(this.translateTags); },
+    onUiVersion() { setUiVersion(this.uiVersion); },
     onHttpVersion() { setHttpVersion(this.httpVersion); },
     addOptionalSource(o) {
       if (this.customSources.some(c => c.url === o.url)) return;

@@ -14,6 +14,7 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import './assets/tailwind.css'
 import router from './router'
+import { applyUiVersion, applyArea } from './services/uiVersion.js'
 import { cleanupPendingDeletes } from './services/ProfileService'
 import { finishPendingVerification } from './services/cloudflareVerify'
 import { startPlugins, setUiRouter } from './plugins'
@@ -31,6 +32,8 @@ const app = createApp(App)
 
 app.use(pinia)
 app.use(router)
+applyUiVersion();
+router.afterEach(to => applyArea(to.path));
 setUiRouter(router)
 // Coming back from a Cloudflare check: keep the clearance before the feed
 // starts fetching, so its first requests already carry it. Plugins start

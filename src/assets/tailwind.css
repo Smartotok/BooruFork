@@ -66,13 +66,21 @@ body {
 html.quiet-night { filter: brightness(0.72) sepia(0.18); }
 html.quiet-night *, html.quiet-night *::before, html.quiet-night *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 
-/* Boorufork look: soft glass cards, bigger radius, thin border */
-.bf-card {
+/* Boorufork look (interface v2). "ui-v1" on <html> brings the old flat look back. */
+html:not(.ui-v1) .bf-card,
+html:not(.ui-v1)[data-area="profile"] .bg-gray-800.rounded-lg:not(.aspect-square) {
   background: linear-gradient(160deg, rgb(31 41 55 / 0.95), rgb(17 24 39 / 0.95));
   border: 1px solid rgb(255 255 255 / 0.07);
   border-radius: 1.1rem;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
 }
-.bf-row { transition: transform .12s ease, background-color .15s ease; }
-.bf-row:active { transform: scale(0.985); }
-.bf-title { letter-spacing: -0.01em; }
+html.ui-v1 .bf-card { background: rgb(31 41 55); border-radius: 0.5rem; }
+html:not(.ui-v1) .bf-row { transition: transform .12s ease, background-color .15s ease; }
+html:not(.ui-v1) .bf-row:active { transform: scale(0.985); }
+html:not(.ui-v1) .bf-title { letter-spacing: -0.01em; }
+/* Profile area: its own backdrop, so it does not look like the feed */
+html:not(.ui-v1)[data-area="profile"] body,
+html:not(.ui-v1)[data-area="profile"] #app {
+  background: radial-gradient(120% 60% at 50% 0%, rgb(76 29 149 / 0.28), transparent 60%), #0b0f19;
+}
+html:not(.ui-v1)[data-area="profile"] h1 { background: linear-gradient(90deg, #f9a8d4, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; }
