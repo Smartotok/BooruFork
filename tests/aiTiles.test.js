@@ -452,3 +452,12 @@ describe('undo AI changes', () => {
     expect(revertedAll({ likedTags: ['b'] }, es)).toBe(null);
   });
 });
+
+import { stripSecrets, mergeKeepingSecrets } from '../src/services/settingsBackup.js';
+describe('settings backup secrets', () => {
+  it('strips and keeps keys', () => {
+    const s = { a: 1, customSources: [{ url: 'u', apiKey: 'K', userId: '7' }] };
+    expect(stripSecrets(s).customSources[0]).toEqual({ url: 'u', userId: '7' });
+    expect(mergeKeepingSecrets(s, stripSecrets(s)).customSources[0].apiKey).toBe('K');
+  });
+});

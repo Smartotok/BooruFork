@@ -197,6 +197,8 @@
           <input v-model="backupEnabled" type="checkbox" @change="toggleBackup" />
         </label>
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="backupNow">Сделать копию сейчас</button>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="saveSettingsFile">⚙️ Сохранить настройки в файл</button>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="restoreSettingsFile">⚙️ Вернуть настройки из файла</button>
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="restoreLikes">Вернуть лайки из копии</button>
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="journalNow">📒 Обновить журнал</button>
         <p v-if="backupNote" class="text-xs text-green-300">{{ backupNote }}</p>
@@ -295,6 +297,7 @@
 import { saveTextFile, copyText, pickTextFile, hasNativePicker, hasNativeFiles } from '../services/nativeFiles';
 import { formatErrors, clearErrors, backupAge } from '../services/errorLog';
 import { restoreInteractions, restoreHistory } from '../services/restoreInteractions';
+import { buildSettingsBackup, restoreSettingsBackup, SETTINGS_FILE } from '../services/settingsBackup';
 import { writeJournal } from '../services/likesJournal';
 import { readBackupState, writeBackupState, runAutoBackup } from '../services/autoBackup';
 import { readSync, writeSync, uploadBackup, downloadBackup, TOKEN_URL } from '../services/cloudSync';
@@ -498,6 +501,22 @@ export default {
     async journalNow() {
       const r = await writeJournal();
       this.backupNote = r && r.ok ? `Журнал сохранён: ${r.where}` : 'Журнал можно сохранить только в приложении на Android.';
+    },
+    async saveSettingsFile() {
+      try {
+        const r = await saveTextFile(SETTINGS_FILE, JSON.stringify(await buildSettingsBackup()));
+        this.backupNote = r && r.ok ? `Настройки сохранены: ${r.where}` : 'Не удалось сохранить настройки.';
+      } catch { this.backupNote = 'Не удалось сохранить настройки.'; }
+    },
+    async restoreSettingsFile() {
+      try {
+        if (!hasNativePicker()) { this.backupNote = 'Выбор файла доступен в приложении на Android.'; return; }
+        const text = await pickTextFile();
+        if (text === null) return;
+        const n = await restoreSettingsBackup(text);
+        this.backupNote = `Настройки возвращены (${n}). Перезапускаю…`;
+        setTimeout(() => window.location.reload(), 900);
+      } catch (e) { this.backupNote = e && e.message ? e.message : 'Не удалось вернуть настройки.'; }
     },
     async backupNow() {
       try {
