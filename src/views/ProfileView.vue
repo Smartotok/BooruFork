@@ -15,7 +15,7 @@
       <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">App</h2>
       <router-link
         to="/profile/settings"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-blue-600/20 flex items-center justify-center">
@@ -35,7 +35,7 @@
       </router-link>
       <router-link
         to="/profile/plugins"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-teal-600/20 flex items-center justify-center">
@@ -55,7 +55,7 @@
       <PluginSlot name="profile.menu" class="space-y-2" />
       <router-link
         to="/profile/profiles"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-orange-600/20 flex items-center justify-center">
@@ -75,7 +75,7 @@
       <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Your activity</h2>
       <router-link
         to="/history"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-purple-600/20 flex items-center justify-center">
@@ -94,7 +94,7 @@
       </router-link>
       <router-link
         to="/likes"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-pink-600/20 flex items-center justify-center">
@@ -113,7 +113,7 @@
       </router-link>
       <router-link
         to="/favorites"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-yellow-600/20 flex items-center justify-center">
@@ -133,7 +133,7 @@
       <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Discover</h2>
       <router-link
         to="/profile/search"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-cyan-600/20 flex items-center justify-center">
@@ -152,7 +152,7 @@
       </router-link>
       <router-link
         to="/profile/collections"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-blue-600/20 flex items-center justify-center text-lg">📁</div>
@@ -167,7 +167,7 @@
       </router-link>
       <router-link
         to="/profile/offline"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-green-600/20 flex items-center justify-center text-lg">📴</div>
@@ -182,7 +182,7 @@
       </router-link>
       <router-link
         to="/profile/recommendations"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-orange-600/20 flex items-center justify-center">
@@ -201,7 +201,7 @@
       </router-link>
       <router-link
         to="/profile/analytics"
-        class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-green-600/20 flex items-center justify-center">

@@ -14,7 +14,7 @@
     </div>
 
     <div class="max-w-2xl mx-auto p-4 space-y-4">
-      <router-link to="/profile/analytics" class="flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-700 rounded-lg">
+      <router-link to="/profile/analytics" class="flex items-center justify-between p-4 bf-card bf-row hover:brightness-110">
         <div>
           <div class="font-medium">Profile Analytics</div>
           <div class="text-xs text-gray-400">Что приложение узнало о ваших вкусах</div>
@@ -30,7 +30,7 @@
         <span class="text-pink-100">›</span>
       </router-link>
 
-      <div class="bg-gray-800 rounded-lg p-4">
+      <div class="bf-card p-4">
         <div class="flex items-center justify-between gap-4">
           <div>
             <div class="font-medium">Аналитика v2</div>
@@ -50,7 +50,7 @@
         </div>
       </div>
 
-      <div class="bg-gray-800 rounded-lg p-4">
+      <div class="bf-card p-4">
         <div class="flex items-center justify-between gap-4">
           <div>
             <div class="font-medium">Рекомендации v2</div>
@@ -74,7 +74,7 @@
         </ul>
       </div>
 
-      <div class="bg-gray-800 rounded-lg p-4 space-y-3" data-favorite-artists>
+      <div class="bf-card p-4 space-y-3" data-favorite-artists>
         <h2 class="text-lg font-medium text-pink-300">Любимые авторы</h2>
         <p class="text-xs text-gray-400">Арты этих художников поднимаются в ленте заметно выше и попадают на страницу «Для вас». Вводите имя так, как оно записано в теге (например kantoku).</p>
         <TagInput placeholder="Добавить автора…" category="artist" :exclude="artists" @submit="addArtist" />
@@ -85,7 +85,7 @@
         <p v-if="similarArtists.length" class="text-xs text-gray-400">Похожие на них: {{ similarArtists.slice(0, 12).join(', ') }}. Включить «только любимые авторы и похожие» можно в настройках ленты (свайп вправо).</p>
       </div>
 
-      <div class="bg-gray-800 rounded-lg p-4" data-danbooru-favorites>
+      <div class="bf-card p-4" data-danbooru-favorites>
         <div class="flex items-center justify-between gap-4">
           <div>
             <div class="font-medium">Любимые арты Danbooru</div>
@@ -109,7 +109,7 @@
         </div>
       </div>
 
-      <div class="bg-gray-800 rounded-lg p-4 space-y-3">
+      <div class="bf-card p-4 space-y-3">
         <h2 class="text-lg font-medium text-green-400">Мне нравятся</h2>
         <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться в ленте чаще. Можно вставить сразу список: 1girl, black_thighhighs.</p>
         <TagInput placeholder="Добавить тег…" :exclude="liked" @submit="add('liked', $event)" />
@@ -119,7 +119,7 @@
         </div>
       </div>
 
-      <div class="bg-gray-800 rounded-lg p-4 space-y-3">
+      <div class="bf-card p-4 space-y-3">
         <h2 class="text-lg font-medium text-red-400">Мне не нравятся</h2>
         <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться реже. Список тоже можно вставить целиком. Чтобы скрыть их совсем, используйте чёрный список.</p>
         <TagInput placeholder="Добавить тег…" :exclude="disliked" @submit="add('disliked', $event)" />

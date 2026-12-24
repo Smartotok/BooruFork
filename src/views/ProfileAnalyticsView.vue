@@ -11,7 +11,7 @@
   <div class="p-4 text-white pb-20 h-full overflow-y-auto">
     <div class="max-w-6xl mx-auto space-y-5">
       <header>
-        <h1 class="text-3xl font-bold">Your Taste</h1>
+        <h1 class="text-3xl font-bold bf-title">Your Taste</h1>
         <p class="text-sm text-gray-400 mt-1">What you like, how you engage, and why the feed thinks so. Built from your activity on this device.</p>
       </header>
 
@@ -22,7 +22,7 @@
       <template v-else>
         <AiTasteNoteCard />
         <!-- The story -->
-        <section class="bg-gray-800 rounded-lg p-5">
+        <section class="bf-card p-5">
           <div v-for="section in story.sections" :key="section.title" class="mb-4 last:mb-0">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-pink-400 mb-1">{{ section.title }}</h2>
             <p class="text-gray-100 leading-relaxed">
@@ -40,14 +40,14 @@
         <template v-if="story.ready">
           <!-- Tag map + why -->
           <section class="grid gap-4 lg:grid-cols-3">
-            <div class="bg-gray-800 rounded-lg p-4 lg:col-span-2">
+            <div class="bf-card p-4 lg:col-span-2">
               <h2 class="text-lg font-bold mb-1">Your tag map</h2>
               <p class="text-xs text-gray-400 mb-3">The tags you respond to most, linked when you enjoy them together. Tap one to see why it's here.</p>
               <TagMap v-if="analysis.graph.nodes.length" :graph="analysis.graph" :selected-tag="selectedTag" @select="selectedTag = $event" />
               <p v-else class="text-sm text-gray-500">Not enough engaged posts to draw a map yet.</p>
             </div>
 
-            <div class="bg-gray-800 rounded-lg p-4">
+            <div class="bf-card p-4">
               <template v-if="selected">
                 <p class="text-xs uppercase tracking-wider text-gray-400">{{ categoryNames[selected.category] }}</p>
                 <h2 class="text-xl font-bold break-words">{{ label(selected) }}</h2>
@@ -75,7 +75,7 @@
 
           <!-- Interests by kind -->
           <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div v-for="category in categories" :key="category" class="bg-gray-800 rounded-lg p-4">
+            <div v-for="category in categories" :key="category" class="bf-card p-4">
               <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-400 mb-3">{{ categoryTitles[category] }}</h2>
               <p v-if="!analysis.topByCategory[category].length" class="text-sm text-gray-500">Nothing stands out yet.</p>
               <button
@@ -97,7 +97,7 @@
           </section>
 
           <!-- How you engage -->
-          <section class="bg-gray-800 rounded-lg p-4">
+          <section class="bf-card p-4">
             <h2 class="text-lg font-bold mb-3">How you engage</h2>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">
               <div v-for="tile in tiles" :key="tile.label" class="bg-gray-900/60 rounded-lg p-3">
@@ -128,7 +128,7 @@
           </section>
 
           <!-- Changing -->
-          <section v-if="changeGroups.length" class="bg-gray-800 rounded-lg p-4">
+          <section v-if="changeGroups.length" class="bf-card p-4">
             <h2 class="text-lg font-bold mb-3">What's changing</h2>
             <div class="grid gap-4 md:grid-cols-3">
               <div v-for="group in changeGroups" :key="group.title">
@@ -142,7 +142,7 @@
         </template>
 
         <!-- Analytics v2 (switch in Recommendations settings) -->
-        <section v-if="v2 && v2.total" class="bg-gray-800 rounded-lg p-4" data-analytics-v2-section>
+        <section v-if="v2 && v2.total" class="bf-card p-4" data-analytics-v2-section>
           <h2 class="text-lg font-bold mb-1">Расширенный разбор (v2)</h2>
           <p class="text-xs text-gray-400 mb-4">Доля артов, которые вас зацепили, в каждой группе. Включается в настройках рекомендаций.</p>
 
@@ -194,7 +194,7 @@
         </section>
 
         <!-- Feed Quality: how the recommendations are landing (last 30 days) -->
-        <section v-if="feedMetrics && feedMetrics.impressions" class="bg-gray-800 rounded-lg p-4">
+        <section v-if="feedMetrics && feedMetrics.impressions" class="bf-card p-4">
           <h2 class="text-lg font-bold mb-1">How the feed is doing</h2>
           <p class="text-xs text-gray-400 mb-3">Last 30 days. Ranking accuracy is the chance a post you engaged with had been ranked above one you skipped.</p>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
