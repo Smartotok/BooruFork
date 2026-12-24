@@ -314,6 +314,16 @@
                   </div>
                 </div>
 
+                <!-- What each gesture does -->
+                <p class="text-xs text-gray-500 font-semibold uppercase tracking-wide px-3 pt-2">Действия жестов</p>
+                <div v-for="g in gestureNames" :key="g.id" class="flex items-center justify-between gap-3 p-3 rounded-lg bg-gray-900">
+                  <label class="text-sm font-medium">{{ g.label }}</label>
+                  <select :value="gestureActionOf(g.id)" class="bg-gray-800 rounded-lg px-2 py-1 text-sm" @change="setGestureAction(g.id, $event.target.value)">
+                    <option v-for="a in gestureActionList" :key="a.id" :value="a.id">{{ a.label }}</option>
+                  </select>
+                </div>
+                <p class="text-xs text-gray-500 px-3">Жест работает, только если включён переключатель выше (двойное нажатие, свайпы). Долгое нажатие на видео по умолчанию перематывает.</p>
+
                 <!-- Feedback animations over a post's media -->
                 <p class="text-xs text-gray-500 font-semibold uppercase tracking-wide px-3 pt-2">Feedback animations</p>
                 <div
@@ -1107,6 +1117,7 @@ const OPTIONAL_SOURCES = [
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
+import { GESTURE_ACTIONS, GESTURE_NAMES, actionFor } from '../services/gestureActions';
 import { useInteractionsStore } from '../stores/interactions';
 import { usePlayerStore } from '../stores/player';
 import { useUpdaterStore } from '../stores/updater';
@@ -1156,6 +1167,8 @@ export default {
       // Source Management
       predefinedSources: DEFAULT_SOURCES.map(s => ({ ...s })),
       optionalSources: OPTIONAL_SOURCES,
+      gestureNames: GESTURE_NAMES,
+      gestureActionList: GESTURE_ACTIONS,
       httpVersion: getHttpVersion(),
       localActiveSources: [],
       showAddSource: false,
@@ -1212,7 +1225,7 @@ export default {
       'disableHistory', 'historyLimit', 'offlineCache', 'upvoteOnFavorite', 'syncDanbooruFavorites', 'saveTraffic', 'onlyNew', 'quietHours', 'quietFrom', 'quietTo', 'debugMode', 'customSources', 'activeSource',
       'doubleTapToLike', 'showLikeAnimation', 'showDislikeAnimation', 'showFavoriteAnimation', 'showWhyChips',
       'showLikeButton', 'showDislikeButton', 'showFavoriteButton',
-      'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek',
+      'swipeRightToFavorite', 'swipeLeftToDislike', 'holdToSeek', 'gestureActions',
       'downloadLocation', 'downloadLiked', 'downloadFavorited', 'downloadSeparateFolders',
       'theme', 'customTheme'
     ]),
@@ -1465,6 +1478,8 @@ export default {
         this.localActiveSources.push(source);
       }
     },
+    gestureActionOf(id) { return actionFor(this.gestureActions, id); },
+    setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
     onHttpVersion() { setHttpVersion(this.httpVersion); },
     addOptionalSource(o) {
       if (this.customSources.some(c => c.url === o.url)) return;

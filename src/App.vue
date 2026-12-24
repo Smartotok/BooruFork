@@ -67,6 +67,7 @@
             @post-like-request="onPostLikeRequest"
             @post-favorite-request="onPostFavoriteRequest"
             @post-dislike-request="onPostDislikeRequest"
+            @post-download-request="onPostDownloadRequest"
             @seek-gesture="handleSeekGesture"
           ></router-view>
         </transition>
@@ -946,6 +947,9 @@ export default {
     onPostFavoriteRequest(post) {
       if (!post) return;
       this.toggleFavorite(post);
+    },
+    onPostDownloadRequest(post) {
+      if (post) this.downloadPostFile(post, 'liked');
     },
     onPostDislikeRequest(post) {
       if (!post) return;

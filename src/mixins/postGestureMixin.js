@@ -59,6 +59,8 @@ const TAP_SUPPRESS_MS = 500;  // window where a gesture swallows its trailing cl
  *     'post-dislike-request' and 'seek-gesture',
  *   - render mediaBurst(post) as the burst overlay (PostActionBurst).
  */
+import { actionFor, EVENT_FOR_ACTION } from '../services/gestureActions.js';
+
 export const postGestureMixin = {
   computed: {
     ...mapState(useSettingsStore, [
@@ -66,9 +68,14 @@ export const postGestureMixin = {
       'swipeRightToFavorite',
       'swipeLeftToDislike',
       'holdToSeek',
+      'gestureActions',
       'scrollStyle',
     ]),
     ...mapState(useEffectsStore, ['bursts']),
+    gDoubleTap() { return actionFor(this.gestureActions, 'doubleTap'); },
+    gSwipeRight() { return actionFor(this.gestureActions, 'swipeRight'); },
+    gSwipeLeft() { return actionFor(this.gestureActions, 'swipeLeft'); },
+    gLongPress() { return actionFor(this.gestureActions, 'longPress'); },
     pagedSwipes() {
       return this.scrollStyle === 'horizontal';
     },
@@ -97,6 +104,7 @@ export const postGestureMixin = {
       // tap — like/unlike.
       const isDoubleTap =
         this.doubleTapToLike &&
+        this.gDoubleTap !== 'none' &&
         this._singleTapTimer !== null &&
         this._singleTapTimer !== undefined &&
         previous &&
@@ -108,7 +116,7 @@ export const postGestureMixin = {
       if (isDoubleTap) {
         this._clearSingleTap();
         this._lastMediaTap = null;
-        this.$emit('post-like-request', post);
+        this._runGestureAction(this.gDoubleTap, post);
         return;
       }
 
@@ -127,7 +135,7 @@ export const postGestureMixin = {
       };
 
       // Double-tap switched off: nothing to disambiguate, act now.
-      if (!this.doubleTapToLike) {
+      if (!this.doubleTapToLike || this.gDoubleTap === 'none') {
         runSingleTap();
         return;
       }
@@ -164,10 +172,21 @@ export const postGestureMixin = {
 
     // --- swipe / hold gestures ---------------------------------------------
 
+    /** Runs the action chosen for a gesture. */
+    _runGestureAction(action, post) {
+      if (!post || !action || action === 'none') return;
+      if (action === 'next' || action === 'previous') {
+        if (typeof this.scrollToPostIndex === 'function') this.scrollToPostIndex(this.currentPostIndex + (action === 'next' ? 1 : -1));
+        return;
+      }
+      const name = EVENT_FOR_ACTION[action];
+      if (name) this.$emit(name, post);
+    },
+
     onMediaPointerDown(post, event) {
       if (!post) return;
       // No gesture armed: leave the pointer alone so scrolling stays native.
-      if (!this.pagedSwipes && !this.swipeRightToFavorite && !this.swipeLeftToDislike && !this.holdToSeek) return;
+      if (!this.pagedSwipes && !(this.swipeRightToFavorite && this.gSwipeRight !== 'none') && !(this.swipeLeftToDislike && this.gSwipeLeft !== 'none') && !this.holdToSeek && this.gLongPress === 'none') return;
       if (event.button !== undefined && event.button !== 0) return;
 
       // Deliberately NO setPointerCapture here: capturing on every press
@@ -261,9 +280,9 @@ export const postGestureMixin = {
         return;
       }
       if (dx > 0) {
-        if (this.swipeRightToFavorite) this.$emit('post-favorite-request', g.post);
+        if (this.swipeRightToFavorite) this._runGestureAction(this.gSwipeRight, g.post);
       } else if (this.swipeLeftToDislike) {
-        this.$emit('post-dislike-request', g.post);
+        this._runGestureAction(this.gSwipeLeft, g.post);
       }
     },
 
@@ -284,9 +303,18 @@ export const postGestureMixin = {
     /** A still 1s press on a playing/buffered clip: pause and start scrubbing. */
     _startHoldSeek() {
       const g = this._gesture;
-      if (!g || g.seeking || !this.holdToSeek) return;
+      if (!g || g.seeking) return;
 
       const video = this._gestureVideo(g.post);
+      // A still picture (or a video with hold-to-seek off): the long-press action
+      if ((!video || !this.holdToSeek) && this.gLongPress !== 'none' && !g.axis) {
+        this._suppressTaps();
+        this._runGestureAction(this.gLongPress, g.post);
+        clearTimeout(g.holdTimer);
+        g.holdTimer = null;
+        return;
+      }
+      if (!this.holdToSeek) return;
       if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
 
       // Committed to holding: capture so the scrub survives the finger

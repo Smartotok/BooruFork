@@ -330,3 +330,13 @@ describe('likes journal', () => {
     expect(rowsFromJournal(j)[0]).toMatchObject({ postId: 7, type: 'like', source: 's' });
   });
 });
+
+describe('gesture actions', () => {
+  it('falls back to defaults for unknown values', async () => {
+    const { actionFor } = await import('../src/services/gestureActions.js');
+    expect(actionFor({ doubleTap: 'favorite' }, 'doubleTap')).toBe('favorite');
+    expect(actionFor({ doubleTap: 'bogus' }, 'doubleTap')).toBe('like');
+    expect(actionFor(undefined, 'swipeLeft')).toBe('dislike');
+    expect(actionFor({ longPress: 'none' }, 'longPress')).toBe('none');
+  });
+});
