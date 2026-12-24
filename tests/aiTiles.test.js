@@ -417,3 +417,12 @@ describe('feed mix', () => {
     expect(slotCounts(10, noveltyShares('balanced'))).toEqual({ explore: 2, wildcard: 1 });
   });
 });
+
+import { noveltyShares as ns, setCustom as sc, setNoveltyId as sn } from '../src/services/feedNovelty.js';
+describe('custom percents', () => {
+  it('reads own percents', () => {
+    globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
+    sc(30, 15); sn('custom');
+    expect(ns('custom')).toEqual({ explore: 0.3, wildcard: 0.15 });
+  });
+});

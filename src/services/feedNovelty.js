@@ -9,11 +9,23 @@ export const NOVELTY_MODES = [
   { id: 'new', label: 'Больше нового', explore: 0.35, wildcard: 0.2 },
 ];
 
+const CUSTOM_KEY = () => profileKey('booru-feed-novelty-custom');
+const clampPct = v => Math.max(0, Math.min(60, Math.round(Number(v) || 0)));
+/** Own percentages: neighbours and wildcards (the rest is exact hits). */
+export function getCustom() {
+  try { const v = JSON.parse(localStorage.getItem(CUSTOM_KEY()) || 'null'); if (v) return { explore: clampPct(v.explore), wildcard: clampPct(v.wildcard) }; } catch { /* default */ }
+  return { explore: 20, wildcard: 10 };
+}
+export function setCustom(explore, wildcard) {
+  try { localStorage.setItem(CUSTOM_KEY(), JSON.stringify({ explore: clampPct(explore), wildcard: clampPct(wildcard) })); } catch { /* ignore */ }
+}
+
 export function getNoveltyId() {
-  try { const v = localStorage.getItem(KEY()); return NOVELTY_MODES.some(m => m.id === v) ? v : 'balanced'; } catch { return 'balanced'; }
+  try { const v = localStorage.getItem(KEY()); return v === 'custom' || NOVELTY_MODES.some(m => m.id === v) ? v : 'balanced'; } catch { return 'balanced'; }
 }
 export function setNoveltyId(id) { try { localStorage.setItem(KEY(), id); } catch { /* ignore */ } }
 export function noveltyShares(id = getNoveltyId()) {
+  if (id === 'custom') { const c = getCustom(); return { explore: c.explore / 100, wildcard: c.wildcard / 100 }; }
   const m = NOVELTY_MODES.find(x => x.id === id) || NOVELTY_MODES[1];
   return { explore: m.explore, wildcard: m.wildcard };
 }

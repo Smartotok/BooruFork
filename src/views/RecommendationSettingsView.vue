@@ -114,6 +114,16 @@
         <p class="text-xs text-gray-400">Против «пузыря фильтров»: сколько в ленте нового. В балансе 70% точно в ваш вкус, 20% соседние темы и новые авторы, 10% случайное свежее и популярное. Одного автора подряд больше двух раз не будет.</p>
         <div class="flex gap-2">
           <button v-for="m in noveltyModes" :key="m.id" class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === m.id ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty(m.id)">{{ m.label }}</button>
+          <button class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === 'custom' ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty('custom')">Свои %</button>
+        </div>
+        <div v-if="novelty === 'custom'" class="space-y-3 pt-1">
+          <label class="block text-sm">Соседние темы и новые авторы: {{ custom.explore }}%
+            <input v-model.number="custom.explore" type="range" min="0" max="60" class="w-full" @change="saveCustom" />
+          </label>
+          <label class="block text-sm">Случайное свежее и популярное: {{ custom.wildcard }}%
+            <input v-model.number="custom.wildcard" type="range" min="0" max="60" class="w-full" @change="saveCustom" />
+          </label>
+          <p class="text-xs text-gray-400">Точно в ваш вкус: {{ Math.max(0, 100 - custom.explore - custom.wildcard) }}%</p>
         </div>
       </div>
 
@@ -153,7 +163,7 @@
 <script>
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
-import { NOVELTY_MODES, getNoveltyId, setNoveltyId } from '../services/feedNovelty.js';
+import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
@@ -167,7 +177,7 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
-    return { all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     shownLiked() { return this.all ? this.liked : this.liked.slice(0, this.CAP); },
@@ -175,6 +185,7 @@ export default {
   },
   mounted() { return this.loadPrefs(); },
   methods: {
+    saveCustom() { setCustom(this.custom.explore, this.custom.wildcard); },
     pickNovelty(id) { this.novelty = id; setNoveltyId(id); },
     async loadPrefs() {
       const preferences = await StorageService.getPreferences();
