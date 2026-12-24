@@ -17,7 +17,7 @@
 
 import { useSettingsStore } from '../stores/settings';
 import httpFetch from './httpClient';
-import { getDisplayableMediaUrl, refererForMediaUrl } from './mediaUrl.js';
+import { getDisplayableMediaUrl, refererForMediaUrl, getHttpVersion } from './mediaUrl.js';
 
 // Legacy default that older settings may still have persisted.
 // Treated as "use the platform default" rather than a literal path.
@@ -180,7 +180,7 @@ export async function downloadPost(post, interactionType = 'liked') {
     const filePath = await resolvePostPath(post, interactionType);
     try {
       const { invoke } = await import('@tauri-apps/api/core');
-      await invoke('download_file', { url: post.file_url, path: filePath, referer: refererForMediaUrl(post.file_url) });
+      await invoke('download_file', { url: post.file_url, path: filePath, referer: refererForMediaUrl(post.file_url), httpVersion: getHttpVersion() });
       console.log(`DownloadService: Saved ${filePath}`);
       return true;
     } catch (error) {

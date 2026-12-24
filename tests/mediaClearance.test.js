@@ -43,6 +43,7 @@ describe('media on a site the user passed the Cloudflare check for', () => {
             referer: 'https://danbooru.donmai.us/',
             cookie: 'cf_clearance=abc',
             userAgent: 'Mozilla/5.0 (Linux; Android 14; wv) Chrome/130',
+            httpVersion: 'auto',
         });
     });
 

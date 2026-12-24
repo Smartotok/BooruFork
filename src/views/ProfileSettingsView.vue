@@ -784,6 +784,19 @@
               </button>
             </div>
 
+            <!-- Download type (HTTP version) -->
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg gap-3">
+              <div>
+                <span class="font-medium">Тип загрузки</span>
+                <p class="text-xs text-gray-400 mt-1">Если арты Gelbooru не грузятся (чёрный экран), попробуйте HTTP 1.1. Применяется к новым загрузкам.</p>
+              </div>
+              <select v-model="httpVersion" @change="onHttpVersion" class="bg-gray-900 rounded-lg px-2 py-1 text-sm">
+                <option value="auto">Авто</option>
+                <option value="http1">HTTP 1.1</option>
+                <option value="http2">HTTP 2</option>
+              </select>
+            </div>
+
             <!-- Quiet hours -->
             <div class="p-4 bg-gray-800 rounded-lg">
               <div class="flex items-center justify-between">
@@ -1093,6 +1106,7 @@ const OPTIONAL_SOURCES = [
 /* global __APP_VERSION__, __APP_BUILD__ */
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
+import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
 import { useInteractionsStore } from '../stores/interactions';
 import { usePlayerStore } from '../stores/player';
 import { useUpdaterStore } from '../stores/updater';
@@ -1142,6 +1156,7 @@ export default {
       // Source Management
       predefinedSources: DEFAULT_SOURCES.map(s => ({ ...s })),
       optionalSources: OPTIONAL_SOURCES,
+      httpVersion: getHttpVersion(),
       localActiveSources: [],
       showAddSource: false,
       newSource: { name: '', url: '', type: 'gelbooru' },
@@ -1450,6 +1465,7 @@ export default {
         this.localActiveSources.push(source);
       }
     },
+    onHttpVersion() { setHttpVersion(this.httpVersion); },
     addOptionalSource(o) {
       if (this.customSources.some(c => c.url === o.url)) return;
       this.customSources.push({ name: o.name, type: o.type, url: o.url, userId: '', apiKey: '' });

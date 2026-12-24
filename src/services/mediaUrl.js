@@ -163,6 +163,15 @@ export function isGelbooruMediaUrl(url) {
     return needsRefererProxy(url);
 }
 
+const HTTP_KEY = 'booru-http-version';
+/** 'auto' | 'http1' | 'http2': how files are fetched (a per-device switch in the settings). */
+export function getHttpVersion() {
+    try { const v = localStorage.getItem(HTTP_KEY); return v === 'http1' || v === 'http2' ? v : 'auto'; } catch { return 'auto'; }
+}
+export function setHttpVersion(v) {
+    try { localStorage.setItem(HTTP_KEY, v === 'http1' || v === 'http2' ? v : 'auto'); } catch { /* ignore */ }
+}
+
 function isTauri() {
     return typeof window !== 'undefined' && window.__TAURI_INTERNALS__ !== undefined;
 }
@@ -240,7 +249,7 @@ export async function getDisplayableMediaUrl(url) {
     if (clearance) {
         const { convertFileSrc, invoke } = await import('@tauri-apps/api/core');
         try {
-            const cachedPath = await sharedDownload(`c|${url}`, () => invoke('cache_booru_media', { url, ...clearance }));
+            const cachedPath = await sharedDownload(`c|${url}`, () => invoke('cache_booru_media', { url, ...clearance, httpVersion: getHttpVersion() }));
             return convertFileSrc(cachedPath);
         } catch (error) {
             // The native fetch was refused or timed out: let the WebView try
@@ -263,6 +272,7 @@ export async function getDisplayableMediaUrl(url) {
             const cachedPath = await sharedDownload(`r|${url}`, () => invoke('cache_booru_media', {
                 url,
                 referer: source.referer,
+                httpVersion: getHttpVersion(),
             }));
             return convertFileSrc(cachedPath);
         } catch (error) {

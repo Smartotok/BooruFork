@@ -171,18 +171,31 @@ struct Clearance {
 /// connections instead of paying a fresh TLS handshake each (slow on mobile
 /// and over a VPN). The timeouts keep a stalled transfer from leaving its post
 /// blank forever; the caller then lets the WebView try the file itself.
-fn media_client() -> Result<&'static tauri_plugin_http::reqwest::Client, String> {
-  static CLIENT: std::sync::OnceLock<tauri_plugin_http::reqwest::Client> = std::sync::OnceLock::new();
-  if let Some(client) = CLIENT.get() {
+fn media_client(version: &str) -> Result<&'static tauri_plugin_http::reqwest::Client, String> {
+  static AUTO: std::sync::OnceLock<tauri_plugin_http::reqwest::Client> = std::sync::OnceLock::new();
+  static HTTP1: std::sync::OnceLock<tauri_plugin_http::reqwest::Client> = std::sync::OnceLock::new();
+  static HTTP2: std::sync::OnceLock<tauri_plugin_http::reqwest::Client> = std::sync::OnceLock::new();
+  let cell = match version {
+    "http1" => &HTTP1,
+    "http2" => &HTTP2,
+    _ => &AUTO,
+  };
+  if let Some(client) = cell.get() {
     return Ok(client);
   }
-  let client = tauri_plugin_http::reqwest::Client::builder()
+  let mut builder = tauri_plugin_http::reqwest::Client::builder()
     .redirect(tauri_plugin_http::reqwest::redirect::Policy::limited(5))
     .connect_timeout(std::time::Duration::from_secs(15))
-    .read_timeout(std::time::Duration::from_secs(30))
-    .build()
-    .map_err(|e| e.to_string())?;
-  Ok(CLIENT.get_or_init(|| client))
+    .read_timeout(std::time::Duration::from_secs(30));
+  // Some hosts (Gelbooru's CDN, behind some networks) answer one HTTP version
+  // and stall on the other: the user can force 1.1 or 2 in the settings.
+  builder = match version {
+    "http1" => builder.http1_only(),
+    "http2" => builder.http2_prior_knowledge(),
+    _ => builder,
+  };
+  let client = builder.build().map_err(|e| e.to_string())?;
+  Ok(cell.get_or_init(|| client))
 }
 
 async fn download_booru_media(
@@ -190,6 +203,7 @@ async fn download_booru_media(
   referer: &str,
   clearance: Option<&Clearance>,
   cache_dir: &Path,
+  http_version: &str,
 ) -> Result<PathBuf, String> {
   use std::io::Write;
 
@@ -208,18 +222,24 @@ async fn download_booru_media(
     std::process::id()
   ));
 
-  let mut request = media_client()?
-    .get(parsed).header("Referer", referer);
-  request = match clearance {
-    Some(clearance) => request
-      .header("Cookie", &clearance.cookie)
-      .header("User-Agent", &clearance.user_agent),
-    None => request.header("User-Agent", "BooruRamen"),
+  let build_request = |version: &str| -> Result<tauri_plugin_http::reqwest::RequestBuilder, String> {
+    let request = media_client(version)?
+      .get(parsed.clone()).header("Referer", referer.clone());
+    Ok(match clearance {
+      Some(clearance) => request
+        .header("Cookie", &clearance.cookie)
+        .header("User-Agent", &clearance.user_agent),
+      None => request.header("User-Agent", "BooruRamen"),
+    })
   };
-  let mut response = request
-    .send()
-    .await
-    .map_err(|e| e.to_string())?;
+  // On "auto" a failed connection is tried once more over plain HTTP/1.1
+  let mut response = match build_request(http_version)?.send().await {
+    Ok(response) => response,
+    Err(first) if http_version != "http1" && http_version != "http2" => {
+      build_request("http1")?.send().await.map_err(|_| first.to_string())?
+    }
+    Err(e) => return Err(e.to_string()),
+  };
 
   if !response.status().is_success() {
     return Err(format!("Media request returned HTTP {}", response.status()));
@@ -287,6 +307,7 @@ async fn cache_booru_media(
   referer: String,
   cookie: Option<String>,
   user_agent: Option<String>,
+  http_version: Option<String>,
 ) -> Result<String, String> {
   let clearance = cookie
     .zip(user_agent)
@@ -296,7 +317,7 @@ async fn cache_booru_media(
     .app_cache_dir()
     .map_err(|e| e.to_string())?
     .join(BOORU_MEDIA_CACHE_DIR);
-  let path = download_booru_media(&url, &referer, clearance.as_ref(), &cache_dir).await?;
+  let path = download_booru_media(&url, &referer, clearance.as_ref(), &cache_dir, http_version.as_deref().unwrap_or("auto")).await?;
   Ok(path.to_string_lossy().into_owned())
 }
 
@@ -353,6 +374,7 @@ async fn download_file(
   url: String,
   path: String,
   referer: Option<String>,
+  http_version: Option<String>,
 ) -> Result<(), String> {
   let filename = std::path::Path::new(&path)
     .file_name()
@@ -361,7 +383,7 @@ async fn download_file(
   let id = notification_id(&path);
 
   notify_download(&app, id, &format!("Downloading {filename}…"));
-  match perform_download(&url, &path, referer.as_deref()).await {
+  match perform_download(&url, &path, referer.as_deref(), http_version.as_deref().unwrap_or("auto")).await {
     Ok(()) => {
       notify_download(&app, id, &format!("Saved {filename}"));
       Ok(())
@@ -400,7 +422,7 @@ async fn clear_downloads(path: String) -> Result<(), String> {
   Ok(())
 }
 
-async fn perform_download(url: &str, path: &str, referer: Option<&str>) -> Result<(), String> {
+async fn perform_download(url: &str, path: &str, referer: Option<&str>, http_version: &str) -> Result<(), String> {
   use std::io::Write;
 
   let parent = std::path::Path::new(path)
@@ -408,7 +430,7 @@ async fn perform_download(url: &str, path: &str, referer: Option<&str>) -> Resul
     .ok_or_else(|| "Invalid download path".to_string())?;
   std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
 
-  let client = tauri_plugin_http::reqwest::Client::new();
+  let client = media_client(http_version)?;
   let mut request = client.get(url).header("User-Agent", "BooruRamen");
   // Hotlink-protected boorus (Gelbooru family) refuse files without one.
   if let Some(referer) = referer.filter(|r| !r.is_empty()) {
@@ -549,6 +571,7 @@ mod tests {
         "https://gelbooru.com/",
         None,
         &cache_dir,
+        "auto",
       ));
       let path = result.expect("booru media download should succeed");
       assert!(std::fs::metadata(path).expect("cached media metadata").len() > 0);
