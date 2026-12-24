@@ -449,6 +449,13 @@ class BooruService {
      * @param {Object} post - The post object (must have id and source)
      * @returns {Promise<Array>} - Array of normalized comments
      */
+    /** Pages of a multi-page Pixiv post: [{ url, original }]. Empty for other sources. */
+    async getPostPages(post) {
+        if (!post || !/pixiv\.net/i.test(String(post.source || ''))) return [];
+        const adapter = this.adapters.find(a => typeof a.getPages === 'function' && /pixiv\.net/i.test(a.baseUrl || ''));
+        return adapter ? adapter.getPages(post.id) : [];
+    }
+
     async getComments(post) {
         if (!post || !post.id) {
             console.warn('[BooruService] getComments called without valid post');

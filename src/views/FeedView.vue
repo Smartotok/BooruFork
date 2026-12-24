@@ -10,6 +10,7 @@
 <template>
   <div class="w-full relative overflow-hidden" :style="feedContainerStyle">
     <!-- Post feed -->
+    <PagePager v-if="pagerPost" :post="pagerPost" @close="pagerPost = null" />
     <div v-if="trafficNote" class="absolute top-10 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-black/70 text-xs text-white">🐢 Слабая сеть — включена экономия трафика</div>
     <div v-if="offlineMode" class="absolute top-2 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-black/70 text-xs text-white">📴 Нет сети — показано сохранённое</div>
     <div class="h-full overflow-y-auto snap-y snap-mandatory" ref="feedContainer" :style="containerStyle">
@@ -69,6 +70,12 @@
             :key="mediaBurst(post).id"
             :type="mediaBurst(post).type"
           />
+          <button
+            v-if="post.page_count > 1"
+            type="button"
+            class="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs"
+            @click.stop="pagerPost = post"
+          >📄 {{ post.page_count }}</button>
           <ProgressiveImage
             v-if="['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'].includes(getFileExtension(post))"
             :src="post.file_url"
@@ -174,6 +181,7 @@ import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { needsRefererProxy } from '../services/mediaUrl.js';
 import { seenKeys, allProfilesSeenKeys } from '../services/seenIds.js';
+import PagePager from '../components/PagePager.vue';
 import { isQuietActive } from '../services/quietHours.js';
 import { cachePost, prefetchPosts, isOffline, loadOfflinePosts } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
@@ -216,6 +224,7 @@ export default {
   name: 'FeedView',
   mixins: [postGestureMixin],
   components: {
+    PagePager,
     ProgressiveImage,
     PostActionBurst,
     PluginSlot,
@@ -245,6 +254,7 @@ export default {
       lastPostY: 0,
       observer: null,
       offlineMode: false,
+      pagerPost: null,
       trafficNote: false,
       videoBlobUrls: {}, // Map of original URL -> blob URL for Tauri production
       // Local tracking for video elements to interactions

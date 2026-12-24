@@ -14,7 +14,7 @@
 
 import { gelbooruTagCache } from './GelbooruTagCache.js';
 import { httpFetch, httpError } from './httpClient.js';
-import { PIXIV_URL, parsePixivQuery, normalizePixivItem, extractPixivItems, pixivOriginalTag } from './pixivUtil.js';
+import { PIXIV_URL, parsePixivQuery, normalizePixivItem, extractPixivItems, extractPixivPages, pixivOriginalTag } from './pixivUtil.js';
 
 /**
  * Hosts the dev server has a dedicated proxy for, keyed by the URL fragment the
@@ -1960,6 +1960,14 @@ export class PixivAdapter extends BooruAdapter {
             .map(entry => String(entry.tag_name || '').replace(/\s+/g, '_'))
             .filter(Boolean)
             .slice(0, limit);
+    }
+
+    /** Every page of a multi-page artwork. */
+    async getPages(id) {
+        const url = toDevProxiedUrl(`${PIXIV_URL}/ajax/illust/${encodeURIComponent(id)}/pages?lang=en`);
+        const response = await httpFetch(url, { headers: this.headers(), timeoutMs: POST_REQUEST_TIMEOUT_MS * 2 });
+        if (!response.ok) throw await httpError(response);
+        return extractPixivPages(await response.json());
     }
 
     async getComments() {

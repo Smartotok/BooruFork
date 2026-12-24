@@ -93,6 +93,7 @@ export function normalizePixivItem(item, baseUrl = PIXIV_URL, translations = nul
     tag_string_character: '',
     tag_string_copyright: '',
     tag_string_meta: item.pageCount > 1 ? `${item.pageCount}_pages` : '',
+    page_count: Number(item.pageCount) || 1,
     uploader_name: item.userName || '',
     title: item.title || '',
     original_source: artworkUrl,
@@ -109,4 +110,11 @@ export function extractPixivItems(json) {
   return Array.isArray(list)
     ? list.filter(item => item && item.id && item.url && !item.isAdContainer)
     : [];
+}
+
+/** Page picture addresses (regular ~1200px, original) out of /ajax/illust/<id>/pages. */
+export function extractPixivPages(json) {
+  const body = json && json.body;
+  if (!Array.isArray(body) || json.error) return [];
+  return body.map(p => p && p.urls ? { url: p.urls.regular || p.urls.small || p.urls.original, original: p.urls.original || p.urls.regular, width: p.width, height: p.height } : null).filter(x => x && x.url);
 }

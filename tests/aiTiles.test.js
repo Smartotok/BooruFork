@@ -305,3 +305,12 @@ describe('mass download job', () => {
     expect(withQuality({ file_url: 'o', sample_file_url: 'x.jpg' }, 'original').file_url).toBe('o');
   });
 });
+
+describe('pixiv pages', () => {
+  it('reads page addresses', async () => {
+    const { extractPixivPages } = await import('../src/services/pixivUtil.js');
+    const json = { error: false, body: [{ urls: { regular: 'r1', original: 'o1' } }, { urls: { small: 's2' } }, {}] };
+    expect(extractPixivPages(json).map(p => p.url)).toEqual(['r1', 's2']);
+    expect(extractPixivPages({ error: true, body: [] })).toEqual([]);
+  });
+});
