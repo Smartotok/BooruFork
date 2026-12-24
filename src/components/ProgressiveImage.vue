@@ -115,6 +115,9 @@ export default {
     // finishes). Otherwise transparent or animated images (GIF, PNG, WebP)
     // show the still preview through their clear pixels: a ghost image.
     coverPreviewStyle() {
+      // Opaque JPEGs fully cover the preview anyway: it stays underneath, so if the
+      // WebView drops a huge decoded picture a blurry image shows instead of black.
+      if (!/\.(png|gif|webp|avif)(\?|$)/i.test(this.src || '')) return null;
       if (this.fullLoaded && this.previewInFlow && this.fullStage) {
         return { opacity: 0, transition: 'opacity 0s linear 0.25s' };
       }
