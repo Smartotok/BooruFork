@@ -20,6 +20,7 @@
       </div>
 
       <template v-else>
+        <AiTasteNoteCard />
         <!-- The story -->
         <section class="bg-gray-800 rounded-lg p-5">
           <div v-for="section in story.sections" :key="section.title" class="mb-4 last:mb-0">
@@ -231,6 +232,7 @@ import { getLanguage } from '../i18n/index.js';
 import { describeTaste, tagLabel, tagEvidence, splitSegments } from '../services/TasteNarrative.js';
 import { tagColor } from '../services/tagColors.js';
 import TagMap from '../components/TagMap.vue';
+import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { analyzeTasteV2 } from '../services/TasteAnalysisV2.js';
 
 const ACTION_LABELS = {
@@ -241,7 +243,7 @@ const ACTION_LABELS = {
 
 export default {
   name: 'ProfileAnalyticsView',
-  components: { TagMap },
+  components: { TagMap, AiTasteNoteCard },
   data() {
     return {
       loading: true,

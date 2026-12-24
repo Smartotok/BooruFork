@@ -29,7 +29,8 @@
 
 <script>
 import PostGrid from '../components/PostGrid.vue';
-import { setSearchSession } from '../services/searchSession.js';
+import { setSearchSession, similarTags } from '../services/searchSession.js';
+import BooruService from '../services/BooruService';
 import { loadCollections, saveCollections, withoutCollection, renamed } from '../services/collections';
 
 export default {
@@ -41,7 +42,24 @@ export default {
   methods: {
     openPost({ index }) {
       const post = this.current.posts[index];
-      setSearchSession({ posts: this.current.posts });
+      const all = [...this.current.posts];
+      const keys = new Set(all.map(p => `${p.source}|${p.id}`));
+      const seed = [...this.current.posts];
+      let page = 0;
+      // After the collection's own arts, keep going with arts like them
+      const loadMore = async () => {
+        const picks = seed.sort(() => Math.random() - 0.5).slice(0, 3);
+        page += 1;
+        const res = await Promise.allSettled(picks.map(p => BooruService.getPosts({ tags: similarTags(p).join(' '), page: page, limit: 20, skipSort: true })));
+        const fresh = res.flatMap(r => (r.status === 'fulfilled' ? r.value || [] : [])).filter(p => {
+          const k = `${p.source}|${p.id}`;
+          if (keys.has(k)) return false;
+          keys.add(k); return true;
+        });
+        all.push(...fresh.sort(() => Math.random() - 0.5));
+        return all;
+      };
+      setSearchSession({ posts: all, loadMore });
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: post && post.id } });
     },
     async rename() {

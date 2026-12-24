@@ -371,3 +371,13 @@ describe('grid long press', () => {
     expect(af({ gridLongPress: 'download' }, 'gridLongPress')).toBe('download');
   });
 });
+
+import { isDue } from '../src/services/aiTasteNote.js';
+describe('taste note timing', () => {
+  it('is due only after the interval and when on', () => {
+    const now = 10 * 86400000;
+    expect(isDue(0, 0, now)).toBe(false);
+    expect(isDue(3, now - 2 * 86400000, now)).toBe(false);
+    expect(isDue(3, now - 4 * 86400000, now)).toBe(true);
+  });
+});
