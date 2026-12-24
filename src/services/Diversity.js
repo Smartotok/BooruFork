@@ -79,3 +79,22 @@ export function diversify(scored, context = [], { window = DIVERSITY_WINDOW, lam
   }
   return result;
 }
+
+/** Reorders so no more than `maxRun` neighbours share the same key (e.g. the artist). Nothing is dropped. */
+export function spreadRuns(list, keyOf, maxRun = 2) {
+  const out = [];
+  const queue = [...list];
+  while (queue.length) {
+    let idx = 0;
+    const tail = out.slice(-maxRun);
+    if (tail.length === maxRun) {
+      const k = keyOf(tail[0]);
+      if (k && tail.every(x => keyOf(x) === k)) {
+        const alt = queue.findIndex(x => keyOf(x) !== k);
+        if (alt > 0) idx = alt;
+      }
+    }
+    out.push(queue.splice(idx, 1)[0]);
+  }
+  return out;
+}

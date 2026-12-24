@@ -12,6 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
+import { noveltyShares } from './feedNovelty.js';
 import { hasFavoriteTag } from './tagActions.js';
 import StorageService from './StorageService';
 import { filetypeTerm } from './mediaKinds';
@@ -739,7 +740,7 @@ class RecommendationSystem {
       // Scoring, exploration and diversity all live in the worker; plugin
       // ranking multipliers ride along on each post.
       await applyScoreHook(uniquePosts, { ...hookContext, recent: contextPosts.slice(-5) });
-      const assembled = await this.callWorker('assembleFeed', { posts: uniquePosts, options: { maxTotal, context: contextPosts.slice(-5) } });
+      const assembled = await this.callWorker('assembleFeed', { posts: uniquePosts, options: { maxTotal, context: contextPosts.slice(-5), novelty: deepDiveState.active ? null : noveltyShares() } });
       const { rest } = assembled;
       // Plugins may reorder or drop posts from the batch, never add to it,
       // and the content gate runs once more on what is left.

@@ -113,6 +113,14 @@ export function applyConfigActions(actions, currentRules = []) {
 }
 
 /** Text for the system prompt: what can be changed, with current values. */
+/** The user's tag lists, so the AI can tidy them: add with more/like/dislike/block, remove with forget/unblock. */
+export function describeTagLists(settings = {}, prefs = {}) {
+  const list = (name, v) => `${name} (${Array.isArray(v) ? v.length : 0}): ${(Array.isArray(v) ? v : []).slice(0, 80).join(', ') || 'пусто'}`;
+  return 'Теги пользователя. Добавлять: more/like/dislike/block/favoriteArtist. Убирать: {"type":"forget","tag":"..."} (из нравится, не нравится, очень нравится и любимых авторов) и {"type":"unblock","tag":"..."} (из чёрного списка). Чистить и менять можно, когда пользователь просит навести порядок, убрать лишнее или перенести тег.\n'
+    + [list('Нравится', prefs.likedTags), list('Очень нравится', prefs.boostedTags), list('Не нравится', prefs.dislikedTags),
+      list('Любимые авторы', prefs.favoriteArtists), list('Чёрный список', settings.blacklistTags)].join('\n');
+}
+
 export function describeRegistry(settings = {}, prefs = {}) {
   const lines = Object.entries(SETTING_REGISTRY).map(([key, spec]) => {
     if (spec.type === 'media') { const m = settings.mediaType || {}; return `- ${key} (список): ${spec.label}. Сейчас: ${JSON.stringify(spec.options.filter(o => m[o]))}`; }
@@ -123,5 +131,6 @@ export function describeRegistry(settings = {}, prefs = {}) {
   const rules = (prefs.tagRules || []).map(r => `${r.kind}: ${r.a}${r.b ? ' + ' + r.b : ''}`).join('; ') || 'нет';
   return `Настройки, которые можно менять действием {"type":"setSetting","key":"...","value":...}:\n${lines.join('\n')}\n`
     + `Правила по тегам: {"type":"addRule","kind":"...","a":"тег","b":"тег"} или {"type":"removeRule","kind":"...","a":"тег","b":"тег"}. Виды: ${kinds}. Пример «если этот персонаж, то нужен тот тег»: kind ifThen. Сейчас правила: ${rules}.\n`
-    + 'Меняй настройки и правила только по явной просьбе пользователя.';
+    + 'Меняй настройки и правила только по явной просьбе пользователя.\n'
+    + describeTagLists(settings, prefs);
 }

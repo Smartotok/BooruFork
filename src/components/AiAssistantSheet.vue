@@ -239,6 +239,7 @@ export default {
       setChangeSource('ИИ');
       await StorageService.storePreferences(res.prefs);
       res.blacklist.forEach(t => settings.addBlacklistTag(t));
+      for (const t of res.unblock || []) { const i = settings.blacklistTags.indexOf(t); if (i >= 0) settings.removeBlacklistTag(i); }
       if (res.lovePost && this.post) {
         addLoved(this.post, this.lastUserText());
         this.loved = loadLoved();
@@ -266,7 +267,7 @@ export default {
     delNote(i) { this.notes = this.notes.filter((_, k) => k !== i); saveNotes(this.notes); },
     actionLabel(a) {
       if (CONFIG_TYPES.includes(a.type)) return describeConfigAction(a);
-      const t = { more: '🔥 очень нравится', like: '👍 нравится', dislike: '👎 не нравится', block: '🚫 блок', favoriteArtist: '⭐ любимый автор' }[a.type] || a.type;
+      const t = { more: '🔥 очень нравится', like: '👍 нравится', dislike: '👎 не нравится', block: '🚫 блок', favoriteArtist: '⭐ любимый автор', forget: '🧹 убрать из списков', unblock: '♻️ убрать из чёрного списка' }[a.type] || a.type;
       return `${String(a.tag).replace(/_/g, ' ')} — ${t}`;
     },
     async applyPending() {

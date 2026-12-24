@@ -110,6 +110,14 @@
       </div>
 
       <div class="bf-card p-4 space-y-3">
+        <h2 class="text-lg font-medium text-purple-300">Подкрутка ленты</h2>
+        <p class="text-xs text-gray-400">Против «пузыря фильтров»: сколько в ленте нового. В балансе 70% точно в ваш вкус, 20% соседние темы и новые авторы, 10% случайное свежее и популярное. Одного автора подряд больше двух раз не будет.</p>
+        <div class="flex gap-2">
+          <button v-for="m in noveltyModes" :key="m.id" class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === m.id ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty(m.id)">{{ m.label }}</button>
+        </div>
+      </div>
+
+      <div class="bf-card p-4 space-y-3">
         <h2 class="text-lg font-medium text-green-400">Мне нравятся</h2>
         <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться в ленте чаще. Можно вставить сразу список: 1girl, black_thighhighs.</p>
         <TagInput placeholder="Добавить тег…" :exclude="liked" @submit="add('liked', $event)" />
@@ -143,6 +151,7 @@
 <script>
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
+import { NOVELTY_MODES, getNoveltyId, setNoveltyId } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
@@ -156,10 +165,11 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
-    return { liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   mounted() { return this.loadPrefs(); },
   methods: {
+    pickNovelty(id) { this.novelty = id; setNoveltyId(id); },
     async loadPrefs() {
       const preferences = await StorageService.getPreferences();
     this.liked = Array.isArray(preferences.likedTags) ? preferences.likedTags : [];

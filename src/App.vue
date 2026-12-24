@@ -359,7 +359,9 @@
         @profile="showMoreMenu = false; showProfileStats = true"
         @ai="m => { showMoreMenu = false; aiMode = m }"
         @collection="showMoreMenu = false; showCollectionPick = true"
+        @less="showMoreMenu = false; showLess = true"
       />
+      <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
       <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
       <AiAssistantSheet v-if="aiMode && currentPost" :post="currentPost" :mode="aiMode" @close="aiMode = ''" />
@@ -448,6 +450,7 @@ import AiModelDialog from './components/AiModelDialog.vue';
 import CloudflareVerifyBanner from './components/CloudflareVerifyBanner.vue';
 import PluginSlot from './components/plugins/PluginSlot.vue';
 import PluginNotices from './components/plugins/PluginNotices.vue';
+import LessLikeThisSheet from './components/LessLikeThisSheet.vue';
 import { addToWatchLater } from './services/collections.js';
 import ReportService from './services/ReportService.js';
 import { maybeUpdateNote } from './services/aiTasteNote.js';
@@ -465,6 +468,7 @@ const FOCUS_IDLE_MS = 1000;
 export default {
   name: 'App',
   components: {
+    LessLikeThisSheet,
     Settings,
     Heart,
     ThumbsDown,
@@ -515,6 +519,7 @@ export default {
       showMoreMenu: false,
       aiMode: '',
       showCollectionPick: false,
+      showLess: false,
       dislikeAskPost: null,
       lastDislikeAskAt: 0,
       showProfileStats: false,

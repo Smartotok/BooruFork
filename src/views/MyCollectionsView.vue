@@ -18,6 +18,7 @@
 
     <div v-else>
       <div class="px-4 py-2 flex gap-2 justify-center text-xs">
+        <button class="px-3 py-1.5 rounded bg-purple-700" @click="openSimilar">✨ Похожее на эти арты</button>
         <button class="px-3 py-1.5 rounded bg-gray-800" @click="rename">✏️ Переименовать</button>
         <button class="px-3 py-1.5 rounded bg-gray-800 text-red-300" @click="remove">🗑 Удалить коллекцию</button>
       </div>
@@ -61,6 +62,26 @@ export default {
       };
       setSearchSession({ posts: all, loadMore });
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: post && post.id } });
+    },
+    // A mini-feed made only of arts like the ones in this collection
+    async openSimilar() {
+      const seed = [...this.current.posts];
+      if (!seed.length) return;
+      const known = new Set(seed.map(p => `${p.source}|${p.id}`));
+      const all = [];
+      let page = 0;
+      const loadMore = async () => {
+        page += 1;
+        const picks = [...seed].sort(() => Math.random() - 0.5).slice(0, 4);
+        const res = await Promise.allSettled(picks.map(p => BooruService.getPosts({ tags: similarTags(p).join(' '), page, limit: 20, skipSort: true })));
+        const fresh = res.flatMap(r => (r.status === 'fulfilled' ? r.value || [] : [])).filter(p => { const k = `${p.source}|${p.id}`; if (known.has(k)) return false; known.add(k); return true; });
+        all.push(...fresh.sort(() => Math.random() - 0.5));
+        return all;
+      };
+      await loadMore();
+      if (!all.length) return;
+      setSearchSession({ posts: all, loadMore });
+      this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: all[0].id } });
     },
     async rename() {
       const name = window.prompt('Новое название', this.current.name);

@@ -391,3 +391,29 @@ describe('ui areas', () => {
     expect(areaOf('/view/search')).toBe('feed');
   });
 });
+
+import { applyAiActions as applyAi, parseAiReply as parseAi } from '../src/services/aiAssistant.js';
+describe('AI tag cleanup', () => {
+  it('forgets tags and unblocks', () => {
+    const prefs = { likedTags: ['a', 'b'], dislikedTags: ['c'], boostedTags: ['a'], favoriteArtists: ['a'] };
+    const r = applyAi(prefs, [{ type: 'forget', tag: 'a' }, { type: 'unblock', tag: 'x' }], ['x', 'y']);
+    expect(r.prefs.likedTags).toEqual(['b']);
+    expect(r.prefs.boostedTags).toEqual([]);
+    expect(r.prefs.favoriteArtists).toEqual([]);
+    expect(r.blacklist).toEqual(['y']);
+    expect(r.unblock).toEqual(['x']);
+    expect(parseAi('{"say":"ok","actions":[{"type":"forget","tag":"Blue Hair"}]}').actions[0].tag).toBe('blue_hair');
+  });
+});
+
+import { spreadRuns } from '../src/services/Diversity.js';
+import { slotCounts, noveltyShares } from '../src/services/feedNovelty.js';
+describe('feed mix', () => {
+  it('spreads artist runs and counts slots', () => {
+    const list = ['a', 'a', 'a', 'b', 'a'].map((x, i) => ({ k: x, i }));
+    const out = spreadRuns(list, p => p.k, 2);
+    expect(out).toHaveLength(5);
+    expect(out.slice(0, 3).map(p => p.k)).not.toEqual(['a', 'a', 'a']);
+    expect(slotCounts(10, noveltyShares('balanced'))).toEqual({ explore: 2, wildcard: 1 });
+  });
+});

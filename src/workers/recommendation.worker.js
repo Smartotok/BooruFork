@@ -11,7 +11,8 @@ import { DeepDiveInterest } from '../services/DeepDiveInterest.js';
 import { DwellBaseline, dwellEngagement, engagementLabel, focusPostOnTag, isVideoPost, SKIP_LABEL, TOGGLE_TYPES } from '../services/signals.js';
 import { EntityMemory } from '../services/rankingV2.js';
 
-import { diversify } from '../services/Diversity.js';
+import { diversify, spreadRuns } from '../services/Diversity.js';
+import { slotCounts } from '../services/feedNovelty.js';
 import { GlobalTagGraph } from '../services/GlobalTagGraph.js';
 
 // Impressions remembered for bandit credit (one reward per shown post).
@@ -931,7 +932,7 @@ export class RecommendationWorkerCore {
    * user would not like, which costs retention and teaches little.
    * @returns {{ feed: Object[], rest: Object[] }} chosen posts and leftovers
    */
-  assembleFeed(posts, { maxTotal = 10, context = [] } = {}) {
+  assembleFeed(posts, { maxTotal = 10, context = [], novelty = null } = {}) {
     // The score each post is shown with is kept on it (and so stored with its
     // interactions) for progressive validation in FeedMetrics.
     const scored = posts.map(post => {
@@ -956,27 +957,42 @@ export class RecommendationWorkerCore {
     }
     const total = Math.min(maxTotal, byScore.length);
     const interval = this.sessionInterest.explorationPressure >= 0.75 ? EXPLORE_INTERVAL_PRESSURED : EXPLORE_INTERVAL;
-    const exploreCount = Math.floor(total / interval);
+    const counts = novelty ? slotCounts(total, novelty) : null;
+    const wildcardCount = counts ? counts.wildcard : 0;
+    const exploreCount = counts ? Math.min(total, counts.explore + wildcardCount) : Math.floor(total / interval);
     const exploit = byScore.slice(0, total - exploreCount);
     const floor = byScore.length ? byScore[Math.floor((byScore.length - 1) * (1 - EXPLORE_SCORE_FLOOR_QUANTILE))].score : 0;
     const explore = byScore.slice(exploit.length)
       .filter(item => item.score >= floor)
       .map(item => ({ ...item, ucb: item.score + EXPLORE_UCB * this.postUncertainty(item.post) }))
       .sort((a, b) => b.ucb - a.ucb)
-      .slice(0, exploreCount);
+      .slice(0, Math.max(0, exploreCount - wildcardCount));
+    // Wildcards: fresh/popular picks from outside the profile's top, taken at random
+    if (wildcardCount) {
+      const taken = new Set([...exploit, ...explore]);
+      const pool = byScore.filter(item => !taken.has(item));
+      const hot = pool.filter(item => DISCOVERY_STRATEGIES.has(item.post._strategy));
+      const source = (hot.length >= wildcardCount ? hot : pool).slice().sort(() => Math.random() - 0.5);
+      explore.push(...source.slice(0, wildcardCount));
+    }
     const chosen = new Set([...exploit, ...explore].map(item => item.post));
     // Openers: the most confident exploit picks, ahead of everything else.
     const opening = [...exploit].sort((a, b) => this.confidentScore(b) - this.confidentScore(a)).slice(0, openers);
+    const intervalUsed = counts && exploreCount ? Math.max(2, Math.floor(total / exploreCount)) : interval;
     const exploitOrder = [...opening, ...diversify(exploit.filter(item => !opening.includes(item)), [...context, ...opening.map(item => item.post)])];
     const feed = [];
     let e = 0, x = 0;
     for (let position = 0; feed.length < exploit.length + explore.length; position++) {
       const slot = position - opening.length;
-      if (slot >= 0 && (slot + 1) % interval === 0 && x < explore.length) feed.push(Object.assign(explore[x++].post, { _explore: true }));
+      if (slot >= 0 && (slot + 1) % intervalUsed === 0 && x < explore.length) feed.push(Object.assign(explore[x++].post, { _explore: true }));
       else if (e < exploitOrder.length) feed.push(exploitOrder[e++].post);
       else feed.push(Object.assign(explore[x++].post, { _explore: true }));
     }
     this.slotsServed += feed.length;
+    // No long runs of one artist, whatever the scores say
+    const firstArtist = p => String(p.tag_string_artist || '').split(' ')[0];
+    const spread = spreadRuns(feed, firstArtist, 2);
+    feed.splice(0, feed.length, ...spread);
     for (const post of feed) {
       if (!post._explore && !DISCOVERY_STRATEGIES.has(post._strategy)) continue;
       const liked = this.likedReasonTag(post);
