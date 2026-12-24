@@ -31,6 +31,8 @@
 </template>
 
 <script>
+import { useSettingsStore } from '../stores/settings';
+import { actionFor, EVENT_FOR_ACTION } from '../services/gestureActions.js';
 import BooruImage from './BooruImage.vue';
 import ReportService from '../services/ReportService';
 import { addToWatchLater } from '../services/collections.js';
@@ -57,9 +59,18 @@ export default {
     startPress(post) {
       this._longPress = false;
       clearTimeout(this._pressTimer);
-      this._pressTimer = setTimeout(() => { this._longPress = true; this.toggle(post); }, 500);
+      this._pressTimer = setTimeout(() => { this._longPress = true; this.onLong(post); }, 500);
     },
     endPress() { clearTimeout(this._pressTimer); },
+    onLong(post) {
+      const map = useSettingsStore().gestureActions;
+      const action = actionFor(map, 'gridLongPress');
+      const name = EVENT_FOR_ACTION[action];
+      if (action === 'select' || !name) { this.toggle(post); return; }
+      window.dispatchEvent(new CustomEvent('boorufork-post-action', { detail: { name, post } }));
+      this.note = 'Готово';
+      setTimeout(() => { this.note = ''; }, 1200);
+    },
     toggle(post) {
       const k = this.keyOf(post);
       this.selected = this.selected.includes(k) ? this.selected.filter(x => x !== k) : [...this.selected, k];

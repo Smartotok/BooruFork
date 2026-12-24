@@ -13,16 +13,28 @@ export const GESTURE_ACTIONS = [
   { id: 'previous', label: 'Предыдущий арт' },
 ];
 
+// Long press on a grid tile: "select" keeps the old multi-select behaviour.
+export const GRID_ACTIONS = [
+  { id: 'select', label: 'Выбрать (несколько)' },
+  { id: 'like', label: 'Лайк' },
+  { id: 'dislike', label: 'Дизлайк' },
+  { id: 'favorite', label: 'Избранное' },
+  { id: 'download', label: 'Скачать' },
+  { id: 'later', label: 'Смотреть позже' },
+  { id: 'hideAuthor', label: 'Скрыть автора' },
+];
+
 export const GESTURE_NAMES = [
   { id: 'doubleTap', label: 'Двойное нажатие' },
   { id: 'swipeRight', label: 'Свайп вправо' },
   { id: 'swipeLeft', label: 'Свайп влево' },
   { id: 'longPress', label: 'Долгое нажатие на арт' },
+  { id: 'gridLongPress', label: 'Долгое нажатие в плитке' },
 ];
 
-export const DEFAULT_GESTURES = { doubleTap: 'like', swipeRight: 'favorite', swipeLeft: 'dislike', longPress: 'none' };
+export const DEFAULT_GESTURES = { doubleTap: 'like', swipeRight: 'favorite', swipeLeft: 'dislike', longPress: 'none', gridLongPress: 'select' };
 
-const IDS = new Set(GESTURE_ACTIONS.map(a => a.id));
+const IDS = new Set([...GESTURE_ACTIONS, ...GRID_ACTIONS].map(a => a.id));
 
 /** The action chosen for a gesture; unknown or missing values fall back to the default. */
 export function actionFor(map, gesture) {

@@ -319,7 +319,7 @@
                 <div v-for="g in gestureNames" :key="g.id" class="flex items-center justify-between gap-3 p-3 rounded-lg bg-gray-900">
                   <label class="text-sm font-medium">{{ g.label }}</label>
                   <select :value="gestureActionOf(g.id)" class="bg-gray-800 rounded-lg px-2 py-1 text-sm" @change="setGestureAction(g.id, $event.target.value)">
-                    <option v-for="a in gestureActionList" :key="a.id" :value="a.id">{{ a.label }}</option>
+                    <option v-for="a in (g.id === 'gridLongPress' ? gridActionList : gestureActionList)" :key="a.id" :value="a.id">{{ a.label }}</option>
                   </select>
                 </div>
                 <p class="text-xs text-gray-500 px-3">Жест работает, только если включён переключатель выше (двойное нажатие, свайпы). Долгое нажатие на видео по умолчанию перематывает.</p>
@@ -1128,7 +1128,7 @@ import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
 import { translateEnabled, setTranslateEnabled } from '../services/tagTranslate';
-import { GESTURE_ACTIONS, GESTURE_NAMES, actionFor } from '../services/gestureActions';
+import { GESTURE_ACTIONS, GRID_ACTIONS, GESTURE_NAMES, actionFor } from '../services/gestureActions';
 import { useInteractionsStore } from '../stores/interactions';
 import { usePlayerStore } from '../stores/player';
 import { useUpdaterStore } from '../stores/updater';
@@ -1181,6 +1181,7 @@ export default {
       translateTags: translateEnabled(),
       gestureNames: GESTURE_NAMES,
       gestureActionList: GESTURE_ACTIONS,
+      gridActionList: GRID_ACTIONS,
       httpVersion: getHttpVersion(),
       localActiveSources: [],
       showAddSource: false,

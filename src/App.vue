@@ -1491,8 +1491,17 @@ export default {
       // Focus mode starts from a defined state (hidden on the feed unless
       // the current clip is already paused).
       this.applyFocusChrome();
+      this._gridAction = (e) => {
+        const { name, post } = e.detail || {};
+        const fn = { 'post-like-request': this.onPostLikeRequest, 'post-favorite-request': this.onPostFavoriteRequest,
+          'post-dislike-request': this.onPostDislikeRequest, 'post-download-request': this.onPostDownloadRequest,
+          'post-later-request': this.onPostLaterRequest, 'post-hide-author-request': this.onPostHideAuthorRequest }[name];
+        if (fn) fn.call(this, post);
+      };
+      window.addEventListener('boorufork-post-action', this._gridAction);
   },
   beforeUnmount() {
+      window.removeEventListener('boorufork-post-action', this._gridAction);
       window.removeEventListener('keydown', this.handleKeydown);
       window.removeEventListener('pointermove', this.handleUserActivity);
       window.removeEventListener('pointerdown', this.handleUserActivity);

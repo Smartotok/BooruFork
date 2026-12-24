@@ -363,3 +363,11 @@ describe('gesture actions', () => {
     }
   });
 });
+
+import { actionFor as af } from '../src/services/gestureActions.js';
+describe('grid long press', () => {
+  it('defaults to select and accepts actions', () => {
+    expect(af({}, 'gridLongPress')).toBe('select');
+    expect(af({ gridLongPress: 'download' }, 'gridLongPress')).toBe('download');
+  });
+});
