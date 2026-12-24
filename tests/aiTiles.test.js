@@ -426,3 +426,14 @@ describe('custom percents', () => {
     expect(ns('custom')).toEqual({ explore: 0.3, wildcard: 0.15 });
   });
 });
+
+import { normalizeConfigAction as nca, applyConfigActions as aca } from '../src/services/aiSettings.js';
+describe('AI app commands', () => {
+  it('accepts allowed commands and rejects others', () => {
+    expect(nca({ type: 'command', name: 'navigate', value: 'settings' }).value).toBe('settings');
+    expect(nca({ type: 'command', name: 'navigate', value: 'evil' })).toBe(null);
+    expect(nca({ type: 'command', name: 'wipeData' })).toBe(null);
+    expect(nca({ type: 'command', name: 'gesture', key: 'doubleTap', value: 'ai' }).value).toBe('ai');
+    expect(aca([nca({ type: 'command', name: 'novelty', value: 'new' })]).commands).toHaveLength(1);
+  });
+});

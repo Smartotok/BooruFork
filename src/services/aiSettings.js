@@ -64,6 +64,7 @@ export function normalizeConfigAction(a) {
     const s = normalizeSetting(a.key, a.value);
     return s ? { type: 'setSetting', key: s.key, value: s.value } : null;
   }
+  if (a.type === 'command') return normalizeCommand(a);
   if (a.type === 'addRule' || a.type === 'removeRule') {
     const rule = { kind: String(a.kind || ''), a: clean(a.a), b: clean(a.b) };
     if (!RULE_KINDS.some(k => k.id === rule.kind)) return null;
@@ -75,9 +76,49 @@ export function normalizeConfigAction(a) {
   return null;
 }
 
-export const CONFIG_TYPES = ['setSetting', 'addRule', 'removeRule'];
+// App commands the AI may run: open a screen, switch a mode, act on the open art.
+// Nothing here deletes data, resets the profile or touches keys and accounts.
+export const COMMAND_ROUTES = {
+  profile: ['/profile', 'Профиль'], settings: ['/profile/settings', 'Настройки'], taste: ['/profile/analytics', 'Ваши вкусы'],
+  recommendations: ['/profile/recommendations', 'Рекомендации'], forYou: ['/profile/recommendations/for-you', 'Для вас'],
+  collections: ['/profile/collections', 'Коллекции'], offline: ['/profile/offline', 'Офлайн'], search: ['/profile/search', 'Поиск по тегам'],
+  likes: ['/likes', 'Лайки'], favorites: ['/favorites', 'Избранное'], history: ['/history', 'История'], profiles: ['/profile/profiles', 'Профили'],
+  feed: ['/', 'Лента'],
+};
+const POST_COMMANDS = { postDownload: 'скачать этот арт', postFavorite: 'избранное для этого арта', postLike: 'лайк этому арту', postDislike: 'дизлайк этому арту', postLater: 'смотреть этот арт позже', postHideAuthor: 'скрыть автора этого арта' };
+const GESTURES = ['doubleTap', 'swipeRight', 'swipeLeft', 'longPress'];
+const GESTURE_VALUES = ['none', 'like', 'dislike', 'favorite', 'download', 'menu', 'ai', 'later', 'hideAuthor', 'next', 'previous'];
+
+export function normalizeCommand(a) {
+  const name = String(a.name || '');
+  const value = a.value;
+  if (name === 'navigate') return COMMAND_ROUTES[value] ? { type: 'command', name, value } : null;
+  if (name === 'novelty') return ['familiar', 'balanced', 'new'].includes(value) ? { type: 'command', name, value } : null;
+  if (name === 'noveltyCustom') {
+    const [e, w] = String(value).split(/[,\s/]+/).map(Number);
+    return Number.isFinite(e) && Number.isFinite(w) ? { type: 'command', name, value: [Math.max(0, Math.min(60, Math.round(e))), Math.max(0, Math.min(60, Math.round(w)))] } : null;
+  }
+  if (name === 'uiVersion') return ['v1', 'v2'].includes(value) ? { type: 'command', name, value } : null;
+  if (name === 'translateTags') return TRUE.has(value) ? { type: 'command', name, value: true } : FALSE.has(value) ? { type: 'command', name, value: false } : null;
+  if (name === 'gesture') return GESTURES.includes(a.key) && GESTURE_VALUES.includes(value) ? { type: 'command', name, key: a.key, value } : null;
+  if (POST_COMMANDS[name]) return { type: 'command', name, value: '' };
+  return null;
+}
+
+export const CONFIG_TYPES = ['setSetting', 'addRule', 'removeRule', 'command'];
+
+export function describeCommand(a) {
+  if (a.name === 'navigate') return `📂 Открыть: ${COMMAND_ROUTES[a.value][1]}`;
+  if (a.name === 'novelty') return `🎚 Подкрутка ленты: ${a.value}`;
+  if (a.name === 'noveltyCustom') return `🎚 Свои проценты: соседние ${a.value[0]}%, случайные ${a.value[1]}%`;
+  if (a.name === 'uiVersion') return `🎨 Интерфейс ${a.value}`;
+  if (a.name === 'translateTags') return `🌐 Перевод тегов: ${a.value ? 'вкл' : 'выкл'}`;
+  if (a.name === 'gesture') return `👆 Жест ${a.key}: ${a.value}`;
+  return `▶ ${POST_COMMANDS[a.name]}`;
+}
 
 export function describeConfigAction(a) {
+  if (a.type === 'command') return describeCommand(a);
   if (a.type === 'setSetting') {
     const v = typeof a.value === 'boolean' ? (a.value ? 'включить' : 'выключить') : `= ${[].concat(a.value).join(', ')}`;
     return `⚙️ ${SETTING_REGISTRY[a.key].label}: ${v}`;
@@ -92,7 +133,9 @@ export function applyConfigActions(actions, currentRules = []) {
   const prefsPatch = {};
   let rules = [...(currentRules || [])];
   const summary = [];
+  const commands = [];
   for (const a of actions) {
+    if (a.type === 'command') { commands.push(a); summary.push(describeCommand(a)); continue; }
     if (a.type === 'setSetting') {
       const out = SETTING_REGISTRY[a.key].type === 'media'
         ? { images: a.value.includes('images'), videos: a.value.includes('videos'), gifs: a.value.includes('gifs') }
@@ -109,7 +152,7 @@ export function applyConfigActions(actions, currentRules = []) {
     }
   }
   if (rules.length !== (currentRules || []).length || actions.some(a => a.type === 'addRule' || a.type === 'removeRule')) prefsPatch.tagRules = rules;
-  return { settingsPatch, prefsPatch, tagRules: rules, summary };
+  return { settingsPatch, prefsPatch, tagRules: rules, summary, commands };
 }
 
 /** Text for the system prompt: what can be changed, with current values. */
@@ -131,6 +174,7 @@ export function describeRegistry(settings = {}, prefs = {}) {
   const rules = (prefs.tagRules || []).map(r => `${r.kind}: ${r.a}${r.b ? ' + ' + r.b : ''}`).join('; ') || 'нет';
   return `Настройки, которые можно менять действием {"type":"setSetting","key":"...","value":...}:\n${lines.join('\n')}\n`
     + `Правила по тегам: {"type":"addRule","kind":"...","a":"тег","b":"тег"} или {"type":"removeRule","kind":"...","a":"тег","b":"тег"}. Виды: ${kinds}. Пример «если этот персонаж, то нужен тот тег»: kind ifThen. Сейчас правила: ${rules}.\n`
-    + 'Меняй настройки и правила только по явной просьбе пользователя.\n'
+    + 'Команды приложения: {"type":"command","name":"navigate","value":"' + Object.keys(COMMAND_ROUTES).join('|') + '"} (открыть экран), {"type":"command","name":"novelty","value":"familiar|balanced|new"}, {"type":"command","name":"noveltyCustom","value":"20,10"} (проценты соседних тем и случайного), {"type":"command","name":"uiVersion","value":"v1|v2"}, {"type":"command","name":"translateTags","value":true}, {"type":"command","name":"gesture","key":"doubleTap|swipeRight|swipeLeft|longPress","value":"' + GESTURE_VALUES.join('|') + '"}, и по текущему арту: ' + Object.keys(POST_COMMANDS).join(', ') + ' (name, value пустое). Удалять данные, сбрасывать профиль и трогать ключи и аккаунты нельзя.\n'
+    + 'Меняй настройки, правила и команды только по явной просьбе пользователя.\n'
     + describeTagLists(settings, prefs);
 }

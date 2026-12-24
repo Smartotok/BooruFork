@@ -176,6 +176,10 @@ import { previewUrl, loadSmallImage, compareCandidates } from '../services/aiTas
 import { loadPostFrames } from '../services/mediaFrames';
 import { mediaKind } from '../services/mediaKinds';
 import { addLoved, removeLoved, loadLoved } from '../services/lovedArts';
+import { COMMAND_ROUTES } from '../services/aiSettings';
+import { setNoveltyId, setCustom } from '../services/feedNovelty';
+import { setUiVersion } from '../services/uiVersion';
+import { setTranslateEnabled } from '../services/tagTranslate';
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat } from '../services/aiAssistant';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
@@ -235,6 +239,7 @@ export default {
         if (Object.keys(c.settingsPatch).length) { settings.$patch(c.settingsPatch); settings.saveSettings(); }
         RecommendationSystem.loadTagRules().catch(() => {});
         res.summary.push(...c.summary);
+        this.runCommands(c.commands || []);
       }
       setChangeSource('ИИ');
       await StorageService.storePreferences(res.prefs);
@@ -265,6 +270,20 @@ export default {
     lastUserText() { const m = [...this.messages].reverse().find(x => x.role === 'user'); return m ? String(m.text).slice(0, 120) : ''; },
     delLoved(key) { removeLoved(key); this.loved = loadLoved(); },
     delNote(i) { this.notes = this.notes.filter((_, k) => k !== i); saveNotes(this.notes); },
+    // App commands from the AI (screens, modes, actions on the open art)
+    runCommands(commands) {
+      const settings = useSettingsStore();
+      const POST = { postDownload: 'post-download-request', postFavorite: 'post-favorite-request', postLike: 'post-like-request', postDislike: 'post-dislike-request', postLater: 'post-later-request', postHideAuthor: 'post-hide-author-request' };
+      for (const c of commands) {
+        if (c.name === 'navigate') { this.$emit('close'); this.$router.push(COMMAND_ROUTES[c.value][0]); }
+        else if (c.name === 'novelty') setNoveltyId(c.value);
+        else if (c.name === 'noveltyCustom') { setCustom(c.value[0], c.value[1]); setNoveltyId('custom'); }
+        else if (c.name === 'uiVersion') setUiVersion(c.value);
+        else if (c.name === 'translateTags') setTranslateEnabled(c.value);
+        else if (c.name === 'gesture') { settings.gestureActions = { ...(settings.gestureActions || {}), [c.key]: c.value }; settings.saveSettings(); }
+        else if (POST[c.name] && this.post) window.dispatchEvent(new CustomEvent('boorufork-post-action', { detail: { name: POST[c.name], post: this.post } }));
+      }
+    },
     actionLabel(a) {
       if (CONFIG_TYPES.includes(a.type)) return describeConfigAction(a);
       const t = { more: '🔥 очень нравится', like: '👍 нравится', dislike: '👎 не нравится', block: '🚫 блок', favoriteArtist: '⭐ любимый автор', forget: '🧹 убрать из списков', unblock: '♻️ убрать из чёрного списка' }[a.type] || a.type;
