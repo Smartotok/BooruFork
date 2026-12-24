@@ -9,7 +9,14 @@
 -->
 <template>
   <div class="p-4 text-white h-full overflow-y-auto">
-    <h1 class="text-2xl font-bold mb-8 text-center">Profile</h1>
+    <h1 class="bf-plain-title text-2xl font-bold mb-8 text-center">Profile</h1>
+    <div class="bf-hero max-w-2xl mx-auto mb-4">
+      <div class="bf-hero-badge">🍜</div>
+      <div>
+        <div class="text-2xl font-extrabold">Boorufork</div>
+        <div class="text-sm text-purple-200/80">Ваш профиль, вкусы и настройки</div>
+      </div>
+    </div>
 
     <div class="max-w-2xl mx-auto space-y-2">
       <h2 class="pt-4 pb-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">App</h2>
