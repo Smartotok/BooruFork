@@ -289,3 +289,19 @@ describe('quiet hours and mass download', () => {
     expect(r).toMatchObject({ done: 3, failed: 1 });
   });
 });
+
+describe('mass download job', () => {
+  it('skips saved and excluded arts', async () => {
+    const { selectForJob, withQuality, jobQuery } = await import('../src/services/massJob.js');
+    const posts = [
+      { id: 1, source: 's', file_url: 'a', tag_string: 'cat' },
+      { id: 2, source: 's', file_url: 'b', tag_string: 'cat dog' },
+      { id: 3, source: 's', file_url: 'c', tag_string: 'cat' },
+    ];
+    const job = { tags: ['cat'], exclude: ['dog'], skipExisting: true };
+    expect(jobQuery(job).server).toEqual(['cat', '-dog']);
+    const got = selectForJob(posts, { ...job, tags: ['a', 'b', 'cat'] }, new Set(['s|3']));
+    expect(got.map(p => p.id)).toEqual([1]);
+    expect(withQuality({ file_url: 'o', sample_file_url: 'x.jpg' }, 'original').file_url).toBe('o');
+  });
+});

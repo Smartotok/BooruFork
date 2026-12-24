@@ -25,7 +25,7 @@ export async function runQueue(items, worker, { parallel = 2, onProgress = () =>
 /** Saves the posts to the gallery. Returns the final tally. */
 export function downloadMany(posts, opts = {}) {
   const withFile = (posts || []).filter(p => p && p.file_url);
-  return runQueue(withFile, post => downloadPost(post), opts);
+  return runQueue(withFile, post => downloadPost(post, { prefix: opts.prefix || '' }), opts);
 }
 
 export const summaryText = r => `Сохранено: ${r.done}${r.failed ? `, не удалось: ${r.failed}` : ''}`;

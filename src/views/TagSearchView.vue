@@ -5,6 +5,7 @@
 -->
 <template>
   <div class="h-screen overflow-y-auto pb-16 text-white" @scroll.passive="onScroll">
+    <MassDownloadSheet v-if="showMass" :tags="tags.filter(t => !t.startsWith('-'))" @close="showMass = false" />
     <div v-if="showAiTiles" class="fixed inset-0 z-50 bg-gray-900 flex flex-col text-white">
       <div class="flex items-center justify-between p-4"><h2 class="text-lg font-bold">✨ ИИ подборка</h2><button class="px-3 py-1 rounded-lg bg-gray-700 text-sm" @click="showAiTiles = false">Закрыть</button></div>
       <AiTiles />
@@ -31,11 +32,7 @@
       </div>
       <TagInput :key="kindId" :category="kindId" :placeholder="currentKind.placeholder" button-label="Искать" @submit="addTag" />
       <SourceChips v-model="selectedSources" @update:model-value="tags.length && search()" />
-      <div v-if="posts.length" class="flex items-center gap-2 text-xs">
-        <button type="button" class="px-3 py-1.5 rounded-lg bg-blue-700 text-white" :disabled="massBusy" @click="massDownload">{{ massBusy ? `⬇ ${massProgress}` : `⬇ Скачать все найденные (${posts.length})` }}</button>
-        <button v-if="massBusy" type="button" class="px-3 py-1.5 rounded-lg bg-gray-700" @click="massStop = true">Стоп</button>
-        <span v-if="massNote" class="text-gray-300">{{ massNote }}</span>
-      </div>
+      <button type="button" class="w-full py-2 rounded-xl bg-gray-800 text-sm text-gray-200" @click="showMass = true">⬇ Массовая загрузка</button>
       <div class="flex flex-wrap gap-2">
         <button v-for="tag in tags" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-300 text-sm" @click="removeTag(tag)">{{ tag }} ✕</button>
       </div>
@@ -59,7 +56,7 @@ import PostGrid from '../components/PostGrid.vue';
 import TagInput from '../components/TagInput.vue';
 import SourceChips from '../components/SourceChips.vue';
 import AiTiles from '../components/AiTiles.vue';
-import { downloadMany, summaryText } from '../services/massDownload.js';
+import MassDownloadSheet from '../components/MassDownloadSheet.vue';
 import { useSettingsStore } from '../stores/settings';
 import { splitSearchTags, matchesLocalTags } from '../services/tagLimit.js';
 import { filterBrowsePosts } from '../services/searchFilters.js';
@@ -88,9 +85,9 @@ let last = null;
 
 export default {
   name: 'TagSearchView',
-  components: { PostGrid, TagInput, SourceChips, AiTiles },
+  components: { PostGrid, TagInput, SourceChips, AiTiles, MassDownloadSheet },
   data() {
-    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false, massBusy: false, massStop: false, massProgress: '', massNote: '' };
+    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false, showMass: false };
   },
   mounted() {
     const wanted = takePendingSearch();
@@ -154,12 +151,6 @@ export default {
       const { server, local } = splitSearchTags(this.tags);
       const rating = all.length > this.tags.length ? [all[all.length - 1]] : [];
       return { server: [...server, ...this.orderTag()].join(' '), local: [...local, ...rating] };
-    },
-    async massDownload() {
-      if (this.massBusy) return;
-      this.massBusy = true; this.massStop = false; this.massNote = ''; this.massProgress = '0';
-      const r = await downloadMany(this.posts, { onProgress: p => { this.massProgress = `${p.done + p.failed}/${p.total}`; }, shouldStop: () => this.massStop });
-      this.massBusy = false; this.massNote = summaryText(r);
     },
     async loadMore() {
       if (this.loading || this.done || !this.tags.length) return;

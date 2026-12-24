@@ -29,8 +29,9 @@ const toBase64 = blob => new Promise((resolve, reject) => {
 });
 
 /** Saves the post. Returns { ok, where } or { ok:false, error }. */
-export async function downloadPost(post) {
+export async function downloadPost(post, { prefix = '' } = {}) {
   const info = postFileInfo(post);
+  if (info && prefix) info.name = `${prefix}_${info.name}`;
   if (!info) return { ok: false, error: 'У этого арта нет файла для сохранения.' };
   try {
     // Pixiv and Gelbooru refuse files without their Referer (403): such a file
