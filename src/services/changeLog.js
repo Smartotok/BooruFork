@@ -74,3 +74,20 @@ export function describeEntry(e) {
   const verb = e.op === 'add' ? 'добавлен в' : 'убран из';
   return `«${String(e.tag).replace(/_/g, ' ')}» ${verb} «${LIST_LABELS[e.list] || e.list}»`;
 }
+
+/** Entries made by the AI since `since` that are not reverted yet. */
+export function aiEntriesSince(log, since) {
+  return (log || []).filter(e => e.src === 'ИИ' && !e.reverted && e.t >= since);
+}
+
+/** The lists after undoing all `entries` (newest first), or null when nothing changes. */
+export function revertedAll(prefs, entries) {
+  const cur = {};
+  let changed = false;
+  for (const e of entries) {
+    const next = revertedList({ ...prefs, ...cur }, e);
+    if (next) { cur[e.list] = next; changed = true; }
+  }
+  if (changed && cur.likedTags) cur.boostedTags = (prefs.boostedTags || []).filter(t => cur.likedTags.includes(t));
+  return changed ? cur : null;
+}

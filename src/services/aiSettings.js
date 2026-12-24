@@ -86,6 +86,7 @@ export const COMMAND_ROUTES = {
   feed: ['/', 'Лента'],
 };
 const POST_COMMANDS = { postDownload: 'скачать этот арт', postFavorite: 'избранное для этого арта', postLike: 'лайк этому арту', postDislike: 'дизлайк этому арту', postLater: 'смотреть этот арт позже', postHideAuthor: 'скрыть автора этого арта' };
+export const DANGER_COMMANDS = { clearHistory: 'очистить историю просмотров', resetRecommendations: 'сбросить рекомендации (профиль вкусов начнётся заново)' };
 const GESTURES = ['doubleTap', 'swipeRight', 'swipeLeft', 'longPress'];
 const GESTURE_VALUES = ['none', 'like', 'dislike', 'favorite', 'download', 'menu', 'ai', 'later', 'hideAuthor', 'next', 'previous'];
 
@@ -101,6 +102,7 @@ export function normalizeCommand(a) {
   if (name === 'uiVersion') return ['v1', 'v2'].includes(value) ? { type: 'command', name, value } : null;
   if (name === 'translateTags') return TRUE.has(value) ? { type: 'command', name, value: true } : FALSE.has(value) ? { type: 'command', name, value: false } : null;
   if (name === 'gesture') return GESTURES.includes(a.key) && GESTURE_VALUES.includes(value) ? { type: 'command', name, key: a.key, value } : null;
+  if (DANGER_COMMANDS[name]) return { type: 'command', name, value: '', danger: true };
   if (POST_COMMANDS[name]) return { type: 'command', name, value: '' };
   return null;
 }
@@ -114,6 +116,7 @@ export function describeCommand(a) {
   if (a.name === 'uiVersion') return `🎨 Интерфейс ${a.value}`;
   if (a.name === 'translateTags') return `🌐 Перевод тегов: ${a.value ? 'вкл' : 'выкл'}`;
   if (a.name === 'gesture') return `👆 Жест ${a.key}: ${a.value}`;
+  if (DANGER_COMMANDS[a.name]) return `⚠️ ${DANGER_COMMANDS[a.name]} (спросит подтверждение)`;
   return `▶ ${POST_COMMANDS[a.name]}`;
 }
 
@@ -174,7 +177,7 @@ export function describeRegistry(settings = {}, prefs = {}) {
   const rules = (prefs.tagRules || []).map(r => `${r.kind}: ${r.a}${r.b ? ' + ' + r.b : ''}`).join('; ') || 'нет';
   return `Настройки, которые можно менять действием {"type":"setSetting","key":"...","value":...}:\n${lines.join('\n')}\n`
     + `Правила по тегам: {"type":"addRule","kind":"...","a":"тег","b":"тег"} или {"type":"removeRule","kind":"...","a":"тег","b":"тег"}. Виды: ${kinds}. Пример «если этот персонаж, то нужен тот тег»: kind ifThen. Сейчас правила: ${rules}.\n`
-    + 'Команды приложения: {"type":"command","name":"navigate","value":"' + Object.keys(COMMAND_ROUTES).join('|') + '"} (открыть экран), {"type":"command","name":"novelty","value":"familiar|balanced|new"}, {"type":"command","name":"noveltyCustom","value":"20,10"} (проценты соседних тем и случайного), {"type":"command","name":"uiVersion","value":"v1|v2"}, {"type":"command","name":"translateTags","value":true}, {"type":"command","name":"gesture","key":"doubleTap|swipeRight|swipeLeft|longPress","value":"' + GESTURE_VALUES.join('|') + '"}, и по текущему арту: ' + Object.keys(POST_COMMANDS).join(', ') + ' (name, value пустое). Удалять данные, сбрасывать профиль и трогать ключи и аккаунты нельзя.\n'
+    + 'Команды приложения: {"type":"command","name":"navigate","value":"' + Object.keys(COMMAND_ROUTES).join('|') + '"} (открыть экран), {"type":"command","name":"novelty","value":"familiar|balanced|new"}, {"type":"command","name":"noveltyCustom","value":"20,10"} (проценты соседних тем и случайного), {"type":"command","name":"uiVersion","value":"v1|v2"}, {"type":"command","name":"translateTags","value":true}, {"type":"command","name":"gesture","key":"doubleTap|swipeRight|swipeLeft|longPress","value":"' + GESTURE_VALUES.join('|') + '"}, и по текущему арту: ' + Object.keys(POST_COMMANDS).join(', ') + ' (name, value пустое). Опасные команды (спросят подтверждение у пользователя): ' + Object.keys(DANGER_COMMANDS).join(', ') + '. Ключи и аккаунты трогать нельзя.\n'
     + 'Меняй настройки, правила и команды только по явной просьбе пользователя.\n'
     + describeTagLists(settings, prefs);
 }

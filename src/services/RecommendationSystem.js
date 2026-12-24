@@ -12,6 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
+import { recordPerf } from './errorLog.js';
 import { noveltyShares } from './feedNovelty.js';
 import { hasFavoriteTag } from './tagActions.js';
 import StorageService from './StorageService';
@@ -432,6 +433,13 @@ class RecommendationSystem {
   }
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {
+    const startedAt = Date.now();
+    const feed = await this._curatedFeed(fetchFunction, options);
+    try { recordPerf('лента', Date.now() - startedAt, `${feed ? feed.length : 0} артов`); } catch { /* optional */ }
+    return feed;
+  }
+
+  async _curatedFeed(fetchFunction, options = {}) {
     await this.loadTagRules();
     const modeGeneration = deepDiveState.generation;
     const poolEpoch = this.poolEpoch;

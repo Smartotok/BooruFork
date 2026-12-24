@@ -176,7 +176,7 @@ import { previewUrl, loadSmallImage, compareCandidates } from '../services/aiTas
 import { loadPostFrames } from '../services/mediaFrames';
 import { mediaKind } from '../services/mediaKinds';
 import { addLoved, removeLoved, loadLoved } from '../services/lovedArts';
-import { COMMAND_ROUTES } from '../services/aiSettings';
+import { COMMAND_ROUTES, DANGER_COMMANDS } from '../services/aiSettings';
 import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
@@ -275,6 +275,12 @@ export default {
       const settings = useSettingsStore();
       const POST = { postDownload: 'post-download-request', postFavorite: 'post-favorite-request', postLike: 'post-like-request', postDislike: 'post-dislike-request', postLater: 'post-later-request', postHideAuthor: 'post-hide-author-request' };
       for (const c of commands) {
+        if (c.danger) {
+          if (!window.confirm(`ИИ хочет: ${DANGER_COMMANDS[c.name]}. Выполнить?`)) continue;
+          if (c.name === 'clearHistory') StorageService.clearHistory();
+          else RecommendationSystem.resetRecommendations();
+          continue;
+        }
         if (c.name === 'navigate') { this.$emit('close'); this.$router.push(COMMAND_ROUTES[c.value][0]); }
         else if (c.name === 'novelty') setNoveltyId(c.value);
         else if (c.name === 'noveltyCustom') { setCustom(c.value[0], c.value[1]); setNoveltyId('custom'); }

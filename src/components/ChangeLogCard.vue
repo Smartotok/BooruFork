@@ -6,6 +6,7 @@
       <span class="text-gray-400 text-sm">{{ open ? '▲' : '▼' }}</span>
     </button>
     <p v-if="!log.length" class="text-sm text-gray-500">Пока ничего не менялось.</p>
+    <button v-if="aiCount" class="w-full py-2 rounded-lg bg-purple-700 text-sm" @click="undoAi">↩︎ Отменить всё от ИИ за последний час ({{ aiCount }})</button>
     <template v-else-if="!open">
       <div v-for="(e, i) in log.slice(0, 3)" :key="'c' + i" class="text-xs text-gray-300 truncate" :class="{ 'opacity-50': e.reverted }">{{ describe(e) }}</div>
       <button class="text-xs text-pink-300" @click="open = true">Показать всё</button>
@@ -27,15 +28,24 @@
 <script>
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
-import { readLog, revertedList, markReverted, describeEntry, setChangeSource } from '../services/changeLog';
+import { aiEntriesSince, revertedAll, readLog, revertedList, markReverted, describeEntry, setChangeSource } from '../services/changeLog';
 
 export default {
   name: 'ChangeLogCard',
   emits: ['reverted'],
   data() { return { log: readLog(), limit: 20, open: false }; },
-  computed: { shown() { return this.log.slice(0, this.limit); } },
+  computed: { aiCount() { return aiEntriesSince(this.log, Date.now() - 3600000).length; }, shown() { return this.log.slice(0, this.limit); } },
   methods: {
     describe: describeEntry,
+    async undoAi() {
+      const entries = aiEntriesSince(this.log, Date.now() - 3600000);
+      const prefs = (await StorageService.getPreferences()) || {};
+      const patch = revertedAll(prefs, entries);
+      if (patch) { setChangeSource('откат ИИ'); await StorageService.storePreferences(patch); RecommendationSystem.updateUserProfile().catch(() => {}); }
+      entries.forEach(markReverted);
+      this.log = readLog();
+      this.$emit('reverted');
+    },
     when(t) { return new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); },
     async revert(e) {
       const prefs = (await StorageService.getPreferences()) || {};

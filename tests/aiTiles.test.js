@@ -437,3 +437,18 @@ describe('AI app commands', () => {
     expect(aca([nca({ type: 'command', name: 'novelty', value: 'new' })]).commands).toHaveLength(1);
   });
 });
+
+import { aiEntriesSince, revertedAll } from '../src/services/changeLog.js';
+describe('undo AI changes', () => {
+  it('reverts only recent AI entries', () => {
+    const log = [
+      { t: 100, list: 'likedTags', tag: 'a', op: 'add', src: 'ИИ' },
+      { t: 100, list: 'likedTags', tag: 'b', op: 'add', src: 'меню' },
+      { t: 1, list: 'likedTags', tag: 'c', op: 'add', src: 'ИИ' },
+    ];
+    const es = aiEntriesSince(log, 50);
+    expect(es).toHaveLength(1);
+    expect(revertedAll({ likedTags: ['a', 'b'] }, es).likedTags).toEqual(['b']);
+    expect(revertedAll({ likedTags: ['b'] }, es)).toBe(null);
+  });
+});
