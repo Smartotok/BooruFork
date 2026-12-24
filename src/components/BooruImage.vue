@@ -1,8 +1,9 @@
 <template>
   <img
     v-bind="$attrs"
+    referrerpolicy="no-referrer"
     :src="resolvedSrc"
-    @load="$emit('load', $event)"
+    @load="onImgLoad($event)"
     @error="onImgError($event)"
   >
 </template>
@@ -30,6 +31,7 @@ export default {
       disposed: false,
       attempts: 0,
       retryTimer: null,
+      watchdog: null,
     };
   },
   watch: {
@@ -45,6 +47,7 @@ export default {
   beforeUnmount() {
     this.disposed = true;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.watchdog);
     this.resolveGeneration++;
     releaseDisplayableMediaUrl(this.resolvedSrc);
   },
@@ -57,7 +60,8 @@ export default {
       clearTimeout(this.retryTimer);
       this.retryTimer = setTimeout(() => { if (!this.disposed) this.resolveSrc(); }, 1200 * this.attempts);
     },
-    onImgError(event) { this.retryOrFail(event); },
+    onImgLoad(event) { clearTimeout(this.watchdog); this.$emit('load', event); },
+    onImgError(event) { clearTimeout(this.watchdog); this.retryOrFail(event); },
     async resolveSrc() {
       const requestedSrc = this.src;
       const generation = ++this.resolveGeneration;
@@ -67,12 +71,18 @@ export default {
       if (!requestedSrc) return;
 
       try {
-        const resolvedSrc = await getDisplayableMediaUrl(requestedSrc);
+        // First try: direct for Gelbooru; after a failed load the native route (with Referer)
+        const resolvedSrc = await getDisplayableMediaUrl(requestedSrc, { directFirst: this.attempts === 0 });
         if (this.disposed || generation !== this.resolveGeneration) {
           releaseDisplayableMediaUrl(resolvedSrc);
           return;
         }
         this.resolvedSrc = resolvedSrc;
+        // A direct load that neither finishes nor fails is retried through the native route
+        clearTimeout(this.watchdog);
+        if (this.attempts === 0 && resolvedSrc === requestedSrc && /gelbooru\.com/i.test(requestedSrc)) {
+          this.watchdog = setTimeout(() => { if (!this.disposed && generation === this.resolveGeneration) this.retryOrFail(new Error('direct load stalled')); }, 12000);
+        }
       } catch (error) {
         if (this.disposed || generation !== this.resolveGeneration) return;
         console.error('[BooruImage] Failed to load media:', requestedSrc, error);

@@ -244,7 +244,20 @@ function sharedDownload(key, task) {
     return inFlight.get(key);
 }
 
-export async function getDisplayableMediaUrl(url) {
+/**
+ * Gelbooru's own CDN serves pictures to a request without any Referer (that is
+ * what other clients send), and the WebView loads them itself, in parallel and
+ * with its own cache: no native queue to stall. Only pictures asking for it
+ * (directFirst) go this way; a failed load is retried through the native route.
+ */
+function isGelbooruDirect(url) {
+    if (!url || !/^https:\/\//i.test(url)) return false;
+    const host = safeHost(url);
+    return !!host && /(^|\.)gelbooru\.com$/.test(host);
+}
+
+export async function getDisplayableMediaUrl(url, { directFirst = false } = {}) {
+    if (directFirst && isGelbooruDirect(url)) return url;
     const clearance = await clearanceFor(url);
     if (clearance) {
         const { convertFileSrc, invoke } = await import('@tauri-apps/api/core');
