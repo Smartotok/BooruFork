@@ -6,7 +6,7 @@
   word picks the best suggestion rather than searching the partial word.
 -->
 <template>
-  <div class="relative">
+  <div ref="root" class="relative">
     <form class="flex gap-2" @submit.prevent="onSubmit">
       <input
         v-model="query"
@@ -20,7 +20,7 @@
       />
       <button type="submit" class="px-4 py-2 rounded bg-pink-600 hover:bg-pink-700 text-white text-sm font-medium">{{ buttonLabel }}</button>
     </form>
-    <ul v-if="items.length" class="absolute z-20 left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg overflow-hidden shadow-xl max-h-72 overflow-y-auto">
+    <ul v-if="items.length" class="absolute z-20 left-0 right-0 bg-gray-800 border border-gray-600 rounded-lg overflow-hidden shadow-xl overflow-y-auto" :class="up ? 'bottom-full mb-1 max-h-56' : 'mt-1 max-h-72'">
       <li v-for="item in items" :key="item.name">
         <button type="button" class="w-full flex items-center justify-between gap-3 text-left px-3 py-2 text-sm text-white hover:bg-gray-700" @click="submit(prefix() + item.name)">
           <span class="truncate">{{ item.name }}<span v-if="item.hint" class="text-gray-400"> · {{ item.hint }}</span></span>
@@ -49,7 +49,18 @@ export default {
   },
   emits: ['submit'],
   data() {
-    return { query: '', items: [], timer: null };
+    return { query: '', items: [], timer: null, up: false };
+  },
+  watch: {
+    // Open the list upwards when the keyboard or the bottom bar would hide it
+    items(list) {
+      if (!list.length) return;
+      const el = this.$refs.root;
+      if (!el) return;
+      const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      const rect = el.getBoundingClientRect();
+      this.up = vh - rect.bottom < 260 && rect.top > 200;
+    },
   },
   mounted() { tagSuggestion.prime(); },
   beforeUnmount() { clearTimeout(this.timer); },
