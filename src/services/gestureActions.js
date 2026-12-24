@@ -5,6 +5,10 @@ export const GESTURE_ACTIONS = [
   { id: 'dislike', label: 'Дизлайк' },
   { id: 'favorite', label: 'Избранное' },
   { id: 'download', label: 'Скачать' },
+  { id: 'menu', label: 'Меню арта' },
+  { id: 'ai', label: 'ИИ помощник' },
+  { id: 'later', label: 'Смотреть позже' },
+  { id: 'hideAuthor', label: 'Скрыть автора' },
   { id: 'next', label: 'Следующий арт' },
   { id: 'previous', label: 'Предыдущий арт' },
 ];
@@ -32,4 +36,8 @@ export const EVENT_FOR_ACTION = {
   dislike: 'post-dislike-request',
   favorite: 'post-favorite-request',
   download: 'post-download-request',
+  menu: 'post-menu-request',
+  ai: 'post-ai-request',
+  later: 'post-later-request',
+  hideAuthor: 'post-hide-author-request',
 };

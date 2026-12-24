@@ -353,3 +353,13 @@ describe('tag translation', () => {
     expect(isForeign('blue_hair')).toBe(false);
   });
 });
+
+import { EVENT_FOR_ACTION as EFA, GESTURE_ACTIONS as GA } from '../src/services/gestureActions.js';
+describe('gesture actions', () => {
+  it('every emitting action has an event', () => {
+    for (const id of ['menu', 'ai', 'later', 'hideAuthor']) {
+      expect(GA.some(a => a.id === id)).toBe(true);
+      expect(EFA[id]).toMatch(/^post-/);
+    }
+  });
+});

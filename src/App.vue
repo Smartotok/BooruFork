@@ -68,6 +68,10 @@
             @post-favorite-request="onPostFavoriteRequest"
             @post-dislike-request="onPostDislikeRequest"
             @post-download-request="onPostDownloadRequest"
+            @post-menu-request="p => { if (p) showMoreMenu = true }"
+            @post-ai-request="p => { if (p) aiMode = 'chat' }"
+            @post-later-request="onPostLaterRequest"
+            @post-hide-author-request="onPostHideAuthorRequest"
             @seek-gesture="handleSeekGesture"
           ></router-view>
         </transition>
@@ -444,6 +448,8 @@ import AiModelDialog from './components/AiModelDialog.vue';
 import CloudflareVerifyBanner from './components/CloudflareVerifyBanner.vue';
 import PluginSlot from './components/plugins/PluginSlot.vue';
 import PluginNotices from './components/plugins/PluginNotices.vue';
+import { addToWatchLater } from './services/collections.js';
+import ReportService from './services/ReportService.js';
 import aiTagger from './services/AiTaggerService.js';
 import { WatchTimer, MIN_IMPRESSION_MS } from './services/WatchTimer.js';
 
@@ -950,6 +956,13 @@ export default {
     },
     onPostDownloadRequest(post) {
       if (post) this.downloadPostFile(post, 'liked');
+    },
+    async onPostLaterRequest(post) {
+      if (post) await addToWatchLater(post);
+    },
+    async onPostHideAuthorRequest(post) {
+      const a = String((post && post.tag_string_artist) || '').split(' ').filter(Boolean)[0];
+      if (a) await ReportService.reportArtist(a);
     },
     onPostDislikeRequest(post) {
       if (!post) return;
