@@ -340,3 +340,16 @@ describe('gesture actions', () => {
     expect(actionFor({ longPress: 'none' }, 'longPress')).toBe('none');
   });
 });
+
+describe('tag translation', () => {
+  it('reads the translate answer and builds plain tags', async () => {
+    const { parseTranslation, asTag, isForeign } = await import('../src/services/tagTranslate.js');
+    const json = [[['blue hair\n', '青い髪\n'], ['Genshin Impact', '原神']]];
+    expect(parseTranslation(json, 2)).toEqual(['blue hair', 'Genshin Impact']);
+    expect(parseTranslation(json, 3)).toBeNull();
+    expect(asTag('Genshin Impact!')).toBe('genshin_impact!');
+    expect(asTag('青い')).toBe('');
+    expect(isForeign('原神')).toBe(true);
+    expect(isForeign('blue_hair')).toBe(false);
+  });
+});

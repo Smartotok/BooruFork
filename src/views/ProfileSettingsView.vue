@@ -932,6 +932,16 @@
         <!-- Advanced Settings -->
         <div v-else-if="currentPage === 'advanced'" key="advanced">
           <div class="space-y-4">
+            <!-- Tag translation -->
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleTranslate">
+              <div class="flex flex-col pr-3">
+                <label class="font-medium cursor-pointer">Перевод тегов</label>
+                <span class="text-sm text-gray-400">Теги Pixiv на английском. Выключите, чтобы везде видеть оригинальные теги</span>
+              </div>
+              <div class="relative inline-flex h-6 w-11 items-center rounded-full shrink-0" :class="translateTags ? 'bg-pink-600' : 'bg-gray-600'">
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition" :class="translateTags ? 'translate-x-6' : 'translate-x-1'"></span>
+              </div>
+            </div>
             <!-- Debug Mode -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleDebugMode">
               <div class="flex flex-col">
@@ -1117,6 +1127,7 @@ const OPTIONAL_SOURCES = [
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
+import { translateEnabled, setTranslateEnabled } from '../services/tagTranslate';
 import { GESTURE_ACTIONS, GESTURE_NAMES, actionFor } from '../services/gestureActions';
 import { useInteractionsStore } from '../stores/interactions';
 import { usePlayerStore } from '../stores/player';
@@ -1167,6 +1178,7 @@ export default {
       // Source Management
       predefinedSources: DEFAULT_SOURCES.map(s => ({ ...s })),
       optionalSources: OPTIONAL_SOURCES,
+      translateTags: translateEnabled(),
       gestureNames: GESTURE_NAMES,
       gestureActionList: GESTURE_ACTIONS,
       httpVersion: getHttpVersion(),
@@ -1480,6 +1492,7 @@ export default {
     },
     gestureActionOf(id) { return actionFor(this.gestureActions, id); },
     setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
+    toggleTranslate() { this.translateTags = !this.translateTags; setTranslateEnabled(this.translateTags); },
     onHttpVersion() { setHttpVersion(this.httpVersion); },
     addOptionalSource(o) {
       if (this.customSources.some(c => c.url === o.url)) return;

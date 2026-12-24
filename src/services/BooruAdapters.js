@@ -14,7 +14,8 @@
 
 import { gelbooruTagCache } from './GelbooruTagCache.js';
 import { httpFetch, httpError } from './httpClient.js';
-import { PIXIV_URL, parsePixivQuery, normalizePixivItem, extractPixivItems, extractPixivPages, pixivOriginalTag } from './pixivUtil.js';
+import { PIXIV_URL, parsePixivQuery, normalizePixivItem, extractPixivItems, extractPixivPages, pixivOriginalTag, registerTagAlias } from './pixivUtil.js';
+import { englishTagMap } from './tagTranslate.js';
 
 /**
  * Hosts the dev server has a dedicated proxy for, keyed by the URL fragment the
@@ -1944,7 +1945,22 @@ export class PixivAdapter extends BooruAdapter {
         if (json.error) throw new Error(json.message || 'Pixiv returned an error');
         const translations = json.body && json.body.tagTranslation;
         const posts = extractPixivItems(json).map(item => this.normalizePost(item, translations));
+        await this.translateLeftovers(posts);
         return limit ? posts.slice(0, Math.max(Number(limit), 1)) : posts;
+    }
+
+    /** Tags Pixiv has no English name for (the rest, in Japanese/Chinese/Korean) go through the translator. */
+    async translateLeftovers(posts) {
+        const tokens = posts.flatMap(p => String(p.tag_string || '').split(' ').filter(Boolean));
+        const map = await englishTagMap(tokens);
+        if (!map.size) return;
+        for (const [original, english] of map) registerTagAlias(english, original);
+        for (const post of posts) {
+            for (const field of ['tag_string', 'tag_string_general']) {
+                if (!post[field]) continue;
+                post[field] = [...new Set(String(post[field]).split(' ').filter(Boolean).map(t => map.get(t) || t))].join(' ');
+            }
+        }
     }
 
     normalizePost(item, translations = null) {

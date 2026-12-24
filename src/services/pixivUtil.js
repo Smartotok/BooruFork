@@ -65,6 +65,8 @@ export function englishTag(tag, translations) {
   return name || tag;
 }
 /** A tag the user picked in English goes back to Pixiv in its original language. */
+/** Remember that an English tag stands for this original one (so searching it goes back to Pixiv's wording). */
+export function registerTagAlias(english, original) { if (english && original && english !== original) originalByEnglish.set(String(english).toLowerCase(), original); }
 export const pixivOriginalTag = tag => originalByEnglish.get(String(tag).toLowerCase()) || tag;
 
 export function normalizePixivItem(item, baseUrl = PIXIV_URL, translations = null) {
