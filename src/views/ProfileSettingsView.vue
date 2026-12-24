@@ -936,7 +936,7 @@
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleTranslate">
               <div class="flex flex-col pr-3">
                 <label class="font-medium cursor-pointer">Перевод тегов</label>
-                <span class="text-sm text-gray-400">Теги Pixiv на английском. Выключите, чтобы везде видеть оригинальные теги</span>
+                <span class="text-sm text-gray-400">Pixiv: теги на английском; остальные бору: русский перевод у тегов и поиск по-русски. Выключите, чтобы видеть только оригинал</span>
               </div>
               <div class="relative inline-flex h-6 w-11 items-center rounded-full shrink-0" :class="translateTags ? 'bg-pink-600' : 'bg-gray-600'">
                 <span class="inline-block h-4 w-4 transform rounded-full bg-white transition" :class="translateTags ? 'translate-x-6' : 'translate-x-1'"></span>

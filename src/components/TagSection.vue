@@ -11,7 +11,7 @@
         :title="`Actions for '${tag}'`"
         @click="$emit('tag-click', tag, $event)"
       >
-        {{ tag }}
+        {{ tag }}<span v-if="ru[tag]" class="opacity-70"> · {{ ru[tag] }}</span>
       </span>
       <button 
         v-if="tags.length > limit && !expanded" 
@@ -32,6 +32,8 @@
 </template>
 
 <script>
+import { translateMany, translateEnabled } from '../services/tagTranslate.js';
+
 export default {
   name: 'TagSection',
   // tag-click fires with the tag name so the host (the Post Details sidebar)
@@ -44,11 +46,29 @@ export default {
     limit: {
       type: Number,
       default: 30
-    }
+    },
+    // Show a Russian translation next to each tag
+    translate: { type: Boolean, default: false }
   },
   data() {
     return {
-      expanded: false
+      expanded: false,
+      ru: {}
+    }
+  },
+  watch: {
+    visibleTags: { immediate: true, handler() { this.loadTranslations(); } },
+    translate() { this.loadTranslations(); }
+  },
+  methods: {
+    async loadTranslations() {
+      if (!this.translate || !translateEnabled()) return;
+      const wanted = this.visibleTags.filter(t => !this.ru[t]);
+      if (!wanted.length) return;
+      const tr = await translateMany(wanted, { from: 'en', to: 'ru' });
+      const next = { ...this.ru };
+      for (const [tag, text] of tr) { if (text && text.toLowerCase() !== tag.replace(/_/g, ' ')) next[tag] = text; }
+      this.ru = next;
     }
   },
   computed: {

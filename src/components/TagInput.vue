@@ -23,7 +23,7 @@
     <ul v-if="items.length" class="absolute z-20 left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg overflow-hidden shadow-xl max-h-72 overflow-y-auto">
       <li v-for="item in items" :key="item.name">
         <button type="button" class="w-full flex items-center justify-between gap-3 text-left px-3 py-2 text-sm text-white hover:bg-gray-700" @click="submit(prefix() + item.name)">
-          <span class="truncate">{{ item.name }}</span>
+          <span class="truncate">{{ item.name }}<span v-if="item.hint" class="text-gray-400"> · {{ item.hint }}</span></span>
           <span v-if="item.count !== null" class="text-xs text-gray-400 shrink-0">{{ format(item.count) }}</span>
         </button>
       </li>
@@ -32,6 +32,7 @@
 </template>
 
 <script>
+import { translateMany, asTag, hasCyrillic, translateEnabled } from '../services/tagTranslate.js';
 import tagSuggestion from '../services/TagSuggestionService';
 import { scoreTag } from '../services/tagMatching.js';
 
@@ -68,10 +69,25 @@ export default {
         this.onSubmit();
       }
     },
-    onInput() {
+    // Russian words are turned into the English tag they mean
+    async toEnglish(text) {
+      if (!translateEnabled() || !hasCyrillic(text)) return text;
+      const tr = await translateMany([text], { from: 'ru', to: 'en' });
+      return asTag(tr.get(text)) || text;
+    },
+    async onInput() {
       clearTimeout(this.timer);
       const query = this.searchWord();
       if (!query) { this.items = []; return; }
+      if (translateEnabled() && hasCyrillic(query)) {
+        this.timer = setTimeout(async () => {
+          const english = await this.toEnglish(query);
+          if (this.searchWord() !== query || english === query) return;
+          this.items = [{ name: english, count: null, hint: query }];
+          this.fetchRemote(english).catch(() => {});
+        }, 450);
+        return;
+      }
       // Instant: only close matches from the local catalog (it knows no tag
       // kinds, so a category search waits for the site's answer)
       this.items = this.category ? [] : tagSuggestion.suggest(query, { limit: 8, exclude: this.exclude })
@@ -85,17 +101,24 @@ export default {
       const remote = popular.filter(tag => !this.exclude.includes(tag.name));
       if (remote.length) this.items = remote;
     },
-    onSubmit() {
+    async onSubmit() {
       // A pasted list ("1girl, black_thighhighs solo") is added tag by tag
-      const parts = this.query.split(/[\s,;]+/).map(clean).filter(Boolean);
+      let parts = this.query.split(/[\s,;]+/).map(clean).filter(Boolean);
       if (parts.length > 1) {
+        parts = await Promise.all(parts.map(p => this.toEnglish(p)));
         for (const tag of [...new Set(parts)]) if (!this.exclude.includes(tag)) this.$emit('submit', tag);
         this.query = '';
         this.items = [];
         return;
       }
-      const typed = this.searchWord();
+      let typed = this.searchWord();
       if (!typed) return;
+      if (hasCyrillic(typed)) {
+        // "синие волосы" (a phrase) is one tag: translate the whole text
+        typed = await this.toEnglish(clean(this.query.replace(/^~/, '')).replace(/_/g, ' ')) ;
+        typed = asTag(typed) || typed;
+        this.items = [];
+      }
       const exact = this.items.find(item => item.name === typed);
       // A partial word searches for the tag it most likely means
       this.submit(this.prefix() + (exact || !this.items.length ? typed : this.items[0].name));

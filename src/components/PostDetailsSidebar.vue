@@ -48,18 +48,18 @@
         </div>
 
         <!-- Tag sections ordered and colored to match Danbooru -->
-        <TagSection v-if="tagGroups.artist" title="Artist Tags" :tagString="tagGroups.artist" colorClass="bg-pink-900" @tag-click="openTagMenu" />
-        <TagSection v-if="tagGroups.copyright" title="Copyright Tags" :tagString="tagGroups.copyright" colorClass="bg-[#c797ff] text-gray-900" @tag-click="openTagMenu" />
-        <TagSection v-if="tagGroups.character" title="Character Tags" :tagString="tagGroups.character" colorClass="bg-green-900" @tag-click="openTagMenu" />
-        <TagSection v-if="tagGroups.general" title="General Tags" :tagString="tagGroups.general" colorClass="bg-gray-700" @tag-click="openTagMenu" />
-        <details v-if="tagGroups.meta" class="group"><summary class="cursor-pointer text-sm text-gray-400 py-1">Мета-теги</summary><TagSection title="Meta Tags" :tagString="tagGroups.meta" colorClass="bg-[#ead084] text-gray-900" @tag-click="openTagMenu" /></details>
+        <TagSection v-if="tagGroups.artist" title="Artist Tags" :tagString="tagGroups.artist" :translate="trRu" colorClass="bg-pink-900" @tag-click="openTagMenu" />
+        <TagSection v-if="tagGroups.copyright" title="Copyright Tags" :tagString="tagGroups.copyright" :translate="trRu" colorClass="bg-[#c797ff] text-gray-900" @tag-click="openTagMenu" />
+        <TagSection v-if="tagGroups.character" title="Character Tags" :tagString="tagGroups.character" :translate="trRu" colorClass="bg-green-900" @tag-click="openTagMenu" />
+        <TagSection v-if="tagGroups.general" title="General Tags" :tagString="tagGroups.general" :translate="trRu" colorClass="bg-gray-700" @tag-click="openTagMenu" />
+        <details v-if="tagGroups.meta" class="group"><summary class="cursor-pointer text-sm text-gray-400 py-1">Мета-теги</summary><TagSection title="Meta Tags" :tagString="tagGroups.meta" :translate="trRu" colorClass="bg-[#ead084] text-gray-900" @tag-click="openTagMenu" /></details>
 
         <!-- Fallback if specific tags don't exist but master string does -->
         <TagSection
           v-if="!tagGroups.artist && !tagGroups.character && !tagGroups.general && post.tag_string"
           title="All Tags"
           :tagString="post.tag_string"
-          colorClass="bg-gray-700"
+          :translate="trRu" colorClass="bg-gray-700"
           @tag-click="openTagMenu"
         />
 
@@ -174,6 +174,8 @@ export default {
     };
   },
   computed: {
+    // Russian names next to tags on every booru except Pixiv (its tags are shown in English)
+    trRu() { return !/pixiv\.net/i.test(String((this.post && this.post.source) || '')); },
     uploaderName() {
       if (!this.post) return 'Unknown';
       // owner (Gelbooru) / author (Moebooru) cover posts stored before those
