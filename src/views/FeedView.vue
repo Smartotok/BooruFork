@@ -799,11 +799,12 @@ export default {
         });
       }
     },
-    /** Huge originals (over ~8 megapixels) are shown as the ~850px sample: the WebView can drop such pictures from memory, leaving a black frame. */
+    /** Huge Gelbooru originals (over ~4 megapixels) are shown as the ~850px sample: the WebView can drop such pictures from memory, leaving a black frame. */
     feedImageSrc(post) {
+      if (!/gelbooru\.com/i.test(String(post.file_url || ''))) return post.file_url;
       const sample = post.sample_file_url || post.large_file_url;
       const pixels = Number(post.width || post.image_width || 0) * Number(post.height || post.image_height || 0);
-      return sample && sample !== post.file_url && pixels > 8e6 ? sample : post.file_url;
+      return sample && sample !== post.file_url && pixels > 4e6 ? sample : post.file_url;
     },
     /** Nothing loaded (weak or no network): fall back to the arts saved for offline. */
     async showSavedIfEmpty() {

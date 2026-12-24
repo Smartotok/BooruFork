@@ -165,7 +165,9 @@ export function isGelbooruMediaUrl(url) {
 
 const HTTP_KEY = 'booru-http-version';
 /** 'auto' | 'http1' | 'http2': how files are fetched (a per-device switch in the settings). */
-export function getHttpVersion() {
+export function getHttpVersion(url = '') {
+    // Only Gelbooru follows the switch; every other booru keeps the default behaviour
+    if (!isGelbooruDirect(url)) return 'auto';
     try { const v = localStorage.getItem(HTTP_KEY); return v === 'http1' || v === 'http2' ? v : 'auto'; } catch { return 'auto'; }
 }
 export function setHttpVersion(v) {
@@ -250,7 +252,7 @@ function sharedDownload(key, task) {
  * with its own cache: no native queue to stall. Only pictures asking for it
  * (directFirst) go this way; a failed load is retried through the native route.
  */
-function isGelbooruDirect(url) {
+export function isGelbooruDirect(url) {
     if (!url || !/^https:\/\//i.test(url)) return false;
     const host = safeHost(url);
     return !!host && /(^|\.)gelbooru\.com$/.test(host);
@@ -262,7 +264,7 @@ export async function getDisplayableMediaUrl(url, { directFirst = false } = {}) 
     if (clearance) {
         const { convertFileSrc, invoke } = await import('@tauri-apps/api/core');
         try {
-            const cachedPath = await sharedDownload(`c|${url}`, () => invoke('cache_booru_media', { url, ...clearance, httpVersion: getHttpVersion() }));
+            const cachedPath = await sharedDownload(`c|${url}`, () => invoke('cache_booru_media', { url, ...clearance, httpVersion: getHttpVersion(url) }));
             return convertFileSrc(cachedPath);
         } catch (error) {
             // The native fetch was refused or timed out: let the WebView try
@@ -285,7 +287,7 @@ export async function getDisplayableMediaUrl(url, { directFirst = false } = {}) 
             const cachedPath = await sharedDownload(`r|${url}`, () => invoke('cache_booru_media', {
                 url,
                 referer: source.referer,
-                httpVersion: getHttpVersion(),
+                httpVersion: getHttpVersion(url),
             }));
             return convertFileSrc(cachedPath);
         } catch (error) {

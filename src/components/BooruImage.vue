@@ -1,7 +1,7 @@
 <template>
   <img
     v-bind="$attrs"
-    referrerpolicy="no-referrer"
+    :referrerpolicy="noReferrer ? 'no-referrer' : null"
     :src="resolvedSrc"
     @load="onImgLoad($event)"
     @error="onImgError($event)"
@@ -11,6 +11,7 @@
 <script>
 import {
   getDisplayableMediaUrl,
+  isGelbooruDirect,
   releaseDisplayableMediaUrl,
 } from '../services/mediaUrl.js';
 
@@ -33,6 +34,10 @@ export default {
       retryTimer: null,
       watchdog: null,
     };
+  },
+  computed: {
+    // Only Gelbooru is asked without a Referer (and only on the first, direct try)
+    noReferrer() { return this.attempts === 0 && isGelbooruDirect(this.src); },
   },
   watch: {
     src: {
@@ -81,7 +86,7 @@ export default {
         // A direct load that neither finishes nor fails is retried through the native route
         clearTimeout(this.watchdog);
         if (this.attempts === 0 && resolvedSrc === requestedSrc && /gelbooru\.com/i.test(requestedSrc)) {
-          this.watchdog = setTimeout(() => { if (!this.disposed && generation === this.resolveGeneration) this.retryOrFail(new Error('direct load stalled')); }, 12000);
+          this.watchdog = setTimeout(() => { if (!this.disposed && generation === this.resolveGeneration) this.retryOrFail(new Error('direct load stalled')); }, 25000);
         }
       } catch (error) {
         if (this.disposed || generation !== this.resolveGeneration) return;

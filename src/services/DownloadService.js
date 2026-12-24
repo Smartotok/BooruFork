@@ -180,7 +180,7 @@ export async function downloadPost(post, interactionType = 'liked') {
     const filePath = await resolvePostPath(post, interactionType);
     try {
       const { invoke } = await import('@tauri-apps/api/core');
-      await invoke('download_file', { url: post.file_url, path: filePath, referer: refererForMediaUrl(post.file_url), httpVersion: getHttpVersion() });
+      await invoke('download_file', { url: post.file_url, path: filePath, referer: refererForMediaUrl(post.file_url), httpVersion: getHttpVersion(post.file_url) });
       console.log(`DownloadService: Saved ${filePath}`);
       return true;
     } catch (error) {
