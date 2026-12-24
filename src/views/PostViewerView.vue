@@ -29,7 +29,7 @@
           <BooruImage
             v-if="isImage(post)" 
             :src="post.large_file_url || post.file_url" 
-            :alt="post.tag_string" 
+            alt="" 
             class="max-h-[calc(100vh-0px)] max-w-full object-contain"
           />
           <div
@@ -47,7 +47,7 @@
             <img
               v-if="videoPosterSrc(post)"
               :src="videoPosterSrc(post)"
-              :alt="post.tag_string"
+              alt=""
               class="max-h-[calc(100vh-0px)] max-w-full object-contain"
               :class="{ 'opacity-0': hasVideoFrame(post) }"
               @error="onPosterError(post)"

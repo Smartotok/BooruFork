@@ -314,3 +314,19 @@ describe('pixiv pages', () => {
     expect(extractPixivPages({ error: true, body: [] })).toEqual([]);
   });
 });
+
+describe('likes journal', () => {
+  it('keeps marks and history and turns them back into rows', async () => {
+    const { buildJournal, rowsFromJournal } = await import('../src/services/likesJournal.js');
+    const rows = [
+      { type: 'like', value: 1, timestamp: 5, metadata: { post: { id: 7, source: 's', tag_string: 'a b', file_url: 'u', junk: 'x' } } },
+      { type: 'like', value: 0, metadata: { post: { id: 8, source: 's' } } },
+      { type: 'view', value: 1, metadata: { post: { id: 9, source: 's' } } },
+    ];
+    const j = buildJournal(rows, { 's|7': { lastViewed: 9, data: { id: 7, source: 's' } } }, { id: 'p' });
+    expect(j.marks).toHaveLength(1);
+    expect(j.marks[0].post.junk).toBeUndefined();
+    expect(j.history[0].key).toBe('s|7');
+    expect(rowsFromJournal(j)[0]).toMatchObject({ postId: 7, type: 'like', source: 's' });
+  });
+});

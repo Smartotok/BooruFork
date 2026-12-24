@@ -237,6 +237,10 @@ jobs:
                       put(MediaStore.Downloads.MIME_TYPE, "application/json")
                       put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BooruRamen")
                     }
+                    // Same name again: replace the old copy instead of piling up "name (1).json"
+                    try {
+                      contentResolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + MediaStore.MediaColumns.RELATIVE_PATH + "=?", arrayOf(safeName, Environment.DIRECTORY_DOWNLOADS + "/BooruRamen/"))
+                    } catch (e: Exception) { }
                     val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                       ?: return "error:cannot create the file"
                     contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import StorageService from '../services/StorageService'
 import RecommendationSystem, { deepDiveState } from '../services/RecommendationSystem'
 import { useSettingsStore } from './settings'
+import { scheduleJournal } from '../services/likesJournal'
 
 // The only interactions getPostStatus reads. Views and watch time make up
 // most of the history and each carries a full post copy.
@@ -54,6 +55,7 @@ export const useInteractionsStore = defineStore('interactions', {
             }
 
             if (!STATUS_TYPES.includes(interaction.type)) return
+            scheduleJournal()
 
             // Update local state for reactivity. Stored rows carry the post's
             // source (see StorageService.storeInteraction); match on it so the

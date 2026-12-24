@@ -496,7 +496,21 @@ const mergeInteractions = async (rows) => {
   return added;
 };
 
+/** Puts viewing-history rows ({ key, at, post }) back; existing entries stay. */
+const mergeHistory = async (rows) => {
+  let added = 0;
+  for (const row of rows || []) {
+    if (!row || !row.key || !row.post) continue;
+    if (await db.viewHistory.get(row.key)) continue;
+    await db.viewHistory.put(toPlainObject({ key: row.key, lastViewed: row.at || Date.now(), data: row.post }));
+    if (viewedCache) viewedCache[row.key] = { lastViewed: row.at || Date.now(), data: row.post };
+    added++;
+  }
+  return added;
+};
+
 export default {
+  mergeHistory,
   mergeInteractions,
   storeInteraction,
   getInteractions,

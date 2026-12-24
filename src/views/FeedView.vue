@@ -81,7 +81,7 @@
             :src="post.file_url"
             :preview-src="post.preview_file_url || ''"
             :sample-src="post.sample_file_url || post.large_file_url || ''"
-            :alt="post.tags || 'Post image'"
+            alt=""
             :load-sample="imagePreloadTier(post).loadSample"
             :load-full="imagePreloadTier(post).loadFull"
             class="max-w-full max-h-full object-contain"

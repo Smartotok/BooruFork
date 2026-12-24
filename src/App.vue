@@ -402,6 +402,7 @@
 
 <script>
 import { startQuietHours } from './services/quietHours.js';
+import { scheduleJournal, flushJournal } from './services/likesJournal.js';
 import { Settings, Heart, ThumbsDown, Star, Sparkles } from 'lucide-vue-next';
 import { normalizeMedia } from './services/mediaKinds';
 import FeedPostInfo from './components/FeedPostInfo.vue';
@@ -1396,6 +1397,8 @@ export default {
     }
   },
   async created() {
+    scheduleJournal();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushJournal(); });
     startQuietHours(() => { const st = useSettingsStore(); return { enabled: st.quietHours, from: st.quietFrom, to: st.quietTo }; });
       // Time-of-day feed modes: applied when the scheduled mode changes, so a manual pick stays until the next slot
       const runSchedule = () => {

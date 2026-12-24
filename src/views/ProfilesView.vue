@@ -198,6 +198,7 @@
         </label>
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="backupNow">Сделать копию сейчас</button>
         <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="restoreLikes">Вернуть лайки из копии</button>
+        <button class="px-3 py-1.5 rounded bg-gray-700 text-xs" @click="journalNow">📒 Обновить журнал</button>
         <p v-if="backupNote" class="text-xs text-green-300">{{ backupNote }}</p>
         <p class="text-xs" :class="age.stale ? 'text-red-300' : 'text-gray-400'">Последняя копия: {{ age.text }}. Перед установкой новой сборки сделайте копию.</p>
       </div>
@@ -293,7 +294,8 @@
 <script>
 import { saveTextFile, copyText, pickTextFile, hasNativePicker, hasNativeFiles } from '../services/nativeFiles';
 import { formatErrors, clearErrors, backupAge } from '../services/errorLog';
-import { restoreInteractions } from '../services/restoreInteractions';
+import { restoreInteractions, restoreHistory } from '../services/restoreInteractions';
+import { writeJournal } from '../services/likesJournal';
 import { readBackupState, writeBackupState, runAutoBackup } from '../services/autoBackup';
 import { readSync, writeSync, uploadBackup, downloadBackup, TOKEN_URL } from '../services/cloudSync';
 import { User, Check, Plus, Trash2, AlertTriangle, RefreshCw, Pencil, Download, Upload } from 'lucide-vue-next';
@@ -487,9 +489,15 @@ export default {
         if (hasNativePicker()) text = await pickTextFile();
         else { this.backupNote = 'Выбор файла доступен в приложении на Android. Иначе используйте импорт ниже.'; return; }
         if (text === null) return;
-        const n = await restoreInteractions(text);
-        this.backupNote = `Возвращено оценок: ${n}. Перезапустите приложение.`;
+        let n = 0;
+        try { n = await restoreInteractions(text); } catch (e) { if (!/journal|format/.test(text.slice(0, 80))) throw e; }
+        const h = await restoreHistory(text);
+        this.backupNote = `Возвращено оценок: ${n}${h ? `, просмотров: ${h}` : ''}. Перезапустите приложение.`;
       } catch (e) { this.backupNote = e && e.message ? e.message : 'Не удалось вернуть лайки.'; }
+    },
+    async journalNow() {
+      const r = await writeJournal();
+      this.backupNote = r && r.ok ? `Журнал сохранён: ${r.where}` : 'Журнал можно сохранить только в приложении на Android.';
     },
     async backupNow() {
       try {
