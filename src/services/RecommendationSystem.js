@@ -12,6 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
+import { nearDupesEnabled, dropNearDuplicates } from './nearDuplicates.js';
 import { recordPerf } from './errorLog.js';
 import { noveltyShares } from './feedNovelty.js';
 import { hasFavoriteTag } from './tagActions.js';
@@ -409,6 +410,7 @@ class RecommendationSystem {
     if (this.tagRules && this.tagRules.length) {
       allowed = allowed.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules));
     }
+    if (nearDupesEnabled()) allowed = dropNearDuplicates(allowed, this.candidatePool.slice(-200));
     if (ratingCodes.size === 0) return allowed;
     return allowed.filter(post => !post.rating || ratingCodes.has(RATING_CODES[post.rating] || post.rating));
   }

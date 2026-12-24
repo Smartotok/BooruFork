@@ -461,3 +461,15 @@ describe('settings backup secrets', () => {
     expect(mergeKeepingSecrets(s, stripSecrets(s)).customSources[0].apiKey).toBe('K');
   });
 });
+
+import { isNearDuplicate, dropNearDuplicates } from '../src/services/nearDuplicates.js';
+describe('near duplicates', () => {
+  const g = 'a b c d e f g h i j';
+  const mk = (id, general, artist = 'x', character = 'c') => ({ id, tag_string_artist: artist, tag_string_character: character, tag_string_general: general });
+  it('catches versions of one art but not different arts', () => {
+    expect(isNearDuplicate(mk(1, g), mk(2, g + ' k'))).toBe(true);
+    expect(isNearDuplicate(mk(1, g), mk(2, 'q w e r t y u i o p'))).toBe(false);
+    expect(isNearDuplicate(mk(1, g), mk(2, g, 'other'))).toBe(false);
+    expect(dropNearDuplicates([mk(1, g), mk(2, g + ' k'), mk(3, 'q w e r t y u i o p')])).toHaveLength(2);
+  });
+});

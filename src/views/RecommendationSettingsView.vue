@@ -127,6 +127,11 @@
         </div>
       </div>
 
+      <label class="bf-card p-4 flex items-center justify-between gap-3 text-sm">
+        <span>Скрывать почти одинаковые арты<span class="block text-xs text-gray-400">Репосты и «версии» одного арта (тот же автор, персонажи и почти те же теги) не идут подряд</span></span>
+        <input v-model="nearDupes" type="checkbox" @change="saveNearDupes" />
+      </label>
+
       <div class="bf-card p-4 space-y-3">
         <h2 class="text-lg font-medium text-green-400">Мне нравятся</h2>
         <p class="text-xs text-gray-400">Посты с этими тегами будут встречаться в ленте чаще. Можно вставить сразу список: 1girl, black_thighhighs.</p>
@@ -163,6 +168,7 @@
 <script>
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
+import { nearDupesEnabled, setNearDupes } from '../services/nearDuplicates.js';
 import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
@@ -177,7 +183,7 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
-    return { custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     shownLiked() { return this.all ? this.liked : this.liked.slice(0, this.CAP); },
@@ -185,6 +191,7 @@ export default {
   },
   mounted() { return this.loadPrefs(); },
   methods: {
+    saveNearDupes() { setNearDupes(this.nearDupes); },
     saveCustom() { setCustom(this.custom.explore, this.custom.wildcard); },
     pickNovelty(id) { this.novelty = id; setNoveltyId(id); },
     async loadPrefs() {
