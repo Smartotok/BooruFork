@@ -1951,12 +1951,13 @@ export class PixivAdapter extends BooruAdapter {
 
     /** Tags Pixiv has no English name for (the rest, in Japanese/Chinese/Korean) go through the translator. */
     async translateLeftovers(posts) {
-        const tokens = posts.flatMap(p => String(p.tag_string || '').split(' ').filter(Boolean));
+        const FIELDS = ['tag_string', 'tag_string_general', 'tag_string_artist', 'tag_string_character', 'tag_string_copyright'];
+        const tokens = posts.flatMap(p => FIELDS.flatMap(f => String(p[f] || '').split(' ').filter(Boolean)));
         const map = await englishTagMap(tokens);
         if (!map.size) return;
         for (const [original, english] of map) registerTagAlias(english, original);
         for (const post of posts) {
-            for (const field of ['tag_string', 'tag_string_general']) {
+            for (const field of FIELDS) {
                 if (!post[field]) continue;
                 post[field] = [...new Set(String(post[field]).split(' ').filter(Boolean).map(t => map.get(t) || t))].join(' ');
             }

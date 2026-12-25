@@ -64,14 +64,24 @@ export async function translateMany(texts, { from = 'auto', to = 'en' } = {}) {
     const hit = store[`${from}|${to}|${t}`];
     if (hit) out.set(t, hit); else todo.push(t);
   }
-  for (let i = 0; i < todo.length; i += 25) {
-    const part = todo.slice(i, i + 25);
-    try {
-      const lines = await requestBatch(part.map(t => t.replace(/_/g, ' ')), from, to);
-      if (!lines) continue;
-      part.forEach((t, k) => { if (lines[k]) { out.set(t, lines[k]); store[`${from}|${to}|${t}`] = lines[k]; } });
-    } catch { /* offline or blocked: the original tags stay */ }
-  }
+  // A batch whose answer does not line up (the translator merged or split lines) is retried in halves,
+  // down to single tags, so one odd tag does not leave 25 tags untranslated.
+  const run = async part => {
+    let lines = null, failed = false;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { lines = await requestBatch(part.map(t => t.replace(/_/g, ' ')), from, to); failed = false; break; } catch { failed = true; }
+    }
+    if (failed) return; // offline or blocked: do not hammer the endpoint
+    if (!lines) {
+      if (part.length > 1) {
+        const mid = Math.ceil(part.length / 2);
+        await run(part.slice(0, mid)); await run(part.slice(mid));
+      }
+      return;
+    }
+    part.forEach((t, k) => { if (lines[k]) { out.set(t, lines[k]); store[`${from}|${to}|${t}`] = lines[k]; } });
+  };
+  for (let i = 0; i < todo.length; i += 25) await run(todo.slice(i, i + 25));
   if (todo.length) save();
   return out;
 }
