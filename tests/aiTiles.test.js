@@ -487,3 +487,11 @@ describe('wider tag rules', () => {
     expect(dr({ kind: 'skip', a: 'a+b~c' })).toBe('Пропускать «a + b или c»');
   });
 });
+
+import { keyOfRow } from '../src/services/ratedKeys.js';
+describe('rated keys', () => {
+  it('builds source-scoped keys', () => {
+    expect(keyOfRow({ source: 'danbooru', postId: 5 })).toBe('danbooru|5');
+    expect(keyOfRow({ postId: 5 })).toBe('5');
+  });
+});

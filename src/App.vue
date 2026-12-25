@@ -453,6 +453,7 @@ import PluginNotices from './components/plugins/PluginNotices.vue';
 import LessLikeThisSheet from './components/LessLikeThisSheet.vue';
 import { addToWatchLater } from './services/collections.js';
 import ReportService from './services/ReportService.js';
+import { warmUp } from './services/warmup.js';
 import { maybeUpdateNote } from './services/aiTasteNote.js';
 import aiTagger from './services/AiTaggerService.js';
 import { WatchTimer, MIN_IMPRESSION_MS } from './services/WatchTimer.js';
@@ -1497,6 +1498,7 @@ export default {
       // Focus mode starts from a defined state (hidden on the feed unless
       // the current clip is already paused).
       this.applyFocusChrome();
+      warmUp();
       setTimeout(() => { maybeUpdateNote(); }, 30000);
       this._gridAction = (e) => {
         const { name, post } = e.detail || {};

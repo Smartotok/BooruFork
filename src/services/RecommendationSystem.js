@@ -12,6 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
+import { loadRatedKeySet } from './ratedKeys.js';
 import { nearDupesEnabled, dropNearDuplicates } from './nearDuplicates.js';
 import { recordPerf } from './errorLog.js';
 import { noveltyShares } from './feedNovelty.js';
@@ -389,8 +390,7 @@ class RecommendationSystem {
       const saved = await StorageService.loadAppSettings();
       this.minScore = Number(saved && saved.settings && saved.settings.minScore) || 0;
       if (saved && saved.settings && saved.settings.hideRatedPosts === false) { this.ratedKeys = new Set(); this.ratedKeysAt = Date.now(); return; }
-      const rows = await StorageService.getInteractions(['like', 'dislike', 'favorite']);
-      this.ratedKeys = new Set(rows.map(r => (r.source ? `${r.source}|${r.postId}` : String(r.postId))));
+      this.ratedKeys = await loadRatedKeySet();
       this.ratedKeysAt = Date.now();
     } catch { this.ratedKeys = this.ratedKeys || new Set(); }
   }
