@@ -3,7 +3,7 @@
   "if A then B is needed / not allowed". Saved as they are made.
 -->
 <template>
-  <div class="bg-gray-800 rounded-lg p-4 space-y-3" data-tag-rules>
+  <div class="bf-card p-4 space-y-3" data-tag-rules>
     <h2 class="text-lg font-medium">Правила по тегам</h2>
     <p class="text-xs text-gray-400">Условия для рекомендованной ленты. Арты, которые не подходят, пропускаются.</p>
 
@@ -11,13 +11,21 @@
       <select v-model="kind" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-sm text-white">
         <option v-for="k in kinds" :key="k.id" :value="k.id">{{ k.label }}</option>
       </select>
-      <TagInput :key="'a' + kind" :placeholder="needsB ? 'Первый тег (условие)…' : 'Тег…'" button-label="Выбрать" @submit="a = pick(a, $event, orA)" />
-      <p v-if="a" class="text-xs text-pink-300">Тег: {{ a.split('~').join(' или ') }}
-        <button type="button" class="ml-2 underline" @click="orA = !orA">{{ orA ? '✓ добавлю ещё через «или»' : '＋ «или» другой тег' }}</button></p>
-      <template v-if="needsB">
-        <TagInput :key="'b' + kind" placeholder="Второй тег…" button-label="Выбрать" @submit="b = pick(b, $event, orB)" />
-        <p v-if="b" class="text-xs text-pink-300">Второй тег: {{ b.split('~').join(' или ') }}
-          <button type="button" class="ml-2 underline" @click="orB = !orB">{{ orB ? '✓ добавлю ещё через «или»' : '＋ «или» другой тег' }}</button></p>
+      <p class="text-xs text-gray-400">Тегов можно добавлять сколько угодно (или вставить списком). «Любой» — подойдёт хоть один, «Все сразу» — нужны все.</p>
+      <TagInput :key="'a' + kind" :placeholder="kind === 'minOf' ? 'Теги списка…' : needsB ? 'Первый тег (условие)…' : 'Теги…'" button-label="Добавить" @submit="tagsA = addTag(tagsA, $event)" />
+      <div v-if="tagsA.length" class="flex flex-wrap items-center gap-2">
+        <button v-for="t in tagsA" :key="t" type="button" class="px-2.5 py-1 rounded-full bg-pink-600/25 text-pink-200 text-xs" @click="tagsA = tagsA.filter(x => x !== t)">{{ t }} ✕</button>
+        <select v-if="kind !== 'minOf'" v-model="modeA" class="bg-gray-700 rounded px-2 py-1 text-xs"><option value="any">Любой из</option><option value="all">Все сразу</option></select>
+      </div>
+      <template v-if="needsB && kind === 'minOf'">
+        <label class="flex items-center justify-between text-sm">Минимум совпадений<input v-model.number="minCount" type="number" min="1" max="20" class="w-20 bg-gray-700 rounded px-2 py-1 text-right" /></label>
+      </template>
+      <template v-else-if="needsB">
+        <TagInput :key="'b' + kind" placeholder="Второй тег…" button-label="Добавить" @submit="tagsB = addTag(tagsB, $event)" />
+        <div v-if="tagsB.length" class="flex flex-wrap items-center gap-2">
+          <button v-for="t in tagsB" :key="t" type="button" class="px-2.5 py-1 rounded-full bg-purple-600/25 text-purple-200 text-xs" @click="tagsB = tagsB.filter(x => x !== t)">{{ t }} ✕</button>
+          <select v-model="modeB" class="bg-gray-700 rounded px-2 py-1 text-xs"><option value="any">Любой из</option><option value="all">Все сразу</option></select>
+        </div>
       </template>
       <button type="button" class="press w-full py-2 rounded bg-pink-600 disabled:opacity-40 text-white text-sm font-medium" :disabled="!canAdd" data-add-rule @click="addRule">Добавить правило</button>
     </div>
@@ -40,9 +48,11 @@ import { RULE_KINDS, describeRule, isValidRule } from '../services/tagRules';
 export default {
   name: 'TagRulesCard',
   components: { TagInput },
-  data() { return { kinds: RULE_KINDS, kind: 'only', a: '', b: '', orA: false, orB: false, rules: [] }; },
+  data() { return { kinds: RULE_KINDS, kind: 'only', tagsA: [], tagsB: [], modeA: 'any', modeB: 'any', minCount: 2, rules: [] }; },
   computed: {
     needsB() { return RULE_KINDS.find(k => k.id === this.kind).needsB; },
+    a() { return this.tagsA.join(this.kind === 'minOf' ? '~' : this.modeA === 'all' ? '+' : '~'); },
+    b() { return this.kind === 'minOf' ? String(this.minCount) : this.tagsB.join(this.modeB === 'all' ? '+' : '~'); },
     canAdd() { return isValidRule({ kind: this.kind, a: this.a, b: this.b }); },
   },
   async mounted() {
@@ -51,11 +61,11 @@ export default {
   },
   methods: {
     describe: describeRule,
-    pick(current, tag, or) { return or && current ? `${current}~${tag}` : tag; },
+    addTag(list, tag) { return list.includes(tag) ? list : [...list, tag]; },
     addRule() {
       if (!this.canAdd) return;
       this.rules = [...this.rules, { kind: this.kind, a: this.a, ...(this.needsB ? { b: this.b } : {}) }];
-      this.a = ''; this.b = ''; this.orA = false; this.orB = false;
+      this.tagsA = []; this.tagsB = []; this.modeA = 'any'; this.modeB = 'any';
       this.save();
     },
     removeRule(index) {

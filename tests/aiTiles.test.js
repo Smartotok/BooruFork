@@ -473,3 +473,17 @@ describe('near duplicates', () => {
     expect(dropNearDuplicates([mk(1, g), mk(2, g + ' k'), mk(3, 'q w e r t y u i o p')])).toHaveLength(2);
   });
 });
+
+import { passesRules as pr, describeRule as dr, isValidRule as ivr } from '../src/services/tagRules.js';
+describe('wider tag rules', () => {
+  const tags = new Set(['a', 'b', 'c']);
+  it('supports and / or groups and minOf', () => {
+    expect(pr(tags, [{ kind: 'skip', a: 'a+b' }])).toBe(false);
+    expect(pr(tags, [{ kind: 'skip', a: 'a+z' }])).toBe(true);
+    expect(pr(tags, [{ kind: 'only', a: 'z+y~c' }])).toBe(true);
+    expect(pr(tags, [{ kind: 'minOf', a: 'a~b~z', b: '2' }])).toBe(true);
+    expect(pr(tags, [{ kind: 'minOf', a: 'a~z~y', b: '2' }])).toBe(false);
+    expect(ivr({ kind: 'minOf', a: 'a', b: '0' })).toBe(false);
+    expect(dr({ kind: 'skip', a: 'a+b~c' })).toBe('Пропускать «a + b или c»');
+  });
+});
