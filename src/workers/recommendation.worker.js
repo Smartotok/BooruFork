@@ -203,6 +203,8 @@ export class RecommendationWorkerCore {
   }
 
   async _updateUserProfile() {
+    const t0 = Date.now();
+    const stats = (this.profileStats = { mode: 'memory', rows: 0, memoryMs: 0, readMs: 0, learnMs: 0, backfill: false, saveMs: 0, saveError: '' });
     // Cleared before the awaits: an interaction stored mid-rebuild marks the
     // profile dirty again and is picked up by the next refresh.
     this.profileDirty = false;
@@ -223,18 +225,21 @@ export class RecommendationWorkerCore {
 
     const resetTimestamp = preferences.recommendationResetTime || 0;
     await this.loadEntityMemory(preferences, resetTimestamp);
+    stats.memoryMs = Date.now() - t0;
     const now = Date.now();
     let interactions = [];
     let isIncremental = false;
 
     const snapshot = this.profileLoaded ? null : await StorageService.getProfileSnapshot();
 
+    const tRead = Date.now();
     if (this.profileLoaded) {
       // The in-memory profile is newer than (or equal to) the stored one.
       const hoursSinceUpdate = (now - this.lastUpdateTime) / (1000 * 60 * 60);
       if (hoursSinceUpdate > 0) this.applyDecay(hoursSinceUpdate);
       interactions = await StorageService.getRecentInteractions(this.lastUpdateTime);
       isIncremental = true;
+      stats.mode = 'memory';
     } else if (snapshot && (!resetTimestamp || snapshot.timestamp > resetTimestamp)) {
       this.rawTagScores = snapshot.rawTagScores || snapshot.tagScores || {};
       // Older snapshots have no core profile: seed it from the current one.
@@ -250,7 +255,9 @@ export class RecommendationWorkerCore {
 
       interactions = await StorageService.getRecentInteractions(this.lastUpdateTime);
       isIncremental = true;
+      stats.mode = 'снимок';
     } else {
+      stats.mode = 'ПОЛНАЯ пересборка';
       this.initializeDefaultProfile();
       interactions = await StorageService.getInteractions();
       if (resetTimestamp > 0) {
@@ -258,6 +265,8 @@ export class RecommendationWorkerCore {
       }
     }
 
+    stats.rows = interactions.length;
+    stats.readMs = Date.now() - tRead;
     if (interactions.length === 0 && !isIncremental) {
       this.normalizeScores();
       this.profileLoaded = true;
@@ -271,6 +280,7 @@ export class RecommendationWorkerCore {
     // A fresh or reset ML model (e.g., after a feature-layout change) has
     // seen none of the stored history — the incremental path only feeds it
     // interactions newer than the last snapshot. Flag it for a backfill.
+    const tLearn = Date.now();
     const mlNeedsBackfill = this.mlInitialized && isIncremental && this.mlScorer.interactionCount === 0;
     const backfillUpTo = this.lastUpdateTime;
 
@@ -336,6 +346,7 @@ export class RecommendationWorkerCore {
     // needs this — tag embeddings and the heuristic profile persist in the
     // snapshot independently of the model weights.
     if (mlNeedsBackfill) {
+      stats.backfill = true;
       await this._backfillMLTraining(resetTimestamp, backfillUpTo);
     }
 
@@ -351,10 +362,13 @@ export class RecommendationWorkerCore {
       }
     }
 
+    stats.learnMs = Date.now() - tLearn;
     this.lastUpdateTime = now;
     this.profileLoaded = true;
     this.normalizeScores();
-    await this._scheduleSnapshotSave();
+    const tSave = Date.now();
+    try { await this._scheduleSnapshotSave(); } catch (e) { stats.saveError = String(e && e.message || e).slice(0, 80); }
+    stats.saveMs = Date.now() - tSave;
     this.postScoreCache.clear();
   }
 
@@ -1509,7 +1523,7 @@ if (typeof self !== 'undefined') self.onmessage = async (e) => {
         break;
       case 'refreshUserProfile':
         await core.refreshUserProfile();
-        result = true;
+        result = core.profileStats || true;
         break;
       case 'resetRecommendations':
         await core.resetRecommendations();

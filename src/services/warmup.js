@@ -15,7 +15,11 @@ export async function warmUp() {
   const names = ['источники', 'профиль вкусов', 'чёрный список и правила'];
   for (const [i, step] of steps.entries()) {
     const t = Date.now();
-    try { await step(); } catch { /* the feed will retry its own way */ }
-    recordPerf('запуск: ' + names[i], Date.now() - t);
+    let note = '';
+    try {
+      const r = await step();
+      if (r && typeof r === 'object' && r.mode) note = `${r.mode}, строк ${r.rows}, память ${r.memoryMs} мс, чтение ${r.readMs} мс, обучение ${r.learnMs} мс${r.backfill ? ', ДООБУЧЕНИЕ ML' : ''}, снимок ${r.saveMs} мс${r.saveError ? ' ОШИБКА ' + r.saveError : ''}`;
+    } catch { /* the feed will retry its own way */ }
+    recordPerf('запуск: ' + names[i], Date.now() - t, note);
   }
 }
