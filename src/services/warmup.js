@@ -3,6 +3,7 @@
 // Each step is started right away, so by the time the feed asks, the data is ready.
 import BooruService from './BooruService.js';
 import RecommendationSystem from './RecommendationSystem.js';
+import { recordPerf } from './errorLog.js';
 import { useSettingsStore } from '../stores/settings';
 
 export async function warmUp() {
@@ -11,5 +12,10 @@ export async function warmUp() {
     () => RecommendationSystem.callWorker('refreshUserProfile'),
     async () => { await useSettingsStore().initialize(); await RecommendationSystem.loadTagRules(); },
   ];
-  for (const step of steps) { try { await step(); } catch { /* the feed will retry its own way */ } }
+  const names = ['источники', 'профиль вкусов', 'чёрный список и правила'];
+  for (const [i, step] of steps.entries()) {
+    const t = Date.now();
+    try { await step(); } catch { /* the feed will retry its own way */ }
+    recordPerf('запуск: ' + names[i], Date.now() - t);
+  }
 }
