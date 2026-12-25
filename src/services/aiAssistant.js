@@ -20,7 +20,7 @@ export const AI_PROVIDERS = {
 export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArtist', 'ratePost', 'lovePost', 'forget', 'unblock'];
 
 const SYSTEM = `Ты мини-помощник в приложении-браузере артов (booru). Помогаешь настроить рекомендации пользователя по тегам.
-Отвечай по-русски, развёрнуто и тепло: объясняй свои выводы и действия несколькими абзацами (если пользователь не просит коротко). Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
+Отвечай по-русски, развёрнуто и тепло: объясняй свои выводы и действия несколькими абзацами (если пользователь не просит коротко). Действий в "actions" не больше 12, чтобы ответ не обрезался. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
 {"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost|forget|unblock","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"]}
 Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, forget = убрать тег из списков «нравится / не нравится / очень нравится» и из любимых авторов, unblock = убрать тег из чёрного списка, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен), lovePost = запомнить ТЕКУЩИЙ арт целиком как любимый (когда пользователь говорит, что этот арт ему очень нравится; tag не нужен).
 Тон: всегда добрый и поддерживающий. Не осуждай вкусы, темы и выбор пользователя, не читай мораль, не стыди; если арт нравится, порадуйся вместе с ним.
@@ -38,6 +38,23 @@ export function describePost(post) {
 }
 
 /** Pulls the JSON object out of a model answer (it may come in a code block or with chatter). */
+/**
+ * A reply cut off by the length limit (or slightly broken) is still worth reading:
+ * take the text of "say" and every action object that arrived whole.
+ */
+export function salvageReply(text) {
+  const say = /"say"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text);
+  if (!say) return null;
+  let sayText = say[1];
+  try { sayText = JSON.parse(`"${say[1].replace(/\\$/, '')}"`); } catch { sayText = say[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'); }
+  const actions = [];
+  const part = text.slice(say.index + say[0].length);
+  for (const m of part.matchAll(/\{[^{}]*"type"[^{}]*\}/g)) {
+    try { actions.push(JSON.parse(m[0])); } catch { /* skip the broken one */ }
+  }
+  return { say: sayText, actions };
+}
+
 export function parseAiReply(text) {
   const raw = String(text || '');
   const start = raw.indexOf('{');
@@ -46,6 +63,7 @@ export function parseAiReply(text) {
   if (start >= 0 && end > start) {
     try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
   }
+  if ((!obj || typeof obj !== 'object') && start >= 0) obj = salvageReply(raw.slice(start));
   if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [] };
   const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
   const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
@@ -68,7 +86,7 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
   const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
-  return callAi(cfg, system, history, image, 1800);
+  return callAi(cfg, system, history, image, 2600);
 }
 
 /** One request to the user's provider. `images` (data URLs) go with the last message. Returns the answer text. */

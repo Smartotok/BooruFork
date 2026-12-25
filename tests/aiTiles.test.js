@@ -495,3 +495,12 @@ describe('rated keys', () => {
     expect(keyOfRow({ postId: 5 })).toBe('5');
   });
 });
+
+import { parseAiReply as par } from '../src/services/aiAssistant.js';
+describe('cut-off AI replies', () => {
+  it('keeps the text and whole actions of a truncated reply', () => {
+    const r = par('{"say":"Привет, \\"мир\\"","actions":[{"type":"more","tag":"slime"},{"type":"like","tag":"stomach_bulge"},{"type":"like","tag":"b');
+    expect(r.say).toBe('Привет, "мир"');
+    expect(r.actions.map(a => a.tag)).toEqual(['slime', 'stomach_bulge']);
+  });
+});
