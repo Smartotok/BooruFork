@@ -340,6 +340,10 @@
                     <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="nameRows.push({ from: '', to: '' })">＋ Строка</button>
                     <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="addNamePreset('Лента')">Лента</button>
                     <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="addNamePreset('Профиль')">Профиль</button>
+                    <select class="px-2 py-1 rounded-lg bg-gray-800 text-sm" @change="addNamePreset($event.target.value); $event.target.value = ''">
+                      <option value="">＋ Пункт меню…</option>
+                      <option v-for="n in menuNames" :key="n" :value="n">{{ n }}</option>
+                    </select>
                     <button class="px-3 py-1 rounded-lg bg-pink-600 text-sm" @click="saveNames">Сохранить и перезапустить</button>
                   </div>
                 </div>
@@ -1212,6 +1216,7 @@ export default {
       optionalSources: OPTIONAL_SOURCES,
       translateTags: translateEnabled(),
       aiTranslate: aiTranslateEnabled(),
+      menuNames: ['Profile Settings', 'ИИ', 'Plugins', 'Profiles', 'History', 'Likes', 'Favorites', 'Поиск', 'Мои коллекции', 'Для офлайна', 'Рекомендации', 'Profile Analytics', 'Изучать', 'Пулы', 'Художники', 'Избранные', 'Избранные сборники', 'Поисковые запросы', 'Форум', 'Чёрный список тегов'],
       gestureNames: GESTURE_NAMES,
       gestureActionList: GESTURE_ACTIONS,
       gridActionList: GRID_ACTIONS,
@@ -1530,7 +1535,7 @@ export default {
     setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
     toggleAiTranslate() { this.aiTranslate = !this.aiTranslate; setAiTranslateEnabled(this.aiTranslate); },
     toggleTranslate() { this.translateTags = !this.translateTags; setTranslateEnabled(this.translateTags); },
-    addNamePreset(from) { if (!this.nameRows.some(r => r.from === from)) this.nameRows.push({ from, to: '' }); },
+    addNamePreset(from) { if (from && !this.nameRows.some(r => r.from === from)) this.nameRows.push({ from, to: '' }); },
     saveNames() {
       const obj = {};
       for (const r of this.nameRows) if (r.from.trim() && r.to.trim()) obj[r.from.trim()] = r.to.trim();

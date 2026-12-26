@@ -61,7 +61,8 @@ export function t(text) {
     }
   }
   const shown = result === undefined ? key : result;
-  if (customNames.has(shown)) { const own = customNames.get(shown); return String(text).match(/^\s*/)[0] + own + String(text).match(/\s*$/)[0]; }
+  if (customNames.has(key) || customNames.has(shown)) { const own0 = customNames.get(key) ?? customNames.get(shown); return String(text).match(/^\s*/)[0] + own0 + String(text).match(/\s*$/)[0]; }
+  if (false) { const own = customNames.get(shown); return String(text).match(/^\s*/)[0] + own + String(text).match(/\s*$/)[0]; }
   if (result === undefined || result === key) return text;
   // Keep the surrounding whitespace of the original
   const lead = String(text).match(/^\s*/)[0], trail = String(text).match(/\s*$/)[0];
