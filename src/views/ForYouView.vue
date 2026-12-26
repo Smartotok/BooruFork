@@ -183,7 +183,11 @@ export default {
       }
       this.loading = false;
       // The first batch of the day becomes today's selection (fixed until tomorrow)
-      if (!this.dailyPicks.length && this.posts.length) this.dailyPicks = saveDailyPicks(this.posts);
+      if (!this.dailyPicks.length && this.posts.length) {
+        let prefs = null;
+        try { prefs = (await StorageService.getPreferences()) || null; } catch { /* plain order */ }
+        this.dailyPicks = saveDailyPicks(this.posts, Date.now(), prefs);
+      }
       this.loaded = true;
     },
     onScroll(event) {
