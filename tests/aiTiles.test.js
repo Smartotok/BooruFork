@@ -504,3 +504,13 @@ describe('cut-off AI replies', () => {
     expect(r.actions.map(a => a.tag)).toEqual(['slime', 'stomach_bulge']);
   });
 });
+
+import { isNearDuplicate as nd } from '../src/services/nearDuplicates.js';
+describe('same art is not a duplicate of itself', () => {
+  it('ignores copies with the same id', () => {
+    const g = 'a b c d e f g h';
+    const mk = id => ({ id, source: 's', tag_string_artist: 'x', tag_string_character: 'c', tag_string_general: g });
+    expect(nd(mk(1), mk(1))).toBe(false);
+    expect(nd(mk(1), mk(2))).toBe(true);
+  });
+});

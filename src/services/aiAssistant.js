@@ -21,10 +21,10 @@ export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArt
 
 const SYSTEM = `Ты мини-помощник в приложении-браузере артов (booru). Помогаешь настроить рекомендации пользователя по тегам.
 Отвечай по-русски, развёрнуто и тепло: объясняй свои выводы и действия несколькими абзацами (если пользователь не просит коротко). Действий в "actions" не больше 12, чтобы ответ не обрезался. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
-{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost|forget|unblock","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"]}
+{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost|forget|unblock","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"],"rules":["постоянное правило пользователя"]}
 Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, forget = убрать тег из списков «нравится / не нравится / очень нравится» и из любимых авторов, unblock = убрать тег из чёрного списка, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен), lovePost = запомнить ТЕКУЩИЙ арт целиком как любимый (когда пользователь говорит, что этот арт ему очень нравится; tag не нужен).
 Тон: всегда добрый и поддерживающий. Не осуждай вкусы, темы и выбор пользователя, не читай мораль, не стыди; если арт нравится, порадуйся вместе с ним.
-Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. Ты можешь просто болтать с пользователем (об артах, вкусах, чём угодно по теме): тогда отвечай в "say", а "actions" и "ask" оставляй пустыми. Если приложена картинка арта, смотри на неё как обычный человек: что происходит, кто и как изображён, одежда, обстановка, настроение, цвета; не пересказывай теги, а описывай увиденное. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список.`;
+Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. Ты можешь просто болтать с пользователем (об артах, вкусах, чём угодно по теме): тогда отвечай в "say", а "actions" и "ask" оставляй пустыми. Если приложена картинка арта, смотри на неё как обычный человек: что происходит, кто и как изображён, одежда, обстановка, настроение, цвета; не пересказывай теги, а описывай увиденное. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список. "rules" — если пользователь дал указание на будущее («если я спрашиваю…, то…», «всегда…», «запоминай…», «никогда…»): запиши правило своими словами одной фразой, ничего не теряя; такие правила сохраняются и показываются тебе в каждом запросе, выполняй их всегда сам, без напоминаний (с нужными actions, например lovePost и favoriteArtist). Иначе пустой список.`;
 
 const clip = (s, n) => String(s || '').slice(0, n);
 
@@ -64,7 +64,7 @@ export function parseAiReply(text) {
     try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
   }
   if ((!obj || typeof obj !== 'object') && start >= 0) obj = salvageReply(raw.slice(start));
-  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [] };
+  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [], rules: [] };
   const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
   const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
   const actions = rawActions
@@ -77,14 +77,16 @@ export function parseAiReply(text) {
     .map(q => ({ tag: q.tag.trim().toLowerCase().replace(/\s+/g, '_'), explain: clip(q.explain, 240) }))
     .slice(0, 3);
   const remember = (Array.isArray(obj.remember) ? obj.remember : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 160)).slice(0, 3);
-  return { say: clip(obj.say, 4000), actions, ask, remember };
+  const rules = (Array.isArray(obj.rules) ? obj.rules : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 300)).slice(0, 3);
+  return { say: clip(obj.say, 4000), actions, ask, remember, rules };
 }
 
 /** Sends the chat to the user's provider and returns the raw answer text. */
 export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const notes = loadNotes();
+  const rules = loadRules();
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
-  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}`;
+  const system = `${SYSTEM}${rules.length ? `\n\nПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ (выполняй всегда, в каждом ответе, где они подходят):\n- ${rules.join('\n- ')}` : ''}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system, history, image, 2600);
 }
@@ -228,6 +230,20 @@ export function describeMarks(marks) {
   return 'Я отметил на картинке места: зелёный круг с + или зелёный рисунок — нравится, красный круг с − или красный рисунок — не нравится.\n'
     + marks.map((m, i) => `${i + 1}. ${m.v > 0 ? 'нравится' : 'не нравится'} (${where(m)})`).join('\n')
     + '\nПойми по картинке, какие теги арта относятся к этим местам, и предложи/примени действия.';
+}
+
+// Standing rules the user gave ("if I ask whether I like an art and you think so, remember it...")
+const RULES_KEY = () => profileKey('booru-ai-rules');
+export const MAX_RULES = 20;
+export function loadRules() {
+  try { const l = JSON.parse(localStorage.getItem(RULES_KEY()) || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, MAX_RULES) : []; } catch { return []; }
+}
+export function saveRules(list) { try { localStorage.setItem(RULES_KEY(), JSON.stringify(list.slice(0, MAX_RULES))); } catch { /* ignore */ } }
+export function addRules(newRules) {
+  const cur = loadRules(); const added = [];
+  for (const n of newRules || []) { const t = String(n || '').trim(); if (t && !cur.some(c => c.toLowerCase() === t.toLowerCase())) { cur.push(t); added.push(t); } }
+  saveRules(cur.slice(-MAX_RULES));
+  return added;
 }
 
 // Notes about the user's taste that the AI sees in every request

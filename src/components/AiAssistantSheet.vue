@@ -81,10 +81,9 @@
 
         <!-- Marking regions on the art -->
         <div v-else-if="marking" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" style="touch-action: pan-y">
-          <p class="text-sm text-gray-400 mb-2">Выберите «Метка» (тап по месту) или «Карандаш» (рисуйте пальцем: обводите или зарисовывайте), затем цвет: ＋ нравится или − не нравится. ИИ получит картинку с вашими кругами (нужна модель с поддержкой изображений).</p>
+          <p class="text-sm text-gray-400 mb-2">Рисуйте пальцем карандашом: обводите или зарисовывайте места, затем выберите цвет: ＋ нравится или − не нравится. ИИ получит картинку с вашими кругами (нужна модель с поддержкой изображений).</p>
           <div class="flex gap-2 mb-2">
-            <button class="flex-1 py-2 rounded-lg text-sm" :class="tool === 'tap' ? 'bg-gray-600' : 'bg-gray-800'" @click="tool = 'tap'">👆 Метка</button>
-            <button class="flex-1 py-2 rounded-lg text-sm" :class="tool === 'pen' ? 'bg-gray-600' : 'bg-gray-800'" @click="tool = 'pen'">✏️ Карандаш</button>
+            <button class="flex-1 py-2 rounded-lg text-sm bg-gray-600" @click="tool = 'pen'">✏️ Карандаш</button>
           </div>
           <div class="flex gap-2 mb-2">
             <button class="flex-1 py-2 rounded-lg" :class="markVal > 0 ? 'bg-green-700' : 'bg-gray-800'" @click="markVal = 1">＋ Нравится</button>
@@ -95,7 +94,6 @@
             <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
               <polyline v-for="(m, i) in strokes" :key="'s' + i" :points="m.pts.map(p => `${p[0] * 100},${p[1] * 100}`).join(' ')" fill="none" :stroke="m.v > 0 ? '#22c55e' : '#ef4444'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
             </svg>
-            <span v-for="(m, i) in taps" :key="i" class="absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full border-2 text-center text-sm font-bold leading-6 pointer-events-none" :class="m.v > 0 ? 'bg-green-600/70 border-green-300' : 'bg-red-600/70 border-red-300'" :style="{ left: m.x * 100 + '%', top: m.y * 100 + '%' }">{{ m.v > 0 ? '+' : '−' }}</span>
           </div>
           <p v-else class="text-sm text-gray-400">{{ imgError || 'Загружаю арт…' }}</p>
           <input v-model="markNote" class="mt-3 w-full bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Пояснение (необязательно)" />
@@ -180,7 +178,7 @@ import { COMMAND_ROUTES, DANGER_COMMANDS } from '../services/aiSettings';
 import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
-import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat } from '../services/aiAssistant';
+import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat } from '../services/aiAssistant';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
@@ -194,7 +192,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'tap', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },
@@ -384,7 +382,7 @@ export default {
       this.drawing = null;
     },
     addMark(e) {
-      if (this.tool === 'pen') return;
+      if (this.tool === 'pen' || true) return; // dots are gone: only the pencil marks the art
       const r = e.currentTarget.getBoundingClientRect();
       this.marks.push({ x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), v: this.markVal });
     },
@@ -450,6 +448,8 @@ export default {
           }
           if (cfgNow.length) this.pending = cfgNow.map(a => ({ ...a, on: true }));
         }
+        const savedRules = addRules(r.rules);
+        if (savedRules.length) text2 += `\n\n📌 Правило запомнил навсегда: ${savedRules.join('; ')}`;
         const saved = addNotes(r.remember);
         if (saved.length) { this.notes = loadNotes(); text2 += `\n\n🧠 Запомнил: ${saved.join('; ')}`; }
         this.messages.push({ role: 'assistant', text: text2 });

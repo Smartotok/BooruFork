@@ -729,6 +729,27 @@ export default {
           }
         }
 
+        // First screen early: while the taste profile is still being prepared, show a plain
+        // batch from the source right away; the ranked feed follows it.
+        let quickShown = false;
+        if (!this.posts.length && !deepDiveState.active && typeof this.recommendationSystem.quickStart === 'function') {
+          this.recommendationSystem.quickStart(fetchFunction, {
+            selectedRatings: this.feedRatings(), whitelist: activeWhitelist, blacklist: activeBlacklist, existingPostIds: blockedKeys,
+          }).then(quick => {
+            if (superseded() || this.posts.length || !quick.length) return;
+            const filters = this.currentFilterSignature();
+            const shown = excludeDuplicateContent(ReportService.filterPosts(quick, blockSets), blockedKeys).filter(post => fetchedUnder(post, filters));
+            if (!shown.length) return;
+            quickShown = true;
+            shown.forEach(p => { blockedKeys.add(this.getCompositeKey(p)); contentKeys(p).forEach(key => blockedKeys.add(key)); });
+            this.posts = shown;
+            this.loading = false;
+            this.analyzeUpcomingImages();
+            this.processVideoUrls(shown);
+            this.$nextTick(() => { if (this.feedDisposed) return; this.observePosts(); this.determineCurrentPost(); });
+          }).catch(() => {});
+        }
+
         while (newPosts.length < targetCount && attempts < maxAttempts && emptyAttempts < maxEmptyAttempts) {
           attempts++;
           
@@ -761,6 +782,7 @@ export default {
           }
         }
         
+        if (quickShown) { const have = new Set(this.posts.map(p => this.getCompositeKey(p))); newPosts = newPosts.filter(p => !have.has(this.getCompositeKey(p))); }
         if (newPosts && newPosts.length > 0) {
           // Feed every fresh tag into the local autocomplete index: this is
           // what makes the whitelist/blacklist dropdown instant for the tags

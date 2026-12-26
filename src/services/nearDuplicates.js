@@ -23,6 +23,7 @@ function sig(post) {
 
 export function isNearDuplicate(a, b) {
   if (!a || !b || a === b) return false;
+  if (a.id === b.id && a.source === b.source) return false; // the same art, not a repost
   const x = sig(a), y = sig(b);
   if (!x.artist || x.artist !== y.artist) return false;
   if (x.character !== y.character) return false;

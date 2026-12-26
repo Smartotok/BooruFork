@@ -410,7 +410,7 @@ class RecommendationSystem {
     if (this.tagRules && this.tagRules.length) {
       allowed = allowed.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules));
     }
-    if (nearDupesEnabled()) allowed = dropNearDuplicates(allowed, this.candidatePool.slice(-200));
+    if (nearDupesEnabled()) allowed = dropNearDuplicates(allowed);
     if (ratingCodes.size === 0) return allowed;
     return allowed.filter(post => !post.rating || ratingCodes.has(RATING_CODES[post.rating] || post.rating));
   }
@@ -432,6 +432,29 @@ class RecommendationSystem {
     const empty = filterRatings.length > 0 && selectedRatings.length === 0;
     this.contentFilters = { selectedRatings, blacklist, empty };
     return { selectedRatings, blacklist, empty };
+  }
+
+  /**
+   * First screen without waiting for the taste profile: one plain request (your favourite tag,
+   * the whitelist, or just new arts), content filters applied, unranked. The ranked feed follows.
+   */
+  async quickStart(fetchFunction, { selectedRatings = FEED_RATINGS, blacklist = [], whitelist = [], existingPostIds = new Set() } = {}) {
+    const { selectedRatings: ratings, blacklist: black, empty } = await this.settleContentFilters({ selectedRatings, blacklist, whitelist });
+    if (empty) return [];
+    let tags = '';
+    if (whitelist.length) tags = whitelist.slice(0, 2).join(' ');
+    else {
+      try {
+        const prefs = (await StorageService.getPreferences()) || {};
+        const fav = Array.isArray(prefs.favoriteTags) ? prefs.favoriteTags : [];
+        const liked = Array.isArray(prefs.likedTags) ? prefs.likedTags : [];
+        const pool = fav.length ? fav : liked;
+        if (pool.length) tags = pool[Math.floor(Math.random() * pool.length)];
+      } catch { /* plain new arts */ }
+    }
+    const raw = await fetchFunction({ tags, page: 1 }, 20);
+    const fresh = (raw || []).filter(p => !existingPostIds.has(`${p.source}|${p.id}`) && !existingPostIds.has(String(p.id)));
+    return this.applyContentFilters(fresh, { blacklist: black, selectedRatings: ratings }).sort(() => Math.random() - 0.5).slice(0, 10);
   }
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {

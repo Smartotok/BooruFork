@@ -21,7 +21,7 @@ export function recordError(e) {
 }
 export function clearErrors() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } }
 export function formatErrors(list = readErrors()) {
-  return [list.map(i => `[${i.at}] ${i.text}`).join('\n\n') || 'Ошибок нет.', formatPerf()].filter(Boolean).join('\n\n');
+  return [list.map(i => `[${localStamp(i.at)}] ${i.text}`).join('\n\n') || 'Ошибок нет.', formatPerf()].filter(Boolean).join('\n\n');
 }
 export function startErrorLog() {
   window.addEventListener('error', recordError);
@@ -51,6 +51,13 @@ export function formatPerf() {
     const list = JSON.parse(localStorage.getItem(PERF_KEY) || '[]');
     if (!list.length) return '';
     const avg = Math.round(list.reduce((a, b) => a + b.ms, 0) / list.length);
-    return `Скорость ленты: в среднем ${avg} мс, последние:\n` + list.slice(-8).map(i => `${i.at.slice(11, 19)} ${i.what} ${i.ms} мс ${i.note}`).join('\n');
+    return `Скорость ленты: в среднем ${avg} мс, последние:\n` + list.slice(-8).map(i => `${localStamp(i.at, true)} ${i.what} ${i.ms} мс ${i.note}`).join('\n');
   } catch { return ''; }
+}
+
+/** The log keeps UTC; people read it in their own time zone. */
+export function localStamp(iso, timeOnly = false) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return timeOnly ? d.toLocaleTimeString('ru-RU') : d.toLocaleString('ru-RU');
 }
