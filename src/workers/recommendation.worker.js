@@ -204,12 +204,14 @@ export class RecommendationWorkerCore {
 
   async _updateUserProfile() {
     const t0 = Date.now();
-    const stats = (this.profileStats = { mode: 'memory', rows: 0, memoryMs: 0, readMs: 0, learnMs: 0, backfill: false, saveMs: 0, saveError: '' });
+    const stats = (this.profileStats = { mode: 'memory', rows: 0, memoryMs: 0, readMs: 0, learnMs: 0, backfill: false, saveMs: 0, saveError: '', prefsMs: 0, queuedMs: 0 });
     // Cleared before the awaits: an interaction stored mid-rebuild marks the
     // profile dirty again and is picked up by the next refresh.
     this.profileDirty = false;
     this.profileRefreshedAt = Date.now();
+    const tp = Date.now();
     const preferences = await StorageService.getPreferences();
+    stats.prefsMs = Date.now() - tp;
     if (preferences.avoidedTags && Array.isArray(preferences.avoidedTags)) {
       this.avoidedTags = preferences.avoidedTags;
     } else {
@@ -1505,6 +1507,7 @@ const core = new RecommendationWorkerCore();
 // Handle incoming messages
 if (typeof self !== 'undefined') self.onmessage = async (e) => {
   const { id, type, payload } = e.data;
+  const t0 = Date.now();
 
   try {
     let result;
@@ -1523,7 +1526,7 @@ if (typeof self !== 'undefined') self.onmessage = async (e) => {
         break;
       case 'refreshUserProfile':
         await core.refreshUserProfile();
-        result = core.profileStats || true;
+        result = core.profileStats ? { ...core.profileStats, queuedMs: payload && payload.sentAt ? Math.max(0, t0 - payload.sentAt) : 0 } : true;
         break;
       case 'resetRecommendations':
         await core.resetRecommendations();

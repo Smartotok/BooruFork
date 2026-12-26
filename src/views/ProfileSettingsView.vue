@@ -332,6 +332,10 @@
                 <div class="p-3 rounded-lg bg-gray-900 space-y-2" data-no-i18n>
                   <div class="text-sm font-medium">Свои названия</div>
                   <p class="text-xs text-gray-400">Замените любую подпись в приложении: слева как сейчас написано, справа как назвать. Например: Лента → Мои арты, Профиль → Я.</p>
+                  <label class="flex items-center justify-between gap-3 py-1 text-sm cursor-pointer" @click.prevent="toggleEmoji">
+                    <span>Убрать эмодзи из подписей (перезапустит приложение)</span>
+                    <input type="checkbox" :checked="noEmoji" class="pointer-events-none" />
+                  </label>
                   <div v-for="(row, i) in nameRows" :key="i" class="flex gap-2">
                     <input v-model="row.from" class="min-w-0 flex-1 bg-gray-800 rounded-lg px-2 py-1 text-sm" placeholder="Было (Лента)" />
                     <input v-model="row.to" maxlength="40" class="min-w-0 flex-1 bg-gray-800 rounded-lg px-2 py-1 text-sm" placeholder="Стало" />
@@ -1163,6 +1167,7 @@ import { useSettingsStore } from '../stores/settings';
 import { loadCustomNames, saveCustomNames } from '../i18n/index.js';
 import { getUiVersion, setUiVersion } from '../services/uiVersion';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
+import { emojiHidden, setEmojiHidden } from '../i18n/index';
 import { translateEnabled, setTranslateEnabled, aiTranslateEnabled, setAiTranslateEnabled } from '../services/tagTranslate';
 import { GESTURE_ACTIONS, GRID_ACTIONS, GESTURE_NAMES, actionFor } from '../services/gestureActions';
 import { useInteractionsStore } from '../stores/interactions';
@@ -1216,6 +1221,7 @@ export default {
       optionalSources: OPTIONAL_SOURCES,
       translateTags: translateEnabled(),
       aiTranslate: aiTranslateEnabled(),
+      noEmoji: emojiHidden(),
       menuNames: ['Profile Settings', 'ИИ', 'Plugins', 'Profiles', 'History', 'Likes', 'Favorites', 'Поиск', 'Мои коллекции', 'Для офлайна', 'Рекомендации', 'Profile Analytics', 'Изучать', 'Пулы', 'Художники', 'Избранные', 'Избранные сборники', 'Поисковые запросы', 'Форум', 'Чёрный список тегов'],
       gestureNames: GESTURE_NAMES,
       gestureActionList: GESTURE_ACTIONS,
@@ -1533,6 +1539,7 @@ export default {
     },
     gestureActionOf(id) { return actionFor(this.gestureActions, id); },
     setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
+    toggleEmoji() { this.noEmoji = !this.noEmoji; setEmojiHidden(this.noEmoji); window.location.reload(); },
     toggleAiTranslate() { this.aiTranslate = !this.aiTranslate; setAiTranslateEnabled(this.aiTranslate); },
     toggleTranslate() { this.translateTags = !this.translateTags; setTranslateEnabled(this.translateTags); },
     addNamePreset(from) { if (from && !this.nameRows.some(r => r.from === from)) this.nameRows.push({ from, to: '' }); },

@@ -460,7 +460,25 @@ class RecommendationSystem {
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {
     const startedAt = Date.now();
-    let feed = await this._curatedFeed(fetchFunction, options);
+    // A slow ranked batch must not keep the user waiting: after a few seconds the next arts
+    // come from a plain quick fetch, while the ranked batch keeps filling the candidate pool.
+    let feed;
+    if (this._rankedRun) {
+      feed = await this.quickStart(fetchFunction, options).catch(() => []);
+      if (!feed.length) feed = await this._rankedRun.catch(() => []);
+    } else {
+      const run = this._curatedFeed(fetchFunction, options);
+      this._rankedRun = run;
+      const clear = () => { if (this._rankedRun === run) this._rankedRun = null; };
+      run.then(clear, clear);
+      const late = Symbol('late');
+      const first = await Promise.race([run, new Promise(r => setTimeout(() => r(late), 7000))]);
+      if (first === late) {
+        const quick = await this.quickStart(fetchFunction, options).catch(() => []);
+        feed = quick.length ? quick : await run;
+        try { recordPerf('лента: быстрый запас', Date.now() - startedAt, `${quick.length} артов`); } catch { /* optional */ }
+      } else feed = first;
+    }
     try { feed = applyTagCaps(feed); } catch { /* optional */ }
     try { recordPerf('лента', Date.now() - startedAt, `${feed ? feed.length : 0} артов`); } catch { /* optional */ }
     return feed;

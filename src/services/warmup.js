@@ -9,7 +9,7 @@ import { useSettingsStore } from '../stores/settings';
 export async function warmUp() {
   const steps = [
     () => BooruService.initialize(),
-    () => RecommendationSystem.callWorker('refreshUserProfile'),
+    () => RecommendationSystem.callWorker('refreshUserProfile', { sentAt: Date.now() }),
     async () => { await useSettingsStore().initialize(); await RecommendationSystem.loadTagRules(); },
   ];
   const names = ['источники', 'профиль вкусов', 'чёрный список и правила'];
@@ -18,7 +18,7 @@ export async function warmUp() {
     let note = '';
     try {
       const r = await step();
-      if (r && typeof r === 'object' && r.mode) note = `${r.mode}, строк ${r.rows}, память ${r.memoryMs} мс, чтение ${r.readMs} мс, обучение ${r.learnMs} мс${r.backfill ? ', ДООБУЧЕНИЕ ML' : ''}, снимок ${r.saveMs} мс${r.saveError ? ' ОШИБКА ' + r.saveError : ''}`;
+      if (r && typeof r === 'object' && r.mode) note = `${r.mode}, строк ${r.rows}, ждал воркер ${r.queuedMs || 0} мс, чтение настроек ${r.prefsMs || 0} мс, память ${r.memoryMs} мс, чтение ${r.readMs} мс, обучение ${r.learnMs} мс${r.backfill ? ', ДООБУЧЕНИЕ ML' : ''}, снимок ${r.saveMs} мс${r.saveError ? ' ОШИБКА ' + r.saveError : ''}`;
     } catch { /* the feed will retry its own way */ }
     recordPerf('запуск: ' + names[i], Date.now() - t, note);
   }

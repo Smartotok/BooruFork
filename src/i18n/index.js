@@ -50,7 +50,20 @@ export function saveCustomNames(obj) {
 loadCustomNames();
 
 /** Translate one piece of text into the current language (unchanged if unknown). */
+const EMOJI_KEY = 'booru-hide-emoji';
+export function emojiHidden() { try { return localStorage.getItem(EMOJI_KEY) === 'on'; } catch { return false; } }
+export function setEmojiHidden(on) { try { localStorage.setItem(EMOJI_KEY, on ? 'on' : 'off'); } catch { /* ignore */ } }
+const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]+\s?/gu;
+let hideEmoji = emojiHidden();
+
 export function t(text) {
+  const out = tText(text);
+  if (!hideEmoji || typeof out !== 'string') return out;
+  const clean = out.replace(EMOJI_RE, '');
+  return clean.trim() ? clean : out;
+}
+
+function tText(text) {
   const key = norm(text);
   if (!key) return text;
   const hit = maps[current].get(key);
