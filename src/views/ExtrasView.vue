@@ -59,6 +59,16 @@
         <p v-if="smartNote" class="text-xs text-green-300">{{ smartNote }}</p>
       </section>
 
+      <section class="bf-card p-4 rounded-2xl space-y-2">
+        <div class="font-medium">💾 Что занимает место</div>
+        <p v-if="usage" class="text-xs text-gray-400">Всего занято: {{ usage }}</p>
+        <div v-for="row in storageRows" :key="row.id" class="flex items-center gap-2 text-sm">
+          <span class="flex-1">{{ row.label }}</span>
+          <span class="text-gray-400">{{ row.size }}</span>
+          <button class="px-2 py-1 rounded-lg bg-gray-700 text-xs" @click="clearRow(row)">Очистить</button>
+        </div>
+      </section>
+
       <section class="bf-card p-4 rounded-2xl text-sm text-gray-300">
         <div class="font-medium text-white">⚖️ Сравнение двух артов</div>
         Откройте меню первого арта → «Отметить для сравнения», затем меню второго → «Сравнить с отмеченным».
@@ -72,14 +82,36 @@ import { loadPresets, savePreset, applyPreset, deletePreset } from '../services/
 import { loadGroups, saveGroups, CAP_LEVELS } from '../services/tagCaps';
 import { loadSmart, saveSmart, refreshSmart } from '../services/smartCollections';
 import { loadCollections } from '../services/collections';
+import { loadOfflinePosts, clearOfflineCache } from '../services/offlineCache';
+import { clearChat } from '../services/aiAssistant';
+
+const fmt = n => (n > 1048576 ? (n / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(n / 1024)) + ' КБ');
+const lsBytes = keys => { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (keys.some(x => k.includes(x))) n += (k.length + (localStorage.getItem(k) || '').length) * 2; } } catch { /* ignore */ } return n; };
 
 export default {
   name: 'ExtrasView',
   data() {
-    return { presetNames: Object.keys(loadPresets()), presetName: '', presetNote: '', groups: loadGroups(), groupTags: '', groupLevel: 1, levels: CAP_LEVELS, smart: loadSmart(), collections: [], smartCol: '', smartTags: '', smartNote: '' };
+    return { presetNames: Object.keys(loadPresets()), presetName: '', presetNote: '', groups: loadGroups(), groupTags: '', groupLevel: 1, levels: CAP_LEVELS, smart: loadSmart(), collections: [], smartCol: '', smartTags: '', smartNote: '', usage: '', storageRows: [] };
   },
-  async mounted() { this.collections = await loadCollections(); },
+  async mounted() { this.collections = await loadCollections(); this.measure(); },
   methods: {
+    async measure() {
+      try { const e = await navigator.storage.estimate(); this.usage = `${fmt(e.usage || 0)} из ${fmt(e.quota || 0)}`; } catch { this.usage = ''; }
+      let offline = 0; try { offline = (await loadOfflinePosts()).length; } catch { /* none */ }
+      this.storageRows = [
+        { id: 'offline', label: `Офлайн-кэш (${offline} артов)`, size: '' },
+        { id: 'tr', label: 'Переводы тегов', size: fmt(lsBytes(['booru-tag-translations'])), keys: ['booru-tag-translations'] },
+        { id: 'chat', label: 'Чат с ИИ', size: fmt(lsBytes(['booru-ai-chat'])) },
+        { id: 'perf', label: 'Журнал скорости и ошибок', size: fmt(lsBytes(['booru-perf', 'booru-error'])), keys: ['booru-perf', 'booru-error'] },
+      ];
+    },
+    async clearRow(row) {
+      if (!window.confirm(`Очистить: ${row.label}?`)) return;
+      if (row.id === 'offline') await clearOfflineCache();
+      else if (row.id === 'chat') clearChat();
+      else { try { const del = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (row.keys.some(x => k.includes(x))) del.push(k); } del.forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } }
+      this.measure();
+    },
     async makePreset() { if (await savePreset(this.presetName)) { this.presetNames = Object.keys(loadPresets()); this.presetNote = 'Сохранено'; this.presetName = ''; } },
     async usePreset(n) { try { await applyPreset(n); this.presetNote = 'Применено, перезапуск…'; setTimeout(() => window.location.reload(), 600); } catch (e) { this.presetNote = e.message; } },
     dropPreset(n) { deletePreset(n); this.presetNames = Object.keys(loadPresets()); },
