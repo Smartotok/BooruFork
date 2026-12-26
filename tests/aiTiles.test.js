@@ -570,3 +570,13 @@ describe('post notes', () => {
     expect(getPostNote(post)).toBe('');
   });
 });
+
+describe('public mode', () => {
+  it('switches to general and back', async () => {
+    const { nextRatings, publicModeOn } = await import('../src/services/publicMode.js');
+    expect(nextRatings(['general', 'explicit'])).toEqual(['general']);
+    expect(publicModeOn()).toBe(true);
+    expect(nextRatings(['general'])).toEqual(['general', 'explicit']);
+    expect(publicModeOn()).toBe(false);
+  });
+});

@@ -40,6 +40,20 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </router-link>
+      <button
+        type="button"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors"
+        @click="togglePublicMode"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-emerald-600/20 flex items-center justify-center text-lg">🙈</div>
+          <div class="text-left">
+            <div class="font-medium">Режим «на людях»</div>
+            <div class="text-xs text-gray-400">{{ publicOn ? 'Включён: только безопасные арты. Нажмите, чтобы вернуть рейтинги' : 'Одним нажатием оставить только безопасные арты' }}</div>
+          </div>
+        </div>
+        <span class="text-sm" :class="publicOn ? 'text-emerald-400' : 'text-gray-500'">{{ publicOn ? 'вкл' : 'выкл' }}</span>
+      </button>
       <router-link
         to="/profile/ai"
         class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
@@ -276,16 +290,26 @@
 <script>/* global __APP_VERSION__, __APP_BUILD__ */
 import PluginSlot from '../components/plugins/PluginSlot.vue';
 import BooruService from '../services/BooruService';
+import { useSettingsStore } from '../stores/settings';
+import { publicModeOn, nextRatings } from '../services/publicMode.js';
 
 export default {
   name: 'ProfileView',
   components: { PluginSlot },
   data() {
-    return { hasDanbooru: false };
+    return { hasDanbooru: false, publicOn: publicModeOn() };
   },
   async created() {
     // The Danbooru shortcuts only make sense while Danbooru is an active source
     try { this.hasDanbooru = !!(await BooruService.danbooru()); } catch { this.hasDanbooru = false; }
+  },
+  methods: {
+    async togglePublicMode() {
+      const store = useSettingsStore();
+      store.ratings = nextRatings(store.ratings);
+      try { await store.saveSettings(); } catch { /* the reload still applies the change in memory-less storage */ }
+      window.location.reload();
+    },
   },
   computed: {
     appVersion() {

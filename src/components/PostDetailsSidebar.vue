@@ -7,6 +7,7 @@
       <h2 class="text-xl font-bold mb-4">Post Details</h2>
 
       <div class="space-y-4" v-if="post">
+        <div v-if="myNote" class="rounded-xl bg-yellow-900/40 border border-yellow-700/50 p-3 text-sm">📝 {{ myNote }}</div>
         <!-- At a glance: author, character, rating, score, source -->
         <div class="rounded-xl bg-gray-900/70 p-3" data-details-summary>
           <div class="flex items-center gap-2">
@@ -147,6 +148,7 @@ import TagRadialMenu from './TagRadialMenu.vue';
 import StorageService from '../services/StorageService';
 import { setChangeSource } from '../services/changeLog';
 import RecommendationSystem from '../services/RecommendationSystem';
+import { getPostNote } from '../services/postNotes';
 import { cycleCap, CAP_LEVELS } from '../services/tagCaps';
 import { nextTagLists, toggleFavoriteArtist, toggleFavoriteTag, TAG_ACTION_MESSAGES } from '../services/tagActions';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
@@ -175,6 +177,7 @@ export default {
     };
   },
   computed: {
+    myNote() { return this.show ? getPostNote(this.post) : ''; },
     // Russian names next to tags on every booru except Pixiv (its tags are shown in English)
     trRu() { return !/pixiv\.net/i.test(String((this.post && this.post.source) || '')); },
     uploaderName() {

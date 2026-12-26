@@ -31,6 +31,7 @@
         >{{ kind.label }}</button>
       </div>
       <TagInput :key="kindId" :category="kindId" :placeholder="currentKind.placeholder" button-label="Искать" @submit="addTag" />
+      <button v-if="tags.length" type="button" class="w-full py-2 rounded-xl bg-gray-800 text-sm text-pink-300" @click="saveThisSearch">{{ savedNote || '⭐ Сохранить этот поиск (будет на странице «Для вас»)' }}</button>
       <SourceChips v-model="selectedSources" @update:model-value="tags.length && search()" />
       <button type="button" class="w-full py-2 rounded-xl bg-gray-800 text-sm text-gray-200" @click="showMass = true">⬇ Массовая загрузка</button>
       <div class="flex flex-wrap gap-2">
@@ -61,6 +62,8 @@ import { useSettingsStore } from '../stores/settings';
 import { splitSearchTags, matchesLocalTags } from '../services/tagLimit.js';
 import { filterBrowsePosts } from '../services/searchFilters.js';
 import { contentKeys, excludeDuplicateContent } from '../services/contentIdentity.js';
+import StorageService from '../services/StorageService';
+import { withSaved } from '../services/savedSearches.js';
 import { setSearchSession, takePendingSearch } from '../services/searchSession.js';
 import { getActiveProfile } from '../services/ProfileService.js';
 
@@ -87,7 +90,7 @@ export default {
   name: 'TagSearchView',
   components: { PostGrid, TagInput, SourceChips, AiTiles, MassDownloadSheet },
   data() {
-    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false, showMass: false };
+    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false, showMass: false, savedNote: '' };
   },
   mounted() {
     const wanted = takePendingSearch();
@@ -124,6 +127,14 @@ export default {
     currentKind() { return SEARCH_KINDS.find(k => k.id === this.kindId) || SEARCH_KINDS[0]; },
   },
   methods: {
+    async saveThisSearch() {
+      try {
+        const prefs = (await StorageService.getPreferences()) || {};
+        await StorageService.storePreferences({ savedSearches: withSaved(prefs.savedSearches || [], this.tags.join(' ')) });
+        this.savedNote = '✅ Сохранено';
+      } catch { this.savedNote = 'Не удалось сохранить'; }
+      setTimeout(() => { this.savedNote = ''; }, 2000);
+    },
     persist() { saveState({ kindId: this.kindId, tags: this.tags, selectedSources: this.selectedSources, sortId: this.sortId }); },
     setSort(id) { this.sortId = id; this.persist(); this.search(); },
     addTag(tag) {
