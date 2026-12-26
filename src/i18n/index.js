@@ -31,6 +31,24 @@ if (current !== 'en' && current !== 'ru') current = 'en';
 
 export function getLanguage() { return current; }
 
+// Own names for interface text ("Лента" -> "Моя лента"), set in Settings → UI
+const NAMES_KEY = 'booru-ui-names';
+let customNames = new Map();
+export function loadCustomNames() {
+  try {
+    const obj = JSON.parse(localStorage.getItem(NAMES_KEY) || '{}');
+    customNames = new Map(Object.entries(obj && typeof obj === 'object' ? obj : {}).map(([k, v]) => [norm(k), String(v)]).filter(([k, v]) => k && v.trim()));
+  } catch { customNames = new Map(); }
+  return Object.fromEntries(customNames);
+}
+export function saveCustomNames(obj) {
+  const clean = {};
+  for (const [k, v] of Object.entries(obj || {})) if (norm(k) && String(v).trim()) clean[norm(k)] = String(v).trim().slice(0, 40);
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify(clean)); } catch { /* ignore */ }
+  loadCustomNames();
+}
+loadCustomNames();
+
 /** Translate one piece of text into the current language (unchanged if unknown). */
 export function t(text) {
   const key = norm(text);
@@ -42,6 +60,8 @@ export function t(text) {
       if (pattern.test(key)) { result = key.replace(pattern, current === 'ru' ? ru : en); break; }
     }
   }
+  const shown = result === undefined ? key : result;
+  if (customNames.has(shown)) { const own = customNames.get(shown); return String(text).match(/^\s*/)[0] + own + String(text).match(/\s*$/)[0]; }
   if (result === undefined || result === key) return text;
   // Keep the surrounding whitespace of the original
   const lead = String(text).match(/^\s*/)[0], trail = String(text).match(/\s*$/)[0];

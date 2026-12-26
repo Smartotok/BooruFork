@@ -329,6 +329,20 @@
                     <option value="v1">Старая (v1)</option>
                   </select>
                 </div>
+                <div class="p-3 rounded-lg bg-gray-900 space-y-2" data-no-i18n>
+                  <div class="text-sm font-medium">Свои названия</div>
+                  <p class="text-xs text-gray-400">Замените любую подпись в приложении: слева как сейчас написано, справа как назвать. Например: Лента → Мои арты, Профиль → Я.</p>
+                  <div v-for="(row, i) in nameRows" :key="i" class="flex gap-2">
+                    <input v-model="row.from" class="min-w-0 flex-1 bg-gray-800 rounded-lg px-2 py-1 text-sm" placeholder="Было (Лента)" />
+                    <input v-model="row.to" maxlength="40" class="min-w-0 flex-1 bg-gray-800 rounded-lg px-2 py-1 text-sm" placeholder="Стало" />
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="nameRows.push({ from: '', to: '' })">＋ Строка</button>
+                    <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="addNamePreset('Лента')">Лента</button>
+                    <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="addNamePreset('Профиль')">Профиль</button>
+                    <button class="px-3 py-1 rounded-lg bg-pink-600 text-sm" @click="saveNames">Сохранить и перезапустить</button>
+                  </div>
+                </div>
                 <p class="text-xs text-gray-500 px-3">Жест работает, только если включён переключатель выше (двойное нажатие, свайпы). Долгое нажатие на видео по умолчанию перематывает.</p>
 
                 <!-- Feedback animations over a post's media -->
@@ -1133,6 +1147,7 @@ const OPTIONAL_SOURCES = [
 /* global __APP_VERSION__, __APP_BUILD__ */
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
+import { loadCustomNames, saveCustomNames } from '../i18n/index.js';
 import { getUiVersion, setUiVersion } from '../services/uiVersion';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
 import { translateEnabled, setTranslateEnabled } from '../services/tagTranslate';
@@ -1192,6 +1207,7 @@ export default {
       gridActionList: GRID_ACTIONS,
       httpVersion: getHttpVersion(),
       uiVersion: getUiVersion(),
+      nameRows: (() => { const r = Object.entries(loadCustomNames()).map(([from, to]) => ({ from, to })); return r.length ? r : [{ from: '', to: '' }]; })(),
       localActiveSources: [],
       showAddSource: false,
       newSource: { name: '', url: '', type: 'gelbooru' },
@@ -1503,6 +1519,13 @@ export default {
     gestureActionOf(id) { return actionFor(this.gestureActions, id); },
     setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
     toggleTranslate() { this.translateTags = !this.translateTags; setTranslateEnabled(this.translateTags); },
+    addNamePreset(from) { if (!this.nameRows.some(r => r.from === from)) this.nameRows.push({ from, to: '' }); },
+    saveNames() {
+      const obj = {};
+      for (const r of this.nameRows) if (r.from.trim() && r.to.trim()) obj[r.from.trim()] = r.to.trim();
+      saveCustomNames(obj);
+      window.location.reload();
+    },
     onUiVersion() { setUiVersion(this.uiVersion); },
     onHttpVersion() { setHttpVersion(this.httpVersion); },
     addOptionalSource(o) {

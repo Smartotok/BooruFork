@@ -514,3 +514,15 @@ describe('same art is not a duplicate of itself', () => {
     expect(nd(mk(1), mk(2))).toBe(true);
   });
 });
+
+import { t as tr, saveCustomNames as scn } from '../src/i18n/index.js';
+describe('own names', () => {
+  it('renames a label', () => {
+    const store = {};
+    globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+    scn({ Feed: 'Мои арты', Лента: 'Мои арты' });
+    expect(tr('Лента')).toBe('Мои арты');
+    scn({});
+    expect(tr('Лента')).not.toBe('Мои арты');
+  });
+});
