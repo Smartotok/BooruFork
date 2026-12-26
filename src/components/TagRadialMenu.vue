@@ -12,7 +12,7 @@
           v-for="(item, i) in items"
           :key="item.id"
           type="button"
-          class="absolute -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-gray-800 border border-gray-600 active:bg-pink-600 text-white flex flex-col items-center justify-center shadow-lg"
+          class="absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-gray-800 border border-gray-600 active:bg-pink-600 text-white flex flex-col items-center justify-center shadow-lg"
           :style="{ left: pos[i].x + 'px', top: pos[i].y + 'px' }"
           :data-tag-action="item.id"
           @click="$emit('pick', item.id)"
@@ -26,9 +26,9 @@
 </template>
 
 <script>
-import { TAG_ACTIONS, ARTIST_ACTION, FAVORITE_TAG_ACTION } from '../services/tagActions';
+import { TAG_ACTIONS, ARTIST_ACTION, FAVORITE_TAG_ACTION, CAP_ACTION } from '../services/tagActions';
 
-const RADIUS = 96;
+const RADIUS = 104;
 const EDGE = RADIUS + 44;
 
 export default {
@@ -41,7 +41,7 @@ export default {
   },
   emits: ['pick', 'close'],
   computed: {
-    items() { return [...TAG_ACTIONS, this.artist ? ARTIST_ACTION : FAVORITE_TAG_ACTION]; },
+    items() { return [...TAG_ACTIONS, this.artist ? ARTIST_ACTION : FAVORITE_TAG_ACTION, CAP_ACTION]; },
     // Keep the whole circle on the screen
     cx() { return Math.min(Math.max(this.x, EDGE), Math.max(EDGE, window.innerWidth - EDGE)); },
     cy() { return Math.min(Math.max(this.y, EDGE), Math.max(EDGE, window.innerHeight - EDGE)); },

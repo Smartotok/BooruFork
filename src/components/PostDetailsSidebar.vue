@@ -147,6 +147,7 @@ import TagRadialMenu from './TagRadialMenu.vue';
 import StorageService from '../services/StorageService';
 import { setChangeSource } from '../services/changeLog';
 import RecommendationSystem from '../services/RecommendationSystem';
+import { cycleCap, CAP_LEVELS } from '../services/tagCaps';
 import { nextTagLists, toggleFavoriteArtist, toggleFavoriteTag, TAG_ACTION_MESSAGES } from '../services/tagActions';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
@@ -268,6 +269,12 @@ export default {
       if (!menu) return;
       const { tag } = menu;
       const pseudoEvent = { clientX: menu.x, clientY: menu.y };
+      if (action === 'cap') {
+        const lv = cycleCap(tag);
+        const info = CAP_LEVELS.find(l => l.level === lv);
+        this.showTagPop(lv ? `⬇ «${tag}»: ${info.label}` : `«${tag}»: без ограничений`, pseudoEvent);
+        return;
+      }
       if (action === 'favoriteArtist') {
         try {
           const prefs = (await StorageService.getPreferences()) || {};

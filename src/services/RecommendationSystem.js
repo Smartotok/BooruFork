@@ -12,6 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
+import { applyTagCaps } from './tagCaps.js';
 import { loadRatedKeySet } from './ratedKeys.js';
 import { nearDupesEnabled, dropNearDuplicates } from './nearDuplicates.js';
 import { recordPerf } from './errorLog.js';
@@ -459,7 +460,8 @@ class RecommendationSystem {
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {
     const startedAt = Date.now();
-    const feed = await this._curatedFeed(fetchFunction, options);
+    let feed = await this._curatedFeed(fetchFunction, options);
+    try { feed = applyTagCaps(feed); } catch { /* optional */ }
     try { recordPerf('лента', Date.now() - startedAt, `${feed ? feed.length : 0} артов`); } catch { /* optional */ }
     return feed;
   }

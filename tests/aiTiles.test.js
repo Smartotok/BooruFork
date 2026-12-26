@@ -543,3 +543,12 @@ describe('AI tag translation', () => {
     m.setAiTranslateEnabled(false);
   });
 });
+
+describe('tag caps', () => {
+  it('limits a capped tag per batch', async () => {
+    const { applyTagCaps } = await import('../src/services/tagCaps.js');
+    const posts = Array.from({ length: 6 }, (_, i) => ({ id: i, tag_string: i < 5 ? 'miku a' : 'b' }));
+    expect(applyTagCaps(posts, { miku: 2 }).length).toBe(2);
+    expect(applyTagCaps(posts, { miku: 1 }).filter(p => p.tag_string.includes('miku')).length).toBe(3);
+  });
+});

@@ -5,6 +5,8 @@
 // Extra action shown only on artist tags
 export const ARTIST_ACTION = { id: 'favoriteArtist', icon: '⭐', label: 'Любимый' };
 
+export const CAP_ACTION = { id: 'cap', icon: '⬇', label: 'Реже' };
+
 export const FAVORITE_TAG_ACTION = { id: 'favoriteTag', icon: '💖', label: 'Любимый тег' };
 
 export const TAG_ACTIONS = [

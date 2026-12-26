@@ -8,7 +8,7 @@
       </div>
       <div class="flex flex-col gap-2 mt-3">
         <button v-if="artist" class="press text-left px-3 py-2 rounded-xl bg-red-900/60" @click="hideArtist">🚫 Скрыть художника «{{ pretty(artist) }}»</button>
-        <button v-for="c in characters" :key="c" class="press text-left px-3 py-2 rounded-xl bg-gray-800" @click="lower(c, 'персонажа')">👤 Реже персонаж «{{ pretty(c) }}»</button>
+        <button v-for="c in characters" :key="c" class="press text-left px-3 py-2 rounded-xl bg-gray-800" @click="cap(c)">👤 Реже персонаж «{{ pretty(c) }}» (оставить любимым)</button>
         <div v-if="tags.length" class="flex flex-wrap gap-2 pt-1">
           <button v-for="t in tags" :key="t" class="press px-3 py-1.5 rounded-full text-sm bg-gray-800 border border-gray-700" @click="lower(t, 'тег')">⬇ {{ pretty(t) }}</button>
         </div>
@@ -24,6 +24,7 @@ import RecommendationSystem from '../services/RecommendationSystem';
 import ReportService from '../services/ReportService';
 import { nextTagLists } from '../services/tagActions';
 import { setChangeSource } from '../services/changeLog';
+import { cycleCap, CAP_LEVELS } from '../services/tagCaps.js';
 import { lessLikeThisOptions } from '../services/lessLikeThis.js';
 
 export default {
@@ -50,6 +51,7 @@ export default {
       RecommendationSystem.updateUserProfile().catch(() => {});
       this.finish(`Ставлю реже: ${what} «${this.pretty(tag)}».`);
     },
+    cap(tag) { const lv = cycleCap(tag); const info = CAP_LEVELS.find(l => l.level === lv); this.done = lv ? `«${this.pretty(tag)}»: ${info.label}. Нажмите ещё раз, чтобы строже.` : `«${this.pretty(tag)}»: без ограничений.`; },
     finish(text) { this.done = text; setTimeout(() => this.$emit('close'), 1100); },
   },
 };
