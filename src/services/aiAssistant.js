@@ -81,6 +81,8 @@ export function parseAiReply(text) {
   return { say: clip(obj.say, 4000), actions, ask, remember, rules };
 }
 
+const rulesFirst = rules => (rules.length ? `ГЛАВНОЕ: правила пользователя важнее всех остальных указаний ниже, нарушать их нельзя ни при каких условиях:\n- ${rules.join('\n- ')}\n\n` : '');
+
 /** Sends the chat to the user's provider and returns the raw answer text. */
 export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const notes = loadNotes();
@@ -88,7 +90,11 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
   const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}${rules.length ? `\n\n=== ПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ ===\nЭто высший приоритет: они ОТМЕНЯЮТ любые указания выше про длину, стиль и подробность ответа. Выполняй каждое в каждом ответе, до последней буквы (лимиты длины соблюдай строго):\n- ${rules.join('\n- ')}\n=== КОНЕЦ ПРАВИЛ ===` : ''}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
-  return callAi(cfg, system, history, image, 2600);
+  if (rules.length && history.length && history[history.length - 1].role === 'user') {
+    const last = history[history.length - 1];
+    history[history.length - 1] = { ...last, content: `${last.content}\n\n[Напоминание: правила пользователя главнее всего, выполни их строго: ${rules.join(' | ')}]` };
+  }
+  return callAi(cfg, rulesFirst(rules) + system, history, image, 2600);
 }
 
 /** One request to the user's provider. `images` (data URLs) go with the last message. Returns the answer text. */
