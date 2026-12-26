@@ -183,7 +183,7 @@ import { needsRefererProxy } from '../services/mediaUrl.js';
 import { seenKeys, allProfilesSeenKeys } from '../services/seenIds.js';
 import PagePager from '../components/PagePager.vue';
 import { isQuietActive } from '../services/quietHours.js';
-import { cachePost, prefetchPosts, isOffline, loadOfflinePosts } from '../services/offlineCache.js';
+import { cachePost, prefetchPosts, warmImages, isOffline, loadOfflinePosts } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
 import StorageService from '../services/StorageService';
@@ -976,6 +976,7 @@ export default {
             if (this.feedDisposed || this.currentPostKey !== currentPostKey) return;
             StorageService.trackPostView(currentPost.id, currentPost, currentPost.source).catch(() => {});
           }, 700);
+          try { const w = this.posts.indexOf(currentPost); if (w >= 0) warmImages(this.posts.slice(w + 1, w + 3)); } catch { /* optional */ }
           if (useSettingsStore().offlineCache) {
             cachePost(currentPost);
             const at = this.posts.indexOf(currentPost);

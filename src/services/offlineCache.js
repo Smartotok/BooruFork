@@ -86,3 +86,16 @@ export async function clearOfflineCache() {
   if (!hasCaches()) return;
   try { await caches.delete(cacheName()); } catch { /* ignore */ }
 }
+
+/** Warm the browser's own image cache for the next arts so a swipe shows them at once. */
+const warmed = new Set();
+export function warmImages(posts) {
+  if (typeof Image === 'undefined') return;
+  for (const post of posts || []) {
+    const url = imageUrlOf(post);
+    if (!url || warmed.has(url) || /\.(mp4|webm)(\?|$)/i.test(url)) continue;
+    warmed.add(url);
+    if (warmed.size > 200) warmed.clear();
+    try { const im = new Image(); im.decoding = 'async'; im.src = url; } catch { /* optional */ }
+  }
+}
