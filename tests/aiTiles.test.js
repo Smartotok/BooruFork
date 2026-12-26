@@ -533,3 +533,13 @@ describe('AI hub', () => {
     expect(src).toContain("'/profile/ai'");
   });
 });
+
+describe('AI tag translation', () => {
+  it('switch is off by default and can be turned on', async () => {
+    const m = await import('../src/services/tagTranslate.js');
+    expect(m.aiTranslateEnabled()).toBe(false);
+    m.setAiTranslateEnabled(true);
+    expect(m.aiTranslateEnabled()).toBe(true);
+    m.setAiTranslateEnabled(false);
+  });
+});

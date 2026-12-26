@@ -16,6 +16,30 @@ export function setTranslateEnabled(on) {
   try { localStorage.setItem(SWITCH_KEY, on ? 'on' : 'off'); } catch { /* ignore */ }
 }
 
+const AI_SWITCH_KEY = 'booru-translate-tags-ai';
+export function aiTranslateEnabled() {
+  try { return localStorage.getItem(AI_SWITCH_KEY) === 'on'; } catch { return false; }
+}
+export function setAiTranslateEnabled(on) {
+  try { localStorage.setItem(AI_SWITCH_KEY, on ? 'on' : 'off'); } catch { /* ignore */ }
+}
+
+/** Asks the user's AI for English booru tags. Returns Map(original -> tag); empty when unavailable. */
+async function aiTranslate(texts) {
+  const out = new Map();
+  try {
+    const ai = await import('./aiAssistant.js');
+    const cfg = ai.loadAiConfig();
+    if (!cfg || !cfg.key) return out;
+    const system = 'Переведи теги артов (booru) на английский. Верни ТОЛЬКО JSON-массив строк той же длины и в том же порядке: английский тег в нижнем регистре, слова через _, как на Danbooru. Если это имя персонажа или автора, дай общепринятую латинскую запись.';
+    const raw = await ai.callAi(cfg, system, [{ role: 'user', content: JSON.stringify(texts) }], '', 1500);
+    const m = String(raw || '').match(/\[[\s\S]*\]/);
+    const arr = m ? JSON.parse(m[0]) : [];
+    if (Array.isArray(arr) && arr.length === texts.length) texts.forEach((t, k) => { const v = asTag(arr[k]); if (v) out.set(t, v); });
+  } catch { /* fall back to the translator */ }
+  return out;
+}
+
 let cache = null;
 function load() {
   if (cache) return cache;
@@ -66,6 +90,16 @@ export async function translateMany(texts, { from = 'auto', to = 'en' } = {}) {
   }
   // A batch whose answer does not line up (the translator merged or split lines) is retried in halves,
   // down to single tags, so one odd tag does not leave 25 tags untranslated.
+  if (todo.length && to === 'en' && aiTranslateEnabled()) {
+    const left = [];
+    for (let i = 0; i < todo.length; i += 40) {
+      const part = todo.slice(i, i + 40);
+      const got = await aiTranslate(part);
+      for (const t of part) { const v = got.get(t); if (v) { out.set(t, v); store[`${from}|${to}|${t}`] = v; } else left.push(t); }
+    }
+    todo.length = 0; todo.push(...left);
+    save();
+  }
   const run = async part => {
     let lines = null, failed = false;
     for (let attempt = 0; attempt < 2; attempt++) {

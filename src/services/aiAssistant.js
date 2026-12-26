@@ -239,6 +239,11 @@ export function describeMarks(marks) {
 }
 
 // Standing rules the user gave ("if I ask whether I like an art and you think so, remember it...")
+/** The saved AI provider settings of the current profile (key, model, ...). */
+export function loadAiConfig() {
+  try { return { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(profileKey('booru-ai-config')) || '{}') }; } catch { return null; }
+}
+
 const RULES_KEY = () => profileKey('booru-ai-rules');
 export const MAX_RULES = 20;
 export function loadRules() {

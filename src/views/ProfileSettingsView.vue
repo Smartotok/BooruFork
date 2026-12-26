@@ -963,6 +963,15 @@
                 <span class="inline-block h-4 w-4 transform rounded-full bg-white transition" :class="translateTags ? 'translate-x-6' : 'translate-x-1'"></span>
               </div>
             </div>
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleAiTranslate">
+              <div class="flex flex-col pr-3">
+                <label class="font-medium cursor-pointer">Перевод тегов через ИИ</label>
+                <span class="text-sm text-gray-400">Все иностранные теги (Pixiv и др.) переводит ваш ИИ в английские booru-теги. Перевод запоминается навсегда. Тратит запросы вашего ключа</span>
+              </div>
+              <div class="relative inline-flex h-6 w-11 items-center rounded-full shrink-0" :class="aiTranslate ? 'bg-pink-600' : 'bg-gray-600'">
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition" :class="aiTranslate ? 'translate-x-6' : 'translate-x-1'"></span>
+              </div>
+            </div>
             <!-- Debug Mode -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleDebugMode">
               <div class="flex flex-col">
@@ -1150,7 +1159,7 @@ import { useSettingsStore } from '../stores/settings';
 import { loadCustomNames, saveCustomNames } from '../i18n/index.js';
 import { getUiVersion, setUiVersion } from '../services/uiVersion';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
-import { translateEnabled, setTranslateEnabled } from '../services/tagTranslate';
+import { translateEnabled, setTranslateEnabled, aiTranslateEnabled, setAiTranslateEnabled } from '../services/tagTranslate';
 import { GESTURE_ACTIONS, GRID_ACTIONS, GESTURE_NAMES, actionFor } from '../services/gestureActions';
 import { useInteractionsStore } from '../stores/interactions';
 import { usePlayerStore } from '../stores/player';
@@ -1202,6 +1211,7 @@ export default {
       predefinedSources: DEFAULT_SOURCES.map(s => ({ ...s })),
       optionalSources: OPTIONAL_SOURCES,
       translateTags: translateEnabled(),
+      aiTranslate: aiTranslateEnabled(),
       gestureNames: GESTURE_NAMES,
       gestureActionList: GESTURE_ACTIONS,
       gridActionList: GRID_ACTIONS,
@@ -1518,6 +1528,7 @@ export default {
     },
     gestureActionOf(id) { return actionFor(this.gestureActions, id); },
     setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
+    toggleAiTranslate() { this.aiTranslate = !this.aiTranslate; setAiTranslateEnabled(this.aiTranslate); },
     toggleTranslate() { this.translateTags = !this.translateTags; setTranslateEnabled(this.translateTags); },
     addNamePreset(from) { if (!this.nameRows.some(r => r.from === from)) this.nameRows.push({ from, to: '' }); },
     saveNames() {
