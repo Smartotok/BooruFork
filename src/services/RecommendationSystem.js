@@ -403,17 +403,19 @@ class RecommendationSystem {
 
   applyContentFilters(posts, { blacklist = [], selectedRatings = [] } = {}) {
     const ratingCodes = new Set(selectedRatings.map(rating => RATING_CODES[rating] || rating));
-    let allowed = this.applyClientSideFilters(posts, { blacklist });
-    if (this.hideChildPosts !== false) allowed = allowed.filter(post => !post.parent_id);
-    if (useSettingsStore().onlyFavoriteTags && this.favoriteTags && this.favoriteTags.length) allowed = allowed.filter(post => hasFavoriteTag(post, this.favoriteTags));
-    if (this.minScore > 0) allowed = allowed.filter(post => !Number.isFinite(Number(post.score)) || Number(post.score) >= this.minScore);
-    if (this.ratedKeys && this.ratedKeys.size) allowed = allowed.filter(post => !this.isRated(post));
+    const d = this._dropped || (this._dropped = {});
+    const step = (name, list, fn) => { const out = fn(list); const n = list.length - out.length; if (n > 0) d[name] = (d[name] || 0) + n; return out; };
+    let allowed = step('чёрный список', posts, l => this.applyClientSideFilters(l, { blacklist }));
+    if (this.hideChildPosts !== false) allowed = step('дочерние', allowed, l => l.filter(post => !post.parent_id));
+    if (useSettingsStore().onlyFavoriteTags && this.favoriteTags && this.favoriteTags.length) allowed = step('не любимые теги', allowed, l => l.filter(post => hasFavoriteTag(post, this.favoriteTags)));
+    if (this.minScore > 0) allowed = step('низкий счёт', allowed, l => l.filter(post => !Number.isFinite(Number(post.score)) || Number(post.score) >= this.minScore));
+    if (this.ratedKeys && this.ratedKeys.size) allowed = step('уже оценены', allowed, l => l.filter(post => !this.isRated(post)));
     if (this.tagRules && this.tagRules.length) {
-      allowed = allowed.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules));
+      allowed = step('правила тегов', allowed, l => l.filter(post => passesRules(new Set(String(post.tag_string || '').split(' ')), this.tagRules)));
     }
-    if (nearDupesEnabled()) allowed = dropNearDuplicates(allowed);
+    if (nearDupesEnabled()) allowed = step('похожие', allowed, l => dropNearDuplicates(l));
     if (ratingCodes.size === 0) return allowed;
-    return allowed.filter(post => !post.rating || ratingCodes.has(RATING_CODES[post.rating] || post.rating));
+    return step('рейтинг', allowed, l => l.filter(post => !post.rating || ratingCodes.has(RATING_CODES[post.rating] || post.rating)));
   }
 
   /**
@@ -460,6 +462,7 @@ class RecommendationSystem {
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {
     const startedAt = Date.now();
+    this._dropped = {};
     // A slow ranked batch must not keep the user waiting: after a few seconds the next arts
     // come from a plain quick fetch, while the ranked batch keeps filling the candidate pool.
     let feed;
@@ -480,7 +483,7 @@ class RecommendationSystem {
       } else feed = first;
     }
     try { feed = applyTagCaps(feed); } catch { /* optional */ }
-    try { recordPerf('лента', Date.now() - startedAt, `${feed ? feed.length : 0} артов`); } catch { /* optional */ }
+    try { recordPerf('лента', Date.now() - startedAt, `${feed ? feed.length : 0} артов${Object.keys(this._dropped || {}).length ? '; отсеяно: ' + Object.entries(this._dropped).map(([k, v]) => `${k} ${v}`).join(', ') : ''}`); } catch { /* optional */ }
     return feed;
   }
 

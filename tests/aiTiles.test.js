@@ -559,3 +559,14 @@ describe('tag conflicts', () => {
     expect(findConflicts(['a', 'b'], ['b', 'c'])).toEqual(['b']);
   });
 });
+
+describe('post notes', () => {
+  it('saves and clears a note', async () => {
+    const { setPostNote, getPostNote } = await import('../src/services/postNotes.js');
+    const post = { id: 7, source: 'x' };
+    setPostNote(post, ' hi ');
+    expect(getPostNote(post)).toBe('hi');
+    setPostNote(post, '');
+    expect(getPostNote(post)).toBe('');
+  });
+});

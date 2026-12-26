@@ -360,6 +360,8 @@
         @ai="m => { showMoreMenu = false; aiMode = m }"
         @collection="showMoreMenu = false; showCollectionPick = true"
         @less="showMoreMenu = false; showLess = true"
+        @note="showMoreMenu = false; editPostNote()"
+        @sameAuthor="showMoreMenu = false; openSameAuthor()"
       />
       <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
@@ -451,6 +453,7 @@ import CloudflareVerifyBanner from './components/CloudflareVerifyBanner.vue';
 import PluginSlot from './components/plugins/PluginSlot.vue';
 import PluginNotices from './components/plugins/PluginNotices.vue';
 import LessLikeThisSheet from './components/LessLikeThisSheet.vue';
+import { getPostNote, setPostNote } from './services/postNotes.js';
 import { addToWatchLater } from './services/collections.js';
 import ReportService from './services/ReportService.js';
 import { warmUp } from './services/warmup.js';
@@ -963,6 +966,17 @@ export default {
     },
     onPostDownloadRequest(post) {
       if (post) this.downloadPostFile(post, 'liked');
+    },
+    editPostNote() {
+      const post = this.currentPost;
+      if (!post) return;
+      const text = window.prompt('Заметка к арту (пусто — удалить):', getPostNote(post));
+      if (text !== null) setPostNote(post, text);
+    },
+    openSameAuthor() {
+      const post = this.currentPost;
+      const artist = String((post && post.tag_string_artist) || '').split(' ').filter(Boolean)[0];
+      if (artist) this.$router.push({ name: 'Browse', query: { tags: artist, title: artist.replace(/_/g, ' ') } });
     },
     async onPostLaterRequest(post) {
       if (post) await addToWatchLater(post);

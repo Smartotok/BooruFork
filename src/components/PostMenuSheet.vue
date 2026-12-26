@@ -58,7 +58,7 @@ export default {
     post: { type: Object, default: null },
     slideshow: { type: Boolean, default: false },
   },
-  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen', 'ai', 'collection', 'download', 'less'],
+  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen', 'ai', 'collection', 'download', 'less', 'note', 'sameAuthor'],
   data() {
     return { favorited: null, vote: 0, busy: false, notice: '', noticeError: false, adapter: null };
   },
@@ -104,6 +104,8 @@ export default {
         { id: 'slideshow', icon: this.slideshow ? '⏹️' : '▶️', label: this.slideshow ? 'Остановить слайд-шоу' : 'Слайд-шоу' },
       );
       if (this.isDanbooru) items.push({ id: 'profile', icon: '👤', label: 'Профиль Danbooru' });
+      items.push({ id: 'note', icon: '📝', label: 'Заметка к арту' });
+      if (this.authorTag) items.push({ id: 'sameAuthor', icon: '🎨', label: 'Ещё арты этого автора' });
       items.push({ id: 'less', icon: '👎', label: 'Меньше такого…' });
       if (this.authorTag) items.push({ id: 'blockAuthor', icon: '🚫', label: `Скрыть автора «${this.authorTag.replace(/_/g, ' ')}»` });
       items.push({ id: 'settings', icon: '⚙️', label: 'Настройки' });
@@ -160,6 +162,8 @@ export default {
         }
         case 'collection': this.$emit('collection'); break;
         case 'less': this.$emit('less'); break;
+        case 'note': this.$emit('note'); break;
+        case 'sameAuthor': this.$emit('sameAuthor'); break;
         case 'ai': this.$emit('ai', 'chat'); break;
         case 'aiDislike': this.$emit('ai', 'dislike'); break;
         case 'aiLove': this.$emit('ai', 'love'); break;
