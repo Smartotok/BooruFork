@@ -361,8 +361,10 @@
         @collection="showMoreMenu = false; showCollectionPick = true"
         @less="showMoreMenu = false; showLess = true"
         @note="showMoreMenu = false; editPostNote()"
+        @why="showMoreMenu = false; showWhy = true"
         @sameAuthor="showMoreMenu = false; openSameAuthor()"
       />
+      <WhySheet v-if="showWhy && currentPost" :key="'w' + currentPost.id" :post="currentPost" @close="showWhy = false" />
       <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
       <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
@@ -453,6 +455,7 @@ import CloudflareVerifyBanner from './components/CloudflareVerifyBanner.vue';
 import PluginSlot from './components/plugins/PluginSlot.vue';
 import PluginNotices from './components/plugins/PluginNotices.vue';
 import LessLikeThisSheet from './components/LessLikeThisSheet.vue';
+import WhySheet from './components/WhySheet.vue';
 import { getPostNote, setPostNote } from './services/postNotes.js';
 import { addToWatchLater } from './services/collections.js';
 import ReportService from './services/ReportService.js';
@@ -473,6 +476,7 @@ export default {
   name: 'App',
   components: {
     LessLikeThisSheet,
+    WhySheet,
     Settings,
     Heart,
     ThumbsDown,
@@ -524,6 +528,7 @@ export default {
       aiMode: '',
       showCollectionPick: false,
       showLess: false,
+      showWhy: false,
       dislikeAskPost: null,
       lastDislikeAskAt: 0,
       showProfileStats: false,

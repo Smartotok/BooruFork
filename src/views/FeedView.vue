@@ -685,7 +685,8 @@ export default {
           console.log('Skipping fetch - recommendationSystem not yet initialized');
           return;
         }
-        const targetCount = 5;
+        // On Wi-Fi a bigger runway is fetched ahead
+        const targetCount = (typeof navigator !== 'undefined' && navigator.connection && navigator.connection.type === 'wifi' && !this.saveTraffic) ? 8 : 5;
         let attempts = 0;
         const maxAttempts = 15;
         // Each attempt already walks every strategy and paged fallback, so a
