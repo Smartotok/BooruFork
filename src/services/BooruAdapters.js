@@ -1973,10 +1973,13 @@ export class PixivAdapter extends BooruAdapter {
         const response = await httpFetch(url, { headers: this.headers() });
         if (!response.ok) return [];
         const json = await response.json();
-        return (json.candidates || [])
-            .map(entry => String(entry.tag_name || '').replace(/\s+/g, '_'))
-            .filter(Boolean)
-            .slice(0, limit);
+        const names = (json.candidates || [])
+            .map(entry => String(entry.tag_translation || entry.tag_name || '').replace(/\s+/g, '_'))
+            .filter(Boolean);
+        let map = new Map();
+        try { map = await englishTagMap(names); } catch { /* keep originals */ }
+        const out = [...new Set(names.map(n => map.get(n) || n))];
+        return out.sort((a, b) => /[^\u0000-\u007f]/.test(a) - /[^\u0000-\u007f]/.test(b)).slice(0, limit);
     }
 
     /** Every page of a multi-page artwork. */
