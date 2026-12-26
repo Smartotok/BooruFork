@@ -55,6 +55,19 @@
         <span class="text-sm" :class="publicOn ? 'text-emerald-400' : 'text-gray-500'">{{ publicOn ? 'вкл' : 'выкл' }}</span>
       </button>
       <router-link
+        to="/profile/extras"
+        class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-amber-600/20 flex items-center justify-center text-lg">🧰</div>
+          <div class="text-left">
+            <div class="font-medium">Ещё функции</div>
+            <div class="text-xs text-gray-400">Наборы настроек, группы тегов, умные сборки</div>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </router-link>
+      <router-link
         to="/profile/ai"
         class="w-full flex items-center justify-between p-4 bf-card bf-row hover:brightness-110 transition-colors group"
       >

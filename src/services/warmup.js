@@ -4,9 +4,11 @@
 import BooruService from './BooruService.js';
 import RecommendationSystem from './RecommendationSystem.js';
 import { recordPerf } from './errorLog.js';
+import { refreshAllSmart } from './smartCollections.js';
 import { useSettingsStore } from '../stores/settings';
 
 export async function warmUp() {
+  setTimeout(() => { refreshAllSmart().catch(() => {}); }, 20000);
   const steps = [
     () => BooruService.initialize(),
     () => RecommendationSystem.callWorker('refreshUserProfile', { sentAt: Date.now() }),

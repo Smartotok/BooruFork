@@ -12,7 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
-import { applyTagCaps } from './tagCaps.js';
+import { applyTagCaps, applyGroupCaps } from './tagCaps.js';
 import { loadRatedKeySet } from './ratedKeys.js';
 import { nearDupesEnabled, dropNearDuplicates } from './nearDuplicates.js';
 import { recordPerf } from './errorLog.js';
@@ -482,7 +482,7 @@ class RecommendationSystem {
         try { recordPerf('лента: быстрый запас', Date.now() - startedAt, `${quick.length} артов`); } catch { /* optional */ }
       } else feed = first;
     }
-    try { feed = applyTagCaps(feed); } catch { /* optional */ }
+    try { feed = applyGroupCaps(applyTagCaps(feed)); } catch { /* optional */ }
     try { recordPerf('лента', Date.now() - startedAt, `${feed ? feed.length : 0} артов${Object.keys(this._dropped || {}).length ? '; отсеяно: ' + Object.entries(this._dropped).map(([k, v]) => `${k} ${v}`).join(', ') : ''}`); } catch { /* optional */ }
     return feed;
   }

@@ -41,3 +41,30 @@ export function applyTagCaps(posts, caps = loadCaps(), rand = Math.random) {
   }
   return dropped.size ? posts.filter(p => !dropped.has(p)) : posts;
 }
+
+// Groups: several tags share one limit ("miku, luka, rin: no more than 1 of 10 together")
+const GKEY = () => profileKey('booru-tag-groups');
+export function loadGroups() {
+  try { const l = JSON.parse(localStorage.getItem(GKEY()) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; }
+}
+export function saveGroups(list) { try { localStorage.setItem(GKEY(), JSON.stringify(list.slice(0, 20))); } catch { /* ignore */ } }
+
+/** Pure: like applyTagCaps, but every group counts its tags together. */
+export function applyGroupCaps(posts, groups = loadGroups(), rand = Math.random) {
+  if (!groups.length || !Array.isArray(posts)) return posts;
+  const used = new Map();
+  const dropped = new Set();
+  groups.forEach((g, gi) => {
+    const lv = CAP_LEVELS.find(l => l.level === g.level);
+    const tags = new Set(g.tags || []);
+    if (!lv || !tags.size) return;
+    for (const post of posts) {
+      if (dropped.has(post)) continue;
+      if (!String(post.tag_string || '').split(' ').some(t => tags.has(t))) continue;
+      const n = used.get(gi) || 0;
+      if (n >= lv.max || (n === 0 && lv.chance < 1 && rand() > lv.chance)) { dropped.add(post); continue; }
+      used.set(gi, n + 1);
+    }
+  });
+  return dropped.size ? posts.filter(p => !dropped.has(p)) : posts;
+}

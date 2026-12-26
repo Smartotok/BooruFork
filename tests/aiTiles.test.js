@@ -580,3 +580,20 @@ describe('public mode', () => {
     expect(publicModeOn()).toBe(false);
   });
 });
+
+describe('groups, smart merge, compare', () => {
+  it('group cap counts tags together', async () => {
+    const { applyGroupCaps } = await import('../src/services/tagCaps.js');
+    const posts = [{ tag_string: 'a' }, { tag_string: 'b' }, { tag_string: 'a b' }, { tag_string: 'c' }];
+    expect(applyGroupCaps(posts, [{ tags: ['a', 'b'], level: 2 }]).length).toBe(2);
+  });
+  it('smart merge adds only new arts', async () => {
+    const { mergeFresh } = await import('../src/services/smartCollections.js');
+    const r = mergeFresh({ posts: [{ id: 1, source: 's' }] }, [{ id: 1, source: 's' }, { id: 2, source: 's' }]);
+    expect(r._added).toBe(1);
+  });
+  it('compare splits tags', async () => {
+    const { compareTags } = await import('../src/services/compare.js');
+    expect(compareTags({ tag_string: 'a b' }, { tag_string: 'b c' })).toEqual({ both: ['b'], onlyA: ['a'], onlyB: ['c'] });
+  });
+});

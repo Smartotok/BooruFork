@@ -362,8 +362,10 @@
         @less="showMoreMenu = false; showLess = true"
         @note="showMoreMenu = false; editPostNote()"
         @why="showMoreMenu = false; showWhy = true"
+        @compare="showMoreMenu = false; startCompare()"
         @sameAuthor="showMoreMenu = false; openSameAuthor()"
       />
+      <CompareSheet v-if="cmp" :a="cmp.a" :b="cmp.b" @close="cmp = null" />
       <WhySheet v-if="showWhy && currentPost" :key="'w' + currentPost.id" :post="currentPost" @close="showWhy = false" />
       <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
@@ -456,6 +458,8 @@ import PluginSlot from './components/plugins/PluginSlot.vue';
 import PluginNotices from './components/plugins/PluginNotices.vue';
 import LessLikeThisSheet from './components/LessLikeThisSheet.vue';
 import WhySheet from './components/WhySheet.vue';
+import CompareSheet from './components/CompareSheet.vue';
+import { markedForCompare, markForCompare, clearCompare } from './services/compare.js';
 import { getPostNote, setPostNote } from './services/postNotes.js';
 import { addToWatchLater } from './services/collections.js';
 import ReportService from './services/ReportService.js';
@@ -477,6 +481,7 @@ export default {
   components: {
     LessLikeThisSheet,
     WhySheet,
+    CompareSheet,
     Settings,
     Heart,
     ThumbsDown,
@@ -529,6 +534,7 @@ export default {
       showCollectionPick: false,
       showLess: false,
       showWhy: false,
+      cmp: null,
       dislikeAskPost: null,
       lastDislikeAskAt: 0,
       showProfileStats: false,
@@ -971,6 +977,12 @@ export default {
     },
     onPostDownloadRequest(post) {
       if (post) this.downloadPostFile(post, 'liked');
+    },
+    startCompare() {
+      const post = this.currentPost;
+      const first = markedForCompare();
+      if (!post) return;
+      if (first && first.id !== post.id) { this.cmp = { a: first, b: post }; clearCompare(); } else markForCompare(post);
     },
     editPostNote() {
       const post = this.currentPost;
@@ -1472,7 +1484,7 @@ export default {
       // so updating it any later (e.g. in a $route watcher) animates the
       // outgoing page with the previous navigation's direction.
       this.$router.beforeEach((to, from) => {
-        const profileDepth = { Profile: 0, ProfileSettings: 1, ProfileAnalytics: 1, AiHub: 1, Profiles: 1 };
+        const profileDepth = { Profile: 0, ProfileSettings: 1, ProfileAnalytics: 1, AiHub: 1, Extras: 1, Profiles: 1 };
         const fromDepth = profileDepth[from.name] ?? -1;
         const toDepth = profileDepth[to.name] ?? -1;
 

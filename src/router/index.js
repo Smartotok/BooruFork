@@ -9,6 +9,7 @@ import ProfileView from '../views/ProfileView.vue';
 import ProfileSettingsView from '../views/ProfileSettingsView.vue';
 import ProfileAnalyticsView from '../views/ProfileAnalyticsView.vue';
 import AiHubView from '../views/AiHubView.vue';
+import ExtrasView from '../views/ExtrasView.vue';
 import RecommendationSettingsView from '../views/RecommendationSettingsView.vue';
 import ForYouView from '../views/ForYouView.vue';
 import MyCollectionsView from '../views/MyCollectionsView.vue';
@@ -71,6 +72,11 @@ const routes = [
     path: '/profile/offline',
     name: 'OfflineSaved',
     component: OfflineView,
+  },
+  {
+    path: '/profile/extras',
+    name: 'Extras',
+    component: ExtrasView,
   },
   {
     path: '/profile/ai',

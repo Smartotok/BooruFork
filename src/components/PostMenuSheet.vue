@@ -39,6 +39,7 @@
 </template>
 
 <script>
+import { markedForCompare } from '../services/compare.js';
 import { setPendingSearch, similarTags } from '../services/searchSession.js';
 import { addToWatchLater } from '../services/collections.js';
 import { cachePost } from '../services/offlineCache.js';
@@ -58,7 +59,7 @@ export default {
     post: { type: Object, default: null },
     slideshow: { type: Boolean, default: false },
   },
-  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen', 'ai', 'collection', 'download', 'less', 'note', 'sameAuthor', 'why'],
+  emits: ['close', 'comments', 'tags', 'original', 'history', 'slideshow', 'settings', 'profile', 'fullscreen', 'ai', 'collection', 'download', 'less', 'note', 'sameAuthor', 'why', 'compare'],
   data() {
     return { favorited: null, vote: 0, busy: false, notice: '', noticeError: false, adapter: null };
   },
@@ -104,6 +105,7 @@ export default {
         { id: 'slideshow', icon: this.slideshow ? '⏹️' : '▶️', label: this.slideshow ? 'Остановить слайд-шоу' : 'Слайд-шоу' },
       );
       if (this.isDanbooru) items.push({ id: 'profile', icon: '👤', label: 'Профиль Danbooru' });
+      items.push({ id: 'compare', icon: '⚖️', label: markedForCompare() && markedForCompare().id !== (this.post && this.post.id) ? 'Сравнить с отмеченным' : 'Отметить для сравнения' });
       items.push({ id: 'why', icon: '🤔', label: 'Почему этот арт?' });
       items.push({ id: 'note', icon: '📝', label: 'Заметка к арту' });
       if (this.authorTag) items.push({ id: 'sameAuthor', icon: '🎨', label: 'Ещё арты этого автора' });
@@ -163,6 +165,7 @@ export default {
         }
         case 'collection': this.$emit('collection'); break;
         case 'less': this.$emit('less'); break;
+        case 'compare': this.$emit('compare'); break;
         case 'why': this.$emit('why'); break;
         case 'note': this.$emit('note'); break;
         case 'sameAuthor': this.$emit('sameAuthor'); break;
