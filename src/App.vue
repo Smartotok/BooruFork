@@ -1453,7 +1453,7 @@ export default {
       // so updating it any later (e.g. in a $route watcher) animates the
       // outgoing page with the previous navigation's direction.
       this.$router.beforeEach((to, from) => {
-        const profileDepth = { Profile: 0, ProfileSettings: 1, ProfileAnalytics: 1, Profiles: 1 };
+        const profileDepth = { Profile: 0, ProfileSettings: 1, ProfileAnalytics: 1, AiHub: 1, Profiles: 1 };
         const fromDepth = profileDepth[from.name] ?? -1;
         const toDepth = profileDepth[to.name] ?? -1;
 

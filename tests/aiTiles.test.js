@@ -526,3 +526,10 @@ describe('own names', () => {
     expect(tr('Лента')).not.toBe('Мои арты');
   });
 });
+
+describe('AI hub', () => {
+  it('route exists', async () => {
+    const src = (await import('node:fs')).readFileSync('src/router/index.js', 'utf8');
+    expect(src).toContain("'/profile/ai'");
+  });
+});

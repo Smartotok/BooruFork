@@ -188,7 +188,7 @@ const loadCfg = () => {
 export default {
   name: 'AiAssistantSheet',
   components: { AiTiles },
-  props: { post: { type: Object, default: null }, mode: { type: String, default: 'chat' } },
+  props: { post: { type: Object, default: null }, mode: { type: String, default: 'chat' }, preset: { type: String, default: '' } },
   emits: ['close'],
   data() {
     const cfg = loadCfg();
@@ -212,7 +212,7 @@ export default {
     marking() { this.toBottom(); },
     setup() { this.toBottom(); },
   },
-  mounted() { this.toBottom(); setTimeout(() => this.toBottom(), 350); },
+  mounted() { this.toBottom(); setTimeout(() => this.toBottom(), 350); if (this.preset && this.cfg.key) this.send(this.preset); },
   methods: {
     toBottom() { this.$nextTick(() => { const el = this.$refs.log; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }); },
     refreshUsage() { this.usage = usageTotals(readUsage()); },
