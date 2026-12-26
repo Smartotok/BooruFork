@@ -128,6 +128,27 @@
       </div>
 
       <label class="bf-card p-4 flex items-center justify-between gap-3 text-sm">
+        <span>Пауза ленты<span class="block text-xs text-gray-400">Новые арты не подгружаются (экономия трафика). То, что уже загружено, остаётся</span></span>
+        <input v-model="paused" type="checkbox" @change="savePaused" />
+      </label>
+
+      <label class="bf-card p-4 flex items-center justify-between gap-3 text-sm">
+        <span>Размер офлайн-кэша<span class="block text-xs text-gray-400">Сколько артов держать для работы без сети</span></span>
+        <select v-model="cacheMax" class="bg-gray-800 rounded-lg px-2 py-1" @change="saveCacheMax">
+          <option v-for="n in cacheLimits" :key="n" :value="n">{{ n }} артов</option>
+        </select>
+      </label>
+
+      <div v-if="conflicts.length" class="bf-card p-4 space-y-2 text-sm">
+        <div class="font-medium text-yellow-300">Противоречия: тег и в «нравится», и в «не нравится»</div>
+        <div v-for="t in conflicts" :key="t" class="flex items-center gap-2">
+          <span class="flex-1 truncate">{{ t }}</span>
+          <button class="px-2 py-1 rounded-lg bg-green-700" @click="keepLiked(t)">Нравится</button>
+          <button class="px-2 py-1 rounded-lg bg-red-700" @click="keepDisliked(t)">Не нравится</button>
+        </div>
+      </div>
+
+      <label class="bf-card p-4 flex items-center justify-between gap-3 text-sm">
         <span>Скрывать почти одинаковые арты<span class="block text-xs text-gray-400">Репосты и «версии» одного арта (тот же автор, персонажи и почти те же теги) не идут подряд</span></span>
         <input v-model="nearDupes" type="checkbox" @change="saveNearDupes" />
       </label>
@@ -169,6 +190,9 @@
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { nearDupesEnabled, setNearDupes } from '../services/nearDuplicates.js';
+import { isFeedPaused, setFeedPaused } from '../services/feedPause.js';
+import { CACHE_LIMITS, cacheLimit, setCacheLimit } from '../services/offlineCache.js';
+import { findConflicts } from '../services/tagConflicts.js';
 import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
@@ -183,14 +207,19 @@ export default {
   name: 'RecommendationSettingsView',
   components: { TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
-    return { nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
+    conflicts() { return findConflicts(this.liked, this.disliked); },
     shownLiked() { return this.all ? this.liked : this.liked.slice(0, this.CAP); },
     shownDisliked() { return this.all ? this.disliked : this.disliked.slice(0, this.CAP); },
   },
   mounted() { return this.loadPrefs(); },
   methods: {
+    savePaused() { setFeedPaused(this.paused); },
+    saveCacheMax() { setCacheLimit(Number(this.cacheMax)); },
+    keepLiked(tag) { this.disliked = this.disliked.filter(t => t !== tag); this.persist(); },
+    keepDisliked(tag) { this.liked = this.liked.filter(t => t !== tag); this.boosted = this.boosted.filter(t => t !== tag); this.persist(); },
     saveNearDupes() { setNearDupes(this.nearDupes); },
     saveCustom() { setCustom(this.custom.explore, this.custom.wildcard); },
     pickNovelty(id) { this.novelty = id; setNoveltyId(id); },

@@ -552,3 +552,10 @@ describe('tag caps', () => {
     expect(applyTagCaps(posts, { miku: 1 }).filter(p => p.tag_string.includes('miku')).length).toBe(3);
   });
 });
+
+describe('tag conflicts', () => {
+  it('finds tags in both lists', async () => {
+    const { findConflicts } = await import('../src/services/tagConflicts.js');
+    expect(findConflicts(['a', 'b'], ['b', 'c'])).toEqual(['b']);
+  });
+});

@@ -12,7 +12,13 @@ const hasCaches = () => typeof caches !== 'undefined';
 export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 /** Pure: drop the oldest entries beyond the limit. Entries are { key, at }. */
-export function overflowKeys(entries, max = MAX_CACHED) {
+export const CACHE_LIMITS = [50, 150, 300, 600];
+export function cacheLimit() {
+  try { const n = Number(localStorage.getItem('booru-offline-max')); return CACHE_LIMITS.includes(n) ? n : MAX_CACHED; } catch { return MAX_CACHED; }
+}
+export function setCacheLimit(n) { try { localStorage.setItem('booru-offline-max', String(n)); } catch { /* ignore */ } }
+
+export function overflowKeys(entries, max = cacheLimit()) {
   const sorted = [...entries].sort((a, b) => b.at - a.at);
   return sorted.slice(max).map(e => e.key);
 }

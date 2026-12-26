@@ -183,6 +183,7 @@ import { needsRefererProxy } from '../services/mediaUrl.js';
 import { seenKeys, allProfilesSeenKeys } from '../services/seenIds.js';
 import PagePager from '../components/PagePager.vue';
 import { isQuietActive } from '../services/quietHours.js';
+import { isFeedPaused } from '../services/feedPause.js';
 import { cachePost, prefetchPosts, warmImages, isOffline, loadOfflinePosts } from '../services/offlineCache.js';
 import { useInteractionsStore } from '../stores/interactions';
 import BooruService from '../services/BooruService';
@@ -750,7 +751,7 @@ export default {
           }).catch(() => {});
         }
 
-        while (newPosts.length < targetCount && attempts < maxAttempts && emptyAttempts < maxEmptyAttempts) {
+        while (!isFeedPaused() && newPosts.length < targetCount && attempts < maxAttempts && emptyAttempts < maxEmptyAttempts) {
           attempts++;
           
           const batch = await this.recommendationSystem.getCuratedExploreFeed(fetchFunction, {
