@@ -92,7 +92,14 @@ export default {
   mounted() {
     const wanted = takePendingSearch();
     if (wanted) { this.kindId = ''; this.tags = wanted; this.search(); return; }
-    if (last) { Object.assign(this, last); return; }
+    if (last) {
+      const { vm, scroll, ...rest } = last;
+      // The viewer may have loaded more arts through this screen's old instance
+      Object.assign(this, rest, vm ? { posts: vm.posts, page: vm.page, done: vm.done } : {});
+      const restore = () => { if (this.$el && this.$el.scrollTo) this.$el.scrollTo(0, scroll || 0); };
+      this.$nextTick(() => { restore(); setTimeout(restore, 120); });
+      return;
+    }
     const saved = loadState();
     if (saved && Array.isArray(saved.tags) && saved.tags.length) {
       this.kindId = saved.kindId || '';
@@ -111,7 +118,7 @@ export default {
     selectedSources() { this.persist(); },
   },
   beforeUnmount() {
-    last = { tags: this.tags, posts: this.posts, page: this.page, done: this.done, searched: this.searched, selectedSources: this.selectedSources };
+    last = { vm: this, scroll: this.$el && this.$el.scrollTop, tags: this.tags, posts: this.posts, page: this.page, done: this.done, searched: this.searched, selectedSources: this.selectedSources, sortId: this.sortId, kindId: this.kindId };
   },
   computed: {
     currentKind() { return SEARCH_KINDS.find(k => k.id === this.kindId) || SEARCH_KINDS[0]; },
