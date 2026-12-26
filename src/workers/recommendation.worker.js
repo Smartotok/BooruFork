@@ -118,8 +118,10 @@ export class RecommendationWorkerCore {
       this.dwellBaseline = new DwellBaseline(stored?.dwellBaseline);
       this.tagGraph = new GlobalTagGraph(stored?.tagGraph);
 
-      // Initialize ML components
-      await this._initializeML();
+      // The profile comes first: the feed ranks with it at once (plain scoring). The ML parts
+      // load in the background and the profile is rebuilt with them as soon as they are ready.
+      const mlStarted = Date.now();
+      this._initializeML().then(() => { this.mlInitMs = Date.now() - mlStarted; if (this.mlInitialized) this.profileDirty = true; }).catch(() => {});
 
       await this.updateUserProfile();
 
@@ -204,7 +206,7 @@ export class RecommendationWorkerCore {
 
   async _updateUserProfile() {
     const t0 = Date.now();
-    const stats = (this.profileStats = { mode: 'memory', rows: 0, memoryMs: 0, readMs: 0, learnMs: 0, backfill: false, saveMs: 0, saveError: '', prefsMs: 0, queuedMs: 0 });
+    const stats = (this.profileStats = { mode: 'memory', rows: 0, memoryMs: 0, readMs: 0, learnMs: 0, backfill: false, saveMs: 0, saveError: '', prefsMs: 0, queuedMs: 0, mlMs: this.mlInitMs || 0 });
     // Cleared before the awaits: an interaction stored mid-rebuild marks the
     // profile dirty again and is picked up by the next refresh.
     this.profileDirty = false;
