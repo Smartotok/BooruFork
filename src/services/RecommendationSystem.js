@@ -467,7 +467,14 @@ class RecommendationSystem {
           q = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '';
         } catch { q = ''; }
       }
-      const raw = await fetchFunction({ tags: q, page: 1 + Math.floor(Math.random() * (attempt + 1)) }, 40).catch(() => []);
+      // The booru itself filters by rating (and drops blacklisted tags in the spare slots),
+      // so the page comes back already clean instead of being sorted out on the phone
+      const codes = (ratings || []).map(r => RATING_CODES[r] || r);
+      const words = String(q).split(' ').filter(Boolean);
+      const spare = Math.max(0, (BooruService.getTagLimit ? BooruService.getTagLimit() : 2) - words.length);
+      if (spare) words.push(...[...new Set(black)].slice(0, spare).map(t => `-${t}`));
+      if (codes.length && codes.length < 4) words.push(`rating:${codes.join(',')}`);
+      const raw = await fetchFunction({ tags: words.join(' '), page: 1 + Math.floor(Math.random() * (attempt + 1)) }, 40).catch(() => []);
       const fresh = (raw || []).filter(p => !seen.has(`${p.source}|${p.id}`) && !existingPostIds.has(`${p.source}|${p.id}`) && !existingPostIds.has(String(p.id)));
       fresh.forEach(p => seen.add(`${p.source}|${p.id}`));
       out = out.concat(this.applyContentFilters(fresh, { blacklist: black, selectedRatings: ratings }));
