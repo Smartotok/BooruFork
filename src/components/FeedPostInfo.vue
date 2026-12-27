@@ -14,9 +14,9 @@
     <div v-if="post.offline" class="text-[11px] text-amber-300 mb-1">📴 Без интернета</div>
     <div class="flex items-center gap-2">
       <span class="shrink-0 w-5 h-5 rounded text-[11px] font-bold flex items-center justify-center" :class="rating.color" :title="rating.label">{{ rating.letter }}</span>
-      <span class="font-semibold text-sm truncate">{{ artist || 'Неизвестный автор' }}</span>
+      <span class="font-semibold text-sm truncate">{{ artist || 'Неизвестный автор' }}<span v-if="favArtist" class="text-amber-300"> ⭐</span></span>
     </div>
-    <div v-if="character" class="text-xs text-gray-300 truncate mt-0.5">{{ character }}</div>
+    <div v-if="character" class="text-xs text-gray-300 truncate mt-0.5">{{ character }}<span v-if="favChar" class="text-amber-300"> ⭐</span></div>
     <div class="flex items-center gap-3 text-xs text-gray-400 mt-1">
       <span>★ {{ post.score ?? 0 }}</span>
       <span v-if="post.fav_count != null">♥ {{ post.fav_count }}</span>
@@ -27,6 +27,7 @@
 
 <script>
 import { artistName, characterLine, ratingInfo, sourceLabel } from '../services/feedInfo';
+import { refreshFavMarks, isFavArtist, anyFavTag } from '../services/favMarks.js';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 
 export default {
@@ -34,7 +35,11 @@ export default {
   mixins: [liveCategoriesMixin],
   props: { post: { type: Object, required: true } },
   emits: ['open'],
+  data() { return { tick: 0 }; },
+  async mounted() { await refreshFavMarks(); this.tick++; },
   computed: {
+    favArtist() { void this.tick; return !!this.artist && isFavArtist(this.tagGroups.artist.split(/\s+/)[0]); },
+    favChar() { void this.tick; return anyFavTag(this.tagGroups.character); },
     artist() { return artistName({ tag_string_artist: this.tagGroups.artist }); },
     character() { return characterLine({ tag_string_character: this.tagGroups.character }); },
     rating() { return ratingInfo(this.post.rating); },

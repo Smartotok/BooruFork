@@ -109,6 +109,8 @@
         </div>
       </div>
 
+      <FavoriteShareCard />
+
       <div class="bf-card p-4 space-y-3">
         <h2 class="text-lg font-medium text-purple-300">Подкрутка ленты</h2>
         <p class="text-xs text-gray-400">Против «пузыря фильтров»: сколько в ленте нового. В балансе 70% точно в ваш вкус, 20% соседние темы и новые авторы, 10% случайное свежее и популярное. Одного автора подряд больше двух раз не будет.</p>
@@ -190,6 +192,7 @@
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { nearDupesEnabled, setNearDupes } from '../services/nearDuplicates.js';
+import FavoriteShareCard from '../components/FavoriteShareCard.vue';
 import { isFeedPaused, setFeedPaused } from '../services/feedPause.js';
 import { CACHE_LIMITS, cacheLimit, setCacheLimit } from '../services/offlineCache.js';
 import { findConflicts } from '../services/tagConflicts.js';
@@ -205,7 +208,7 @@ import ChangeLogCard from '../components/ChangeLogCard.vue';
 
 export default {
   name: 'RecommendationSettingsView',
-  components: { TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
+  components: { FavoriteShareCard, TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
     return { paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },

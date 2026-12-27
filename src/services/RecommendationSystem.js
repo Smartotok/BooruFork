@@ -14,6 +14,7 @@
 
 import { isLovedOnly, nextLovedBatch } from './lovedOnly.js';
 import { applyTagCaps, applyGroupCaps } from './tagCaps.js';
+import { applyShares } from './favoriteShare.js';
 import { loadRatedKeySet } from './ratedKeys.js';
 import { nearDupesEnabled, dropNearDuplicates } from './nearDuplicates.js';
 import { recordPerf } from './errorLog.js';
@@ -480,7 +481,7 @@ class RecommendationSystem {
       fresh.forEach(p => seen.add(`${p.source}|${p.id}`));
       out = out.concat(this.applyContentFilters(fresh, { blacklist: black, selectedRatings: ratings }));
     }
-    try { out = applyGroupCaps(applyTagCaps(out)); } catch { /* optional */ }
+    try { out = applyShares(applyGroupCaps(applyTagCaps(out))); } catch { /* optional */ }
     return out.sort(() => Math.random() - 0.5).slice(0, 10);
   }
 
@@ -512,7 +513,7 @@ class RecommendationSystem {
         try { recordPerf('лента: быстрый запас', Date.now() - startedAt, `${quick.length} артов`); } catch { /* optional */ }
       } else feed = first;
     }
-    try { feed = applyGroupCaps(applyTagCaps(feed)); } catch { /* optional */ }
+    try { feed = applyShares(applyGroupCaps(applyTagCaps(feed))); } catch { /* optional */ }
     try { recordPerf('лента', Date.now() - startedAt, `${feed ? feed.length : 0} артов${Object.keys(this._dropped || {}).length ? '; отсеяно: ' + Object.entries(this._dropped).map(([k, v]) => `${k} ${v}`).join(', ') : ''}`); } catch { /* optional */ }
     return feed;
   }

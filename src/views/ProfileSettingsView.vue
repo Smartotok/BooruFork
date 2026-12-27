@@ -337,7 +337,7 @@
                     <input type="checkbox" :checked="oneHand" class="pointer-events-none" />
                   </label>
                   <label class="flex items-center justify-between gap-3 py-1 text-sm cursor-pointer" @click.prevent="toggleEmoji">
-                    <span>Убрать эмодзи из подписей (перезапустит приложение)</span>
+                    <span>Убрать эмодзи в ленте и профиле (перезапустит приложение)</span>
                     <input type="checkbox" :checked="noEmoji" class="pointer-events-none" />
                   </label>
                   <label class="flex items-center justify-between gap-3 py-1 text-sm">

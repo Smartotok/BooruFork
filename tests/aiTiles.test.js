@@ -695,3 +695,13 @@ describe('ai chain', () => {
     expect(m.vendorOf({ model: 'deepseek/deepseek-flash-free' })).toBe('deepseek');
   });
 });
+
+describe('favorite share', () => {
+  it('moves extra posts of a capped author to the end', async () => {
+    const { applyShares } = await import('../src/services/favoriteShare.js');
+    const posts = Array.from({ length: 10 }, (_, i) => ({ id: i, tag_string_artist: i < 5 ? 'bob' : 'amy', tag_string: '' }));
+    const out = applyShares(posts, { artists: { bob: 20 }, tags: {} });
+    expect(out.slice(0, 5).filter(p => p.tag_string_artist === 'bob').length).toBeLessThanOrEqual(2);
+    expect(out.length).toBe(10);
+  });
+});

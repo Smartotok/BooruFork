@@ -56,9 +56,12 @@ export function setEmojiHidden(on) { try { localStorage.setItem(EMOJI_KEY, on ? 
 const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]+\s?/gu;
 let hideEmoji = emojiHidden();
 
+/** The "no emoji" switch only applies on the feed and the profile screens; everywhere else emoji stay. */
+function emojiScope() { try { const p = window.location.pathname.replace(/\/+$/, '') || '/'; return p === '/' || p === '/profile'; } catch { return true; } }
+
 export function t(text) {
   const out = tText(text);
-  if (!hideEmoji || typeof out !== 'string') return out;
+  if (!hideEmoji || typeof out !== 'string' || !emojiScope()) return out;
   const clean = out.replace(EMOJI_RE, '');
   return clean.trim() ? clean : out;
 }
