@@ -18,6 +18,10 @@
     </div>
     <div v-if="tab === 'dl'" class="px-4 pt-3 space-y-1">
       <button class="w-full py-2 rounded-xl bg-gray-800 text-sm" :disabled="scanBusy" @click="$refs.scanInput.click()">{{ scanBusy ? scanNote : '📂 Найти уже скачанные (выберите файлы из «Загрузки»)' }}</button>
+      <template v-if="nativeOk">
+        <button class="w-full py-2 rounded-xl bg-gray-800 text-sm" :disabled="scanBusy" @click="scanApp">🤖 Найти в папках приложения (Pictures, Movies, Download/Boorufork)</button>
+        <button class="w-full py-2 rounded-xl bg-gray-800 text-sm" :disabled="scanBusy" @click="scanFolder">📁 Выбрать папку и найти в ней</button>
+      </template>
       <input ref="scanInput" type="file" multiple accept="image/*,video/*" class="hidden" @change="scanFiles" />
       <p v-if="scanDone" class="text-xs text-gray-400">{{ scanDone }}</p>
     </div>
@@ -30,6 +34,7 @@
 <script>
 import { setSearchSession } from '../services/searchSession.js';
 import BooruService from '../services/BooruService';
+import { nativeFilesAvailable, listMedia, pickFolder, listFolder, rememberFolder } from '../services/nativeTools.js';
 import { loadDownloads, recordDownload } from '../services/downloadLog.js';
 import PostGrid from '../components/PostGrid.vue';
 import StorageService from '../services/StorageService';
@@ -47,7 +52,7 @@ export default {
       posts: [],
       q: '',
       tab: 'likes',
-      scanBusy: false, scanNote: '', scanDone: '',
+      nativeOk: nativeFilesAvailable(), scanBusy: false, scanNote: '', scanDone: '',
       dl: [],
     };
   },
@@ -73,6 +78,32 @@ export default {
     });
   },
   methods: {
+    async runScan(names) {
+      this.scanBusy = true; this.scanDone = '';
+      try {
+        const { matchFiles } = await import('../services/scanDownloads.js');
+        const res = await matchFiles(names.map(name => ({ name })), BooruService.adapters || [], (d, n) => { this.scanNote = `Ищу… ${d} из ${n}`; });
+        res.found.forEach(r => recordDownload(r.post));
+        this.dl = loadDownloads().reverse().map(x => x.post);
+        const byTags = res.found.filter(r => r.how === 'tags').length;
+        this.scanDone = `Файлов: ${names.length}. Найдено артов: ${res.found.length}${byTags ? ` (по тегам из названия: ${byTags}, менее точно)` : ''}. Не найдено: ${res.missed.length}.`;
+      } catch (err) { this.scanDone = 'Не удалось: ' + (err && err.message ? err.message : 'ошибка'); }
+      this.scanBusy = false;
+    },
+    async scanApp() {
+      const names = [];
+      for (const pre of ['Pictures/Boorufork/', 'Movies/Boorufork/', 'Download/Boorufork/', 'Download/BooruRamen/']) names.push(...listMedia(pre).map(f => f.name));
+      if (!names.length) { this.scanDone = 'В папках приложения ничего нет (или система не показывает файлы).'; return; }
+      await this.runScan([...new Set(names)]);
+    },
+    async scanFolder() {
+      const uri = await pickFolder();
+      if (!uri) return;
+      rememberFolder(uri);
+      const names = listFolder(uri).filter(f => !f.isDir && /^(image|video)\//.test(f.mime)).map(f => f.name);
+      if (!names.length) { this.scanDone = 'В этой папке нет картинок и видео.'; return; }
+      await this.runScan(names);
+    },
     async scanFiles(e) {
       const files = Array.from(e.target.files || []); e.target.value = '';
       if (!files.length) return;
