@@ -273,6 +273,20 @@
         <Settings class="h-6 w-6" />
       </button>
       
+      <div v-if="editBtn" class="fixed top-0 left-0 right-0 z-[60] bg-gray-900/95 border-b border-gray-700 p-3 text-sm flex flex-wrap items-center gap-2">
+        <span class="flex-1 min-w-[10rem]">Перетаскивайте кнопки куда нужно</span>
+        <button class="px-3 py-1 rounded-lg bg-gray-700" @click="newBtn.show = true">＋ Своя кнопка</button>
+        <button class="px-3 py-1 rounded-lg bg-gray-700" @click="resetButtons">Сбросить</button>
+        <button class="px-3 py-1 rounded-lg bg-pink-600" @click="editBtn = false">Готово</button>
+      </div>
+      <div v-if="newBtn.show" class="fixed inset-0 z-[70] bg-black/60 flex items-end">
+        <div class="w-full bg-gray-900 rounded-t-2xl p-4 space-y-2">
+          <div class="font-medium">Новая кнопка</div>
+          <div class="flex gap-2"><input v-model="newBtn.icon" maxlength="4" class="w-16 bg-gray-800 rounded-lg px-2 py-2 text-center text-xl" /><input v-model="newBtn.label" maxlength="10" class="flex-1 bg-gray-800 rounded-lg px-3 py-2 text-sm" placeholder="Подпись (до 10 букв)" /></div>
+          <select v-model="newBtn.action" class="w-full bg-gray-800 rounded-lg px-3 py-2 text-sm"><option v-for="a in customActions" :key="a.id" :value="a.id">{{ a.label }}</option></select>
+          <div class="flex gap-2"><button class="flex-1 py-2 rounded-xl bg-gray-700" @click="newBtn.show = false">Отмена</button><button class="flex-1 py-2 rounded-xl bg-pink-600" @click="createButton">Добавить</button></div>
+        </div>
+      </div>
       <!-- Floating post action buttons - repositioned to appear below sidebar but above content -->
       <div 
         class="fixed right-4 flex flex-col items-center gap-4 z-15" 
@@ -284,8 +298,9 @@
         <!-- Each action button can be hidden on its own (Profile > UI) -->
         <button 
           v-if="showLikeButton"
-          @click="onLikeClick(currentPost)"
-          @pointerdown="likePressStart" @pointerup="likePressEnd" @pointerleave="likePressEnd" @pointercancel="likePressEnd" @contextmenu.prevent
+          :style="btnStyle('like')"
+          @click="editBtn ? null : onLikeClick(currentPost)"
+          @pointerdown="editBtn ? dragStart($event, 'like') : likePressStart()" @pointerup="likePressEnd" @pointerleave="likePressEnd" @pointercancel="likePressEnd" @contextmenu.prevent
           class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-pink-600 transition-colors backdrop-blur-sm"
           :class="{ 'bg-pink-600': currentPost.liked }"
         >
@@ -295,7 +310,8 @@
         
         <button 
           v-if="showDislikeButton"
-          @click="toggleDislike(currentPost)"
+          :style="btnStyle('dislike')" @pointerdown="editBtn && dragStart($event, 'dislike')"
+          @click="editBtn ? null : toggleDislike(currentPost)"
           class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-gray-900 transition-colors backdrop-blur-sm"
           :class="{ 'bg-gray-700': currentPost.disliked }"
         >
@@ -305,7 +321,8 @@
         
         <button
           v-if="showFavoriteButton"
-          @click="toggleFavorite(currentPost)"
+          :style="btnStyle('favorite')" @pointerdown="editBtn && dragStart($event, 'favorite')"
+          @click="editBtn ? null : toggleFavorite(currentPost)"
           class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-yellow-600 transition-colors backdrop-blur-sm"
           :class="{ 'bg-yellow-600': currentPost.favorited }"
         >
@@ -314,11 +331,21 @@
         </button>
 
         <button
-          @click="showMoreMenu = true"
+          :style="btnStyle('menu')" @pointerdown="editBtn ? dragStart($event, 'menu') : menuPressStart()" @pointerup="menuPressEnd" @pointerleave="menuPressEnd" @pointercancel="menuPressEnd"
+          @click="onMenuClick"
           class="more-btn w-16 h-16 flex flex-col items-center justify-center rounded-2xl text-white backdrop-blur-sm"
         >
           <Sparkles class="h-6 w-6" />
           <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Меню</span>
+        </button>
+
+        <!-- Your own buttons -->
+        <button v-for="c in bl.custom" :key="c.id" :style="btnStyle(c.id)"
+          class="relative w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 backdrop-blur-sm"
+          @pointerdown="editBtn && dragStart($event, c.id)" @click="editBtn ? null : runCustom(c)">
+          <span class="text-2xl leading-none">{{ c.icon }}</span>
+          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">{{ c.label }}</span>
+          <span v-if="editBtn" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-xs flex items-center justify-center" @pointerdown.stop @click.stop="dropCustom(c.id)">✕</span>
         </button>
 
         <!-- Plugin buttons (api.ui.addToSlot('feed.actions')) -->
@@ -420,6 +447,8 @@
 </template>
 
 <script>
+import { loadLayout, saveLayout, setPos, addCustom, removeCustom, resetLayout, pinStyle, CUSTOM_ACTIONS } from './services/feedButtons.js';
+import { GESTURE_ACTIONS, EVENT_FOR_ACTION } from './services/gestureActions.js';
 import { applyAnim } from './services/animMode.js';
 import { startQuietHours } from './services/quietHours.js';
 import { scheduleJournal, flushJournal } from './services/likesJournal.js';
@@ -518,7 +547,7 @@ export default {
   },
   data() {
     return {
-      deadSources: [], breakDue: false, breakMinutes: 0, snoozeBreak,
+      bl: loadLayout(), editBtn: false, newBtn: { show: false, icon: '⚡', label: '', action: 'download' }, customActions: GESTURE_ACTIONS.filter(a => CUSTOM_ACTIONS.includes(a.id)), deadSources: [], breakDue: false, breakMinutes: 0, snoozeBreak,
       currentPost: null,
       currentVideoElement: null,
       showPostDetails: false,
@@ -1045,6 +1074,25 @@ export default {
       }
     },
     
+    btnStyle(id) { return pinStyle(this.bl, id); },
+    menuPressStart() { this._menuLong = false; clearTimeout(this._menuTimer); this._menuTimer = setTimeout(() => { this._menuLong = true; this.editBtn = true; }, 800); },
+    onMenuClick() { if (this.editBtn) return; if (this._menuLong) { this._menuLong = false; return; } this.showMoreMenu = true; },
+    menuPressEnd() { clearTimeout(this._menuTimer); },
+    dragStart(e, id) {
+      e.preventDefault();
+      const move = ev => { this.bl = setPos(this.bl, id, (ev.clientX / window.innerWidth) * 100, (ev.clientY / window.innerHeight) * 100); };
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); saveLayout(this.bl); };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    },
+    createButton() { this.bl = addCustom(this.bl, this.newBtn); saveLayout(this.bl); this.newBtn = { show: false, icon: '⚡', label: '', action: 'download' }; },
+    dropCustom(id) { this.bl = removeCustom(this.bl, id); saveLayout(this.bl); },
+    resetButtons() { this.bl = resetLayout(); saveLayout(this.bl); },
+    runCustom(c) {
+      const post = this.currentPost; if (!post) return;
+      if (c.action === 'menu') { this.showMoreMenu = true; return; }
+      if (c.action === 'ai') { this.aiMode = 'chat'; return; }
+      window.dispatchEvent(new CustomEvent('boorufork-post-action', { detail: { name: EVENT_FOR_ACTION[c.action], post } }));
+    },
     likePressStart() { this._likeLong = false; clearTimeout(this._likeTimer); this._likeTimer = setTimeout(() => { this._likeLong = true; if (this.currentPost) this.showCollectionPick = true; }, 550); },
     likePressEnd() { clearTimeout(this._likeTimer); },
     onLikeClick(post) { if (this._likeLong) { this._likeLong = false; return; } this.toggleLike(post); },
@@ -1544,6 +1592,8 @@ export default {
       this.applyFocusChrome();
       warmUp();
       setTimeout(() => { maybeUpdateNote(); }, 30000);
+      this._editEvt = () => { this.editBtn = true; };
+      window.addEventListener('boorufork-edit-buttons', this._editEvt);
       this._gridAction = (e) => {
         const { name, post } = e.detail || {};
         const fn = { 'post-like-request': this.onPostLikeRequest, 'post-favorite-request': this.onPostFavoriteRequest,
@@ -1556,6 +1606,7 @@ export default {
   beforeUnmount() {
       if (this._stopBreak) this._stopBreak();
       window.removeEventListener('boorufork-post-action', this._gridAction);
+      window.removeEventListener('boorufork-edit-buttons', this._editEvt);
       window.removeEventListener('keydown', this.handleKeydown);
       window.removeEventListener('pointermove', this.handleUserActivity);
       window.removeEventListener('pointerdown', this.handleUserActivity);

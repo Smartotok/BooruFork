@@ -340,6 +340,7 @@
                     <span>Убрать эмодзи в ленте и профиле (перезапустит приложение)</span>
                     <input type="checkbox" :checked="noEmoji" class="pointer-events-none" />
                   </label>
+                  <button class="w-full py-2 rounded-lg bg-gray-800 text-sm text-left px-3" @click="editFeedButtons">🎛 Расставить кнопки ленты и добавить свои</button>
                   <label class="flex items-center justify-between gap-3 py-1 text-sm">
                     <span>Анимации</span>
                     <select v-model="animMode" class="bg-gray-800 rounded-lg px-2 py-1 text-sm" @change="setAnim(animMode)"><option v-for="a in animModes" :key="a[0]" :value="a[0]">{{ a[1] }}</option></select>
@@ -1552,6 +1553,7 @@ export default {
     setGestureAction(id, value) { this.gestureActions = { ...(this.gestureActions || {}), [id]: value }; this.saveSettings(); },
     toggleOneHand() { this.oneHand = !this.oneHand; setOneHand(this.oneHand); window.location.reload(); },
     setAnim,
+    editFeedButtons() { this.$router.push('/'); setTimeout(() => window.dispatchEvent(new Event('boorufork-edit-buttons')), 400); },
     toggleEmoji() { this.noEmoji = !this.noEmoji; setEmojiHidden(this.noEmoji); window.location.reload(); },
     toggleAiTranslate() { this.aiTranslate = !this.aiTranslate; setAiTranslateEnabled(this.aiTranslate); },
     toggleTranslate() { this.translateTags = !this.translateTags; setTranslateEnabled(this.translateTags); },

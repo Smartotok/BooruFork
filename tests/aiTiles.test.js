@@ -705,3 +705,16 @@ describe('favorite share', () => {
     expect(out.length).toBe(10);
   });
 });
+
+describe('feed buttons layout', () => {
+  it('pins, adds and removes buttons', async () => {
+    const m = await import('../src/services/feedButtons.js');
+    let l = m.setPos({ pos: {}, custom: [] }, 'like', 50, 120);
+    expect(l.pos.like.y).toBe(96);
+    expect(m.pinStyle(l, 'like').position).toBe('fixed');
+    l = m.addCustom(l, { label: 'Скачать', icon: '⬇', action: 'download' });
+    const id = l.custom[0].id;
+    l = m.removeCustom(l, id);
+    expect(l.custom.length).toBe(0);
+  });
+});
