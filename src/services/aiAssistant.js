@@ -70,7 +70,7 @@ export function parseAiReply(text) {
     try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
   }
   if ((!obj || typeof obj !== 'object') && start >= 0) obj = salvageReply(raw.slice(start));
-  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [], rules: [], show: [], scene: '', options: [], search: '', next: [] };
+  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [], rules: [], show: [], scene: '', options: [], search: '', next: [], addTags: [] };
   const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
   const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
   const actions = rawActions
@@ -92,7 +92,8 @@ export function parseAiReply(text) {
   const options = (Array.isArray(obj.options) ? obj.options : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 80)).slice(0, 3);
   const search = typeof obj.search === 'string' ? obj.search.trim().toLowerCase().split(/\s+/).filter(t => /^[^\s]{1,60}$/.test(t)).slice(0, 6).join(' ') : '';
   const next = (Array.isArray(obj.next) ? obj.next : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 40)).slice(0, 3);
-  return { say: clip(obj.say, 4000), actions, ask, remember, rules, show, scene, options, search, next };
+  const addTags = (Array.isArray(obj.addTags) ? obj.addTags : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().toLowerCase().replace(/\s+/g, '_').slice(0, 50)).slice(0, 10);
+  return { say: clip(obj.say, 4000), actions, ask, remember, rules, show, scene, options, search, next, addTags };
 }
 
 const rulesFirst = rules => (rules.length ? `ГЛАВНОЕ: правила пользователя важнее всех остальных указаний ниже, нарушать их нельзя ни при каких условиях:\n- ${rules.join('\n- ')}\n\n` : '');

@@ -155,6 +155,11 @@
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="editLast">✎ Править ответ</button>
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="illustrate">🖼 Иллюстрация</button>
             </div>
+            <div v-if="tagSuggest.length" class="mb-2 p-2 rounded-xl bg-gray-800 text-xs">
+              <div class="mb-1">Теги, которых не хватает (отметьте нужные):</div>
+              <label v-for="tg in tagSuggest" :key="tg.tag" class="inline-flex items-center gap-1 mr-2 mb-1"><input v-model="tg.on" type="checkbox" /> {{ tg.tag }}</label>
+              <div><button class="px-3 py-1 rounded-lg bg-pink-600" @click="saveSuggestedTags">Сохранить в заметку к арту</button></div>
+            </div>
             <div v-if="searchQ || hints.length" class="flex flex-wrap gap-2 mb-2">
               <button v-if="searchQ" class="px-3 py-1 rounded-full text-xs bg-sky-800" @click="openSearch">🔎 Искать: {{ searchQ }}</button>
               <button v-for="(h, hi) in hints" :key="'h' + hi" class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send(h)">{{ h }}</button>
@@ -174,6 +179,7 @@
             <button v-if="hasRole" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="newScene">🎬 Новая сцена</button>
             <label v-if="show('vision')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
             <label v-if="show('vision')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="eco" @change="toggleEco" /> Экономия</label>
+            <button v-if="show('vision') && post" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="suggestTags">🏷 Теги от ИИ</button>
             <button v-if="show('vision') && post" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что тут?</button>
             <label v-if="show('talk')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="talk" @change="toggleTalk" /> Поговорить</label>
             <template v-if="show('taste')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button></template>
@@ -212,6 +218,7 @@ import { COMMAND_ROUTES, DANGER_COMMANDS } from '../services/aiSettings';
 import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
+import { getPostNote, setPostNote } from '../services/postNotes.js';
 import { addDiary } from '../services/aiDiary.js';
 import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
@@ -231,7 +238,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     hasRole() { return !!buildRole(this.ui); },
@@ -425,6 +432,12 @@ export default {
     isVideoArt(a) { return /\.(mp4|webm)(\?|$)/i.test(String(a.file_url || '')); },
     toggleEco(e) { this.eco = e.target.checked; setEco(this.eco); },
     continueByArt() { this.send('Продолжи сцену, используя этот арт как иллюстрацию к происходящему: что на нём, как это вписывается в историю.', '', '🎬 Продолжить по арту', { forceImage: true }); },
+    suggestTags() { this.send('Посмотри на арт и предложи до 10 английских booru-тегов, которых не хватает в его списке тегов. Верни их в поле "addTags", а в "say" напиши одну короткую фразу.', '', '🏷 Предложи недостающие теги', { forceImage: true, talk: true }); },
+    saveSuggestedTags() {
+      const picked = this.tagSuggest.filter(x => x.on).map(x => x.tag);
+      if (picked.length && this.post) { const old = getPostNote(this.post); setPostNote(this.post, `${old ? old + '\n' : ''}ИИ-теги: ${picked.join(' ')}`); this.notice = 'Сохранено в заметку к арту.'; }
+      this.tagSuggest = [];
+    },
     describeArt() { this.send('Что тут нарисовано? Ответь в 1-2 предложения.', '', '👁 Что тут нарисовано?', { forceImage: true, talk: true }); },
     toggleTalk(e) { this.talk = e.target.checked; try { localStorage.setItem('booru-ai-talk', this.talk ? 'on' : 'off'); } catch { /* ignore */ } },
     async attachPhoto(e) {
@@ -529,6 +542,7 @@ export default {
         if (buildRole(this.ui)) { if (r.scene) saveScene(r.scene); this.options = r.options || []; } else this.options = [];
         if (opts.talk) r.actions = [];
         if (opts.diary && r.say) addDiary(r.say);
+        { const have = new Set(String((this.post && (this.post.tag_string || this.post.tag_string_general)) || '').split(/\s+/)); this.tagSuggest = (r.addTags || []).filter(x => !have.has(x)).map(tag => ({ tag, on: true })); }
         let media = [];
         if (r.show && r.show.length) {
           try { const st = useSettingsStore(); media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: st.activeBlacklist }); } catch { media = []; }
