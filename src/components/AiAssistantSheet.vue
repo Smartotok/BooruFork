@@ -110,7 +110,7 @@
             <p v-if="!messages.length" class="text-sm text-gray-400">Можно просто поболтать или попросить: «что происходит на арте?». Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
             <div v-for="(m, i) in messages" :key="i" class="chat-pop flex items-end gap-2" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
               <img v-if="m.role !== 'user' && ui.card.avatar" :src="ui.card.avatar" class="w-8 h-8 rounded-full object-cover shrink-0" />
-              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1" />{{ m.shown || m.text }}
+              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1" />{{ typing && typing.i === i ? (m.shown || m.text).slice(0, typing.n) : (m.shown || m.text) }}
                 <template v-if="m.media && m.media.length">
                   <template v-for="(a, k) in m.media" :key="k">
                     <video v-if="isVideoArt(a)" :src="a.file_url" class="w-full rounded-xl mt-2" autoplay loop muted playsinline controls />
@@ -220,6 +220,7 @@ import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
 import { getPostNote, setPostNote } from '../services/postNotes.js';
 import { addDiary } from '../services/aiDiary.js';
+import { animFull } from '../services/animMode.js';
 import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
@@ -238,7 +239,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     hasRole() { return !!buildRole(this.ui); },
@@ -430,6 +431,21 @@ export default {
     },
     dropQuick(i) { this.quick = this.quick.filter((_, k) => k !== i); saveQuick(this.quick); if (!this.quick.length) this.quickEdit = false; },
     isVideoArt(a) { return /\.(mp4|webm)(\?|$)/i.test(String(a.file_url || '')); },
+    typeLast() {
+      clearInterval(this._typeTimer); this.typing = null;
+      if (!animFull()) return;
+      const i = this.messages.length - 1; const m = this.messages[i];
+      const full = String((m && (m.shown || m.text)) || '');
+      if (full.length < 20) return;
+      const step = Math.max(2, Math.ceil(full.length / 90));
+      this.typing = { i, n: 0 };
+      this._typeTimer = setInterval(() => {
+        if (!this.typing) { clearInterval(this._typeTimer); return; }
+        this.typing.n += step;
+        if (this.typing.n >= full.length) { clearInterval(this._typeTimer); this.typing = null; }
+        this.toBottom();
+      }, 30);
+    },
     toggleEco(e) { this.eco = e.target.checked; setEco(this.eco); },
     continueByArt() { this.send('Продолжи сцену, используя этот арт как иллюстрацию к происходящему: что на нём, как это вписывается в историю.', '', '🎬 Продолжить по арту', { forceImage: true }); },
     suggestTags() { this.send('Посмотри на арт и предложи до 10 английских booru-тегов, которых не хватает в его списке тегов. Верни их в поле "addTags", а в "say" напиши одну короткую фразу.', '', '🏷 Предложи недостающие теги', { forceImage: true, talk: true }); },
@@ -564,6 +580,7 @@ export default {
         const saved = addNotes(r.remember);
         if (saved.length) { this.notes = loadNotes(); text2 += `\n\n🧠 Запомнил: ${saved.join('; ')}`; }
         this.messages.push({ role: 'assistant', text: text2, media });
+        this.typeLast();
         this.asks = r.ask;
         this.refreshUsage();
       } catch (e) {
