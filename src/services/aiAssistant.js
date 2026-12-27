@@ -92,6 +92,8 @@ const rulesFirst = rules => (rules.length ? `ГЛАВНОЕ: правила по
 
 /** Sends the chat to the user's provider and returns the raw answer text. */
 export async function askAi(cfg, messages, post, image = '', opts = {}) {
+  const rpUi = loadUi();
+  if (rpUi.rpOnly) return askRp(cfg, messages, image, rpUi);
   const notes = loadNotes();
   const rules = loadRules();
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
@@ -385,4 +387,16 @@ export async function fetchShowArts(items, { ratings = [], blacklist = [] } = {}
     } catch { /* nothing for this one */ }
   }
   return out.slice(0, 4);
+}
+
+const RP_SYSTEM = `Ты ведёшь ролевую игру (отыгрыш) с пользователем. Играй свою роль живо, от первого лица, оставайся в образе. Ответ — ТОЛЬКО JSON: {"say":"реплика","scene":"обновлённый конспект сцены, 2-4 предложения","options":["вариант продолжения 1","вариант 2","вариант 3"],"show":[{"tags":"booru-теги английские","n":1}]}. "options" — три коротких варианта (до 8 слов), как пользователь может продолжить. "show" — только если к сцене уместна иллюстрация или гиф (1-3 тега booru) либо пользователь просит показать; иначе пустой список. Никаких настроек приложения, тегов и действий.`;
+
+/** RP-only mode: no app management, only the role, the scene notes and the user's rules. */
+async function askRp(cfg, messages, image, ui) {
+  const rules = loadRules();
+  const role = buildRole(ui);
+  const scene = loadScene();
+  const system = `${rulesFirst(rules)}${RP_SYSTEM}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
+  const history = messages.slice(-(ui.memory || 12)).map(m => ({ role: m.role, content: m.text }));
+  return callAi(cfg, system, history, image, 1800);
 }

@@ -643,3 +643,10 @@ describe('rp card', () => {
     expect(r.options.length).toBe(3);
   });
 });
+
+describe('rp limits', () => {
+  it('puts the limits into the role', async () => {
+    const { buildRole } = await import('../src/services/aiUi.js');
+    expect(buildRole({ card: { limits: 'без жестокости' }, role: '' })).toContain('ГРАНИЦЫ');
+  });
+});

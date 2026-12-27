@@ -36,6 +36,10 @@
             <input type="checkbox" :checked="!ui.hidden.includes(it.id)" @change="toggleItem(it.id)" /> {{ it.label }}
           </label>
         </div>
+        <label class="flex items-center justify-between gap-3 text-sm bg-amber-900/30 rounded-xl p-3">
+          <span><b>Режим РП</b><span class="block text-xs text-gray-400">ИИ только играет роль: без настроек приложения, тегов и действий, все лишние кнопки скрыты</span></span>
+          <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
+        </label>
         <div>
           <div class="text-xs text-gray-400 mb-1">Карточка персонажа (для отыгрыша)</div>
           <input v-for="f in cardFields" :key="f.id" v-model="ui.card[f.id]" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm mb-1" :placeholder="f.label" @change="saveUiNow" />

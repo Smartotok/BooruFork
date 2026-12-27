@@ -146,6 +146,11 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
+            <div v-if="hasRole && lastAssistant >= 0" class="flex flex-wrap gap-2 mb-2">
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="redoLast">↩︎ Переделать</button>
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="editLast">✎ Править ответ</button>
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="illustrate">🖼 Иллюстрация</button>
+            </div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="send(o)">➡ {{ o }}</button>
             </div>
@@ -216,6 +221,7 @@ export default {
   },
   computed: {
     hasRole() { return !!buildRole(this.ui); },
+    lastAssistant() { for (let i = this.messages.length - 1; i >= 0; i--) if (this.messages[i].role === 'assistant') return i; return -1; },
     taps() { return this.marks.filter(m => !m.pts); },
     strokes() { return this.marks.filter(m => m.pts); },
     title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : '🤖 ИИ-помощник'; },
@@ -379,7 +385,21 @@ export default {
       this.cfg.vision = e.target.checked;
       try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
     },
-    show(id) { return !isHidden(this.ui, id); },
+    show(id) { if (this.ui.rpOnly && id !== 'quick' && id !== 'attach') return false; return !isHidden(this.ui, id); },
+    redoLast() {
+      const i = this.lastAssistant;
+      if (i < 0 || this.busy) return;
+      const u = this.messages.slice(0, i).reverse().find(m => m.role === 'user');
+      this.messages = this.messages.slice(0, i - 1);
+      if (u) this.send(u.text, '', u.shown || '');
+    },
+    editLast() {
+      const i = this.lastAssistant;
+      if (i < 0 || this.busy) return;
+      const t = window.prompt('Править ответ ИИ:', this.messages[i].text);
+      if (t !== null && t.trim()) { this.messages[i] = { ...this.messages[i], text: t.trim() }; saveChat(this.messages); }
+    },
+    illustrate() { this.send('Покажи иллюстрацию или гиф к текущей сцене.'); },
     newScene() { this.wipeChat(); saveScene(''); this.options = []; },
     addQuick() {
       const t = (this.draft.trim() || window.prompt('Текст быстрого ответа:') || '').trim();
@@ -476,7 +496,7 @@ export default {
       else if (this.cfg.vision && this.post && !image) msg.art = this.thumb(this.post);
       this.messages.push(msg);
       this.options = [];
-      if (this.talk) opts = { ...opts, talk: true };
+      if (this.talk || this.ui.rpOnly) opts = { ...opts, talk: true };
       this.busy = true;
       try {
         let img = image;
