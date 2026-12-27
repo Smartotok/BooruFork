@@ -37,6 +37,12 @@
           </label>
         </div>
         <div>
+          <div class="text-xs text-gray-400 mb-1">Карточка персонажа (для отыгрыша)</div>
+          <input v-for="f in cardFields" :key="f.id" v-model="ui.card[f.id]" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm mb-1" :placeholder="f.label" @change="saveUiNow" />
+          <div class="text-xs text-gray-400 mt-2 mb-1">Конспект сцены (ИИ ведёт его сам, можно править)</div>
+          <textarea v-model="scene" rows="3" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Пока пусто — появится после первых реплик в роли" @change="saveSceneNow"></textarea>
+        </div>
+        <div>
           <div class="text-xs text-gray-400 mb-1">Роль ИИ (для отыгрыша). Пусто — обычный помощник</div>
           <textarea v-model="ui.role" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Ты — Лаймалиция, весёлая и дерзкая. Говоришь коротко, всегда в образе…" @change="saveUiNow"></textarea>
         </div>
@@ -98,7 +104,7 @@ import AiTiles from '../components/AiTiles.vue';
 import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
-import { AI_UI_ITEMS, MEMORY_CHOICES, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
+import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 
@@ -107,7 +113,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, ui: loadUi(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -148,6 +154,7 @@ export default {
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: posts[0].id } });
     },
     isBuiltin,
+    saveSceneNow() { saveScene(this.scene); },
     saveUiNow() { saveUi(this.ui); },
     toggleItem(id) { this.ui.hidden = this.ui.hidden.includes(id) ? this.ui.hidden.filter(x => x !== id) : [...this.ui.hidden, id]; this.saveUiNow(); },
     usePreset(name) { const ui = applyPreset(name); if (ui) { this.ui = ui; this.presetNote = `Включён набор «${name}»`; } },

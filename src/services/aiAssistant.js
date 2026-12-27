@@ -2,7 +2,7 @@
 // The model never touches anything itself: it answers with a text and a list
 // of actions, and `applyAiActions` maps them to the same tag lists the round
 // tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
-import { loadUi } from './aiUi.js';
+import { loadUi, buildRole, loadScene } from './aiUi.js';
 import { profileKey } from './profileKey.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
 import { httpFetch } from './httpClient.js';
@@ -65,7 +65,7 @@ export function parseAiReply(text) {
     try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
   }
   if ((!obj || typeof obj !== 'object') && start >= 0) obj = salvageReply(raw.slice(start));
-  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [], rules: [], show: [] };
+  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [], rules: [], show: [], scene: '', options: [] };
   const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
   const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
   const actions = rawActions
@@ -83,7 +83,9 @@ export function parseAiReply(text) {
     .filter(x => x && typeof x.tags === 'string' && x.tags.trim())
     .map(x => ({ tags: x.tags.trim().toLowerCase().split(/\s+/).slice(0, 3).join(' '), n: Math.min(3, Math.max(1, Number(x.n) || 1)) }))
     .slice(0, 2);
-  return { say: clip(obj.say, 4000), actions, ask, remember, rules, show };
+  const scene = typeof obj.scene === 'string' ? clip(obj.scene.trim(), 1200) : '';
+  const options = (Array.isArray(obj.options) ? obj.options : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 80)).slice(0, 3);
+  return { say: clip(obj.say, 4000), actions, ask, remember, rules, show, scene, options };
 }
 
 const rulesFirst = rules => (rules.length ? `ГЛАВНОЕ: правила пользователя важнее всех остальных указаний ниже, нарушать их нельзя ни при каких условиях:\n- ${rules.join('\n- ')}\n\n` : '');
@@ -100,7 +102,9 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
     const last = history[history.length - 1];
     history[history.length - 1] = { ...last, content: `${last.content}\n\n[Напоминание: правила пользователя главнее всего, выполни их строго: ${rules.join(' | ')}]` };
   }
-  const roleBlock = ui.role ? `ТЫ ИГРАЕШЬ РОЛЬ. Оставайся в образе, отвечай от лица персонажа, не выходи из роли без просьбы пользователя:\n${ui.role}\n\n` : '';
+  const role = buildRole(ui);
+  const scene = loadScene();
+  const roleBlock = role ? `ТЫ ИГРАЕШЬ РОЛЬ. Оставайся в образе, отвечай от лица персонажа, не выходи из роли без просьбы пользователя:\n${role}\n${scene ? `\nКОНСПЕКТ СЦЕНЫ (что было раньше, опирайся на него):\n${scene}\n` : ''}\nВ режиме роли в JSON ответа добавляй поля: "scene" — обновлённый краткий конспект сцены на 2-4 предложения (где вы, что произошло, что обещано; учитывай прежний конспект) и "options" — 3 коротких варианта, как пользователь может продолжить (до 8 слов каждый).\n\n` : '';
   return callAi(cfg, roleBlock + rulesFirst(rules) + system, history, image, 2600);
 }
 

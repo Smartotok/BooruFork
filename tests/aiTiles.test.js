@@ -627,3 +627,19 @@ describe('ai ui presets', () => {
     expect(m.isHidden(ui, 'tiles')).toBe(true);
   });
 });
+
+describe('rp card', () => {
+  it('builds the role from the card and the free text', async () => {
+    const { buildRole } = await import('../src/services/aiUi.js');
+    const r = buildRole({ card: { name: 'Лайм', look: '', character: 'дерзкая' }, role: 'Всегда шути' });
+    expect(r).toContain('Имя персонажа: Лайм');
+    expect(r).toContain('Характер: дерзкая');
+    expect(r).toContain('Всегда шути');
+  });
+  it('parses scene and options', async () => {
+    const { parseAiReply } = await import('../src/services/aiAssistant.js');
+    const r = parseAiReply('{"say":"а","actions":[],"scene":"В лесу","options":["Идти","Ждать","x","y"]}');
+    expect(r.scene).toBe('В лесу');
+    expect(r.options.length).toBe(3);
+  });
+});

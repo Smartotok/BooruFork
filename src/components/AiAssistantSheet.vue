@@ -146,6 +146,9 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
+            <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
+              <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="send(o)">➡ {{ o }}</button>
+            </div>
             <template v-if="show('tiles')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="tiles = true">🎴 Подборка</button></template>
             <template v-if="show('compare')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button></template>
             <template v-if="show('describe')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что на арте?</button></template>
@@ -155,7 +158,7 @@
             </span>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="addQuick">＋ Быстрый ответ</button>
             <button v-if="quick.length" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="quickEdit = !quickEdit">{{ quickEdit ? 'Готово' : '✎ Убрать' }}</button></template>
-            <button v-if="ui.role" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="newScene">🎬 Новая сцена</button>
+            <button v-if="hasRole" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="newScene">🎬 Новая сцена</button>
             <label v-if="show('vision')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
             <label v-if="show('talk')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="talk" @change="toggleTalk" /> Поговорить</label>
             <template v-if="show('taste')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button></template>
@@ -195,7 +198,7 @@ import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts } from '../services/aiAssistant';
-import { loadUi, isHidden } from '../services/aiUi';
+import { loadUi, isHidden, buildRole, saveScene } from '../services/aiUi';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
@@ -209,9 +212,10 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
+    hasRole() { return !!buildRole(this.ui); },
     taps() { return this.marks.filter(m => !m.pts); },
     strokes() { return this.marks.filter(m => m.pts); },
     title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : '🤖 ИИ-помощник'; },
@@ -376,7 +380,7 @@ export default {
       try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
     },
     show(id) { return !isHidden(this.ui, id); },
-    newScene() { this.wipeChat(); },
+    newScene() { this.wipeChat(); saveScene(''); this.options = []; },
     addQuick() {
       const t = (this.draft.trim() || window.prompt('Текст быстрого ответа:') || '').trim();
       if (!t) return;
@@ -471,6 +475,7 @@ export default {
       if (opts.thumb) msg.art = opts.thumb;
       else if (this.cfg.vision && this.post && !image) msg.art = this.thumb(this.post);
       this.messages.push(msg);
+      this.options = [];
       if (this.talk) opts = { ...opts, talk: true };
       this.busy = true;
       try {
@@ -482,6 +487,7 @@ export default {
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
+        if (buildRole(this.ui)) { if (r.scene) saveScene(r.scene); this.options = r.options || []; } else this.options = [];
         if (opts.talk) r.actions = [];
         let media = [];
         if (r.show && r.show.length) {
