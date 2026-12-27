@@ -665,3 +665,12 @@ describe('rp characters', () => {
     expect(b.name).toBe('Боря');
   });
 });
+
+describe('ai search and hints', () => {
+  it('parses search tags and next hints', async () => {
+    const { parseAiReply } = await import('../src/services/aiAssistant.js');
+    const r = parseAiReply('{"say":"ok","search":"Rain  night neon","next":["ещё такие","скрыть тег","a","b"]}');
+    expect(r.search).toBe('rain night neon');
+    expect(r.next.length).toBe(3);
+  });
+});

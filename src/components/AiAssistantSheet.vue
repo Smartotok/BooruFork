@@ -152,6 +152,10 @@
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="editLast">✎ Править ответ</button>
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="illustrate">🖼 Иллюстрация</button>
             </div>
+            <div v-if="searchQ || hints.length" class="flex flex-wrap gap-2 mb-2">
+              <button v-if="searchQ" class="px-3 py-1 rounded-full text-xs bg-sky-800" @click="openSearch">🔎 Искать: {{ searchQ }}</button>
+              <button v-for="(h, hi) in hints" :key="'h' + hi" class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send(h)">{{ h }}</button>
+            </div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="send(o)">➡ {{ o }}</button>
             </div>
@@ -203,6 +207,8 @@ import { COMMAND_ROUTES, DANGER_COMMANDS } from '../services/aiSettings';
 import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
+import { setPendingSearch } from '../services/searchSession.js';
+const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts } from '../services/aiAssistant';
 import { loadUi, isHidden, buildRole, saveScene } from '../services/aiUi';
 
@@ -218,7 +224,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     hasRole() { return !!buildRole(this.ui); },
@@ -401,6 +407,7 @@ export default {
       if (t !== null && t.trim()) { this.messages[i] = { ...this.messages[i], text: t.trim() }; saveChat(this.messages); }
     },
     illustrate() { this.send('Покажи иллюстрацию или гиф к текущей сцене.'); },
+    openSearch() { setPendingSearch(this.searchQ.split(' ')); this.$emit('close'); this.$router.push({ name: 'TagSearch' }); },
     newScene() { this.wipeChat(); saveScene(''); this.options = []; },
     addQuick() {
       const t = (this.draft.trim() || window.prompt('Текст быстрого ответа:') || '').trim();
@@ -496,7 +503,7 @@ export default {
       if (opts.thumb) msg.art = opts.thumb;
       else if (this.cfg.vision && this.post && !image) msg.art = this.thumb(this.post);
       this.messages.push(msg);
-      this.options = [];
+      this.options = []; this.hints = []; this.searchQ = '';
       if (this.talk || this.ui.rpOnly) opts = { ...opts, talk: true };
       this.busy = true;
       try {
@@ -505,8 +512,9 @@ export default {
           try { img = mediaKind(this.post) === 'image' ? await this.loadPostImage() : await loadPostFrames(this.post); } catch { if (opts.forceImage) throw new Error('Не удалось загрузить картинку арта (файл не скачался или слишком большой).'); }
         }
         const prefsNow = (await StorageService.getPreferences()) || {};
-        const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: describeRegistry(useSettingsStore(), prefsNow) });
+        const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: (opts.talk || !NEEDS_APP.test(t)) ? '' : describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
+        this.hints = r.next || []; this.searchQ = r.search || '';
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (buildRole(this.ui)) { if (r.scene) saveScene(r.scene); this.options = r.options || []; } else this.options = [];
         if (opts.talk) r.actions = [];
