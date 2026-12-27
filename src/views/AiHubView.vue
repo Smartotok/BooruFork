@@ -99,6 +99,14 @@
       </section>
 
       <section class="bf-card p-4 rounded-2xl space-y-2">
+        <div class="font-medium">🎭 Подбор по настроению</div>
+        <div class="flex flex-wrap gap-2">
+          <button v-for="m in moods" :key="m" class="px-3 py-1 rounded-full text-xs bg-gray-800" @click="mood(m)">{{ m }}</button>
+        </div>
+        <div class="flex gap-2"><input v-model="moodText" class="flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Своё: например, тёплое с котами" @keyup.enter="mood(moodText)" /><button class="px-3 py-2 rounded-xl bg-pink-600 text-sm" @click="mood(moodText)">Найти</button></div>
+        <p class="text-xs text-gray-400">ИИ подберёт теги, а вы нажмёте «🔎 Искать»: поиск идёт по вашим правилам и рейтингу. Лента не меняется.</p>
+      </section>
+      <section class="bf-card p-4 rounded-2xl space-y-2">
         <div class="font-medium">🧠 Заметки о вас ({{ notes.length }})</div>
         <div v-if="!notes.length" class="text-xs text-gray-400">ИИ ещё ничего не записал.</div>
         <div v-for="(n, i) in notes" :key="i" class="flex items-start gap-2 text-sm">
@@ -154,7 +162,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -195,6 +203,7 @@ export default {
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: posts[0].id } });
     },
     isBuiltin,
+    mood(m) { const t = String(m || '').trim(); if (!t) return; this.preset = `Хочу арты под настроение: ${t}. Подбери 3-6 английских booru-тегов под это настроение с учётом моих вкусов и правил, верни их в поле "search", а в "say" одной фразой скажи, что ищешь. Действий не делай.`; this.moodText = ''; this.sheet = true; },
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
     refreshChars() { this.chars = loadChars(); this.ui = loadUi(); this.scene = loadScene(); },
