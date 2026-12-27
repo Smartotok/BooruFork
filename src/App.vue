@@ -284,7 +284,8 @@
         <!-- Each action button can be hidden on its own (Profile > UI) -->
         <button 
           v-if="showLikeButton"
-          @click="toggleLike(currentPost)"
+          @click="onLikeClick(currentPost)"
+          @pointerdown="likePressStart" @pointerup="likePressEnd" @pointerleave="likePressEnd" @pointercancel="likePressEnd" @contextmenu.prevent
           class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl bg-black bg-opacity-70 hover:bg-pink-600 transition-colors backdrop-blur-sm"
           :class="{ 'bg-pink-600': currentPost.liked }"
         >
@@ -394,6 +395,11 @@
       />
     </div>
     <BottomNavBar @navigate-feed="navigateToFeed" :class="focusChromeClass" />
+    <div v-if="breakDue" class="fixed left-4 right-4 z-50 bg-gray-900 border border-gray-700 rounded-2xl p-3 text-sm flex items-center gap-2" style="bottom: calc(5rem + env(safe-area-inset-bottom, 0))">
+      <span class="flex-1">Вы в ленте уже {{ breakMinutes }} мин. Пора сделать перерыв.</span>
+      <button class="px-3 py-1 rounded-lg bg-gray-700" @click="breakDue = false; snoozeBreak(10)">+10 мин</button>
+      <button class="px-3 py-1 rounded-lg bg-pink-600" @click="breakDue = false">Ок</button>
+    </div>
 
     <!-- Report/Block splash -->
     <ReportBlockModal
@@ -432,6 +438,7 @@ import recommendationSystem, { deepDiveState } from './services/RecommendationSy
 import { isTypingTarget, shortcutFor } from './services/keyboardShortcuts.js';
 import DownloadService from './services/DownloadService.js';
 
+import { startBreakWatch, getBreakMinutes, snoozeBreak } from './services/breakReminder.js';
 import BottomNavBar from './components/BottomNavBar.vue';
 import { setSystemFullscreen } from './services/fullscreen';
 import CommentsSheet from './components/CommentsSheet.vue';
@@ -510,7 +517,7 @@ export default {
   },
   data() {
     return {
-      deadSources: [],
+      deadSources: [], breakDue: false, breakMinutes: 0, snoozeBreak,
       currentPost: null,
       currentVideoElement: null,
       showPostDetails: false,
@@ -1037,6 +1044,9 @@ export default {
       }
     },
     
+    likePressStart() { this._likeLong = false; clearTimeout(this._likeTimer); this._likeTimer = setTimeout(() => { this._likeLong = true; if (this.currentPost) this.showCollectionPick = true; }, 550); },
+    likePressEnd() { clearTimeout(this._likeTimer); },
+    onLikeClick(post) { if (this._likeLong) { this._likeLong = false; return; } this.toggleLike(post); },
     toggleLike(post) {
         if (!post) return;
         post.liked = !post.liked;
@@ -1512,6 +1522,7 @@ export default {
           this.syncSettingsFromQuery(this.$route.query);
       }
 
+      this._stopBreak = startBreakWatch(() => { this.breakMinutes = getBreakMinutes(); this.breakDue = true; });
       window.addEventListener('keydown', this.handleKeydown);
       window.addEventListener('pointermove', this.handleUserActivity);
       window.addEventListener('pointerdown', this.handleUserActivity);
@@ -1541,6 +1552,7 @@ export default {
       window.addEventListener('boorufork-post-action', this._gridAction);
   },
   beforeUnmount() {
+      if (this._stopBreak) this._stopBreak();
       window.removeEventListener('boorufork-post-action', this._gridAction);
       window.removeEventListener('keydown', this.handleKeydown);
       window.removeEventListener('pointermove', this.handleUserActivity);
