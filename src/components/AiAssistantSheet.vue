@@ -147,6 +147,9 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
+            <div v-if="hasRole && post" class="flex flex-wrap gap-2 mb-2">
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="continueByArt">🎬 Продолжить по арту</button>
+            </div>
             <div v-if="hasRole && lastAssistant >= 0" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="redoLast">↩︎ Переделать</button>
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="editLast">✎ Править ответ</button>
@@ -209,6 +212,7 @@ import { COMMAND_ROUTES, DANGER_COMMANDS } from '../services/aiSettings';
 import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
+import { addDiary } from '../services/aiDiary.js';
 import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
@@ -249,7 +253,7 @@ export default {
     marking() { this.toBottom(); },
     setup() { this.toBottom(); },
   },
-  mounted() { this.toBottom(); setTimeout(() => this.toBottom(), 350); if (this.preset && this.cfg.key) this.send(this.preset); },
+  mounted() { this.toBottom(); setTimeout(() => this.toBottom(), 350); if (this.preset && this.cfg.key) this.send(this.preset, '', '', /^Сделай отчёт за неделю/.test(this.preset) ? { diary: true } : {}); },
   methods: {
     toBottom() { this.$nextTick(() => { const el = this.$refs.log; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }); },
     refreshUsage() { this.usage = usageTotals(readUsage()); },
@@ -420,6 +424,7 @@ export default {
     dropQuick(i) { this.quick = this.quick.filter((_, k) => k !== i); saveQuick(this.quick); if (!this.quick.length) this.quickEdit = false; },
     isVideoArt(a) { return /\.(mp4|webm)(\?|$)/i.test(String(a.file_url || '')); },
     toggleEco(e) { this.eco = e.target.checked; setEco(this.eco); },
+    continueByArt() { this.send('Продолжи сцену, используя этот арт как иллюстрацию к происходящему: что на нём, как это вписывается в историю.', '', '🎬 Продолжить по арту', { forceImage: true }); },
     describeArt() { this.send('Что тут нарисовано? Ответь в 1-2 предложения.', '', '👁 Что тут нарисовано?', { forceImage: true, talk: true }); },
     toggleTalk(e) { this.talk = e.target.checked; try { localStorage.setItem('booru-ai-talk', this.talk ? 'on' : 'off'); } catch { /* ignore */ } },
     async attachPhoto(e) {
@@ -523,6 +528,7 @@ export default {
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (buildRole(this.ui)) { if (r.scene) saveScene(r.scene); this.options = r.options || []; } else this.options = [];
         if (opts.talk) r.actions = [];
+        if (opts.diary && r.say) addDiary(r.say);
         let media = [];
         if (r.show && r.show.length) {
           try { const st = useSettingsStore(); media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: st.activeBlacklist }); } catch { media = []; }

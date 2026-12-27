@@ -121,6 +121,13 @@
       <router-link to="/profile/analytics" class="block text-center text-sm text-gray-400 underline">История изменений и отмена правок ИИ — в «Аналитике»</router-link>
     </div>
 
+    <section v-if="diary.length" class="bf-card p-4 rounded-2xl space-y-2 mt-3">
+      <div class="font-medium">📔 Дневник вкуса ({{ diary.length }})</div>
+      <details v-for="d in diary.slice().reverse()" :key="d.at" class="text-sm">
+        <summary class="cursor-pointer">{{ new Date(d.at).toLocaleDateString('ru-RU') }}<button class="ml-2 text-red-300 text-xs" @click.prevent="delDiary(d.at)">✕</button></summary>
+        <p class="whitespace-pre-wrap text-gray-300 mt-1">{{ d.text }}</p>
+      </details>
+    </section>
     <AiAssistantSheet v-if="sheet" :post="null" mode="chat" :preset="preset" @close="closeSheet" />
     <div v-if="tiles" class="fixed inset-0 z-50 bg-black overflow-y-auto">
       <button class="fixed top-3 right-3 z-50 bg-black/60 rounded-full w-9 h-9" @click="tiles = false">✕</button>
@@ -136,6 +143,7 @@ import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
 import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
+import { loadDiary, removeDiary } from '../services/aiDiary.js';
 import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
 import BooruService from '../services/BooruService';
@@ -146,7 +154,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -166,7 +174,7 @@ export default {
         : c.id === 'taste' ? 'Опиши подробно, что мне нравится и что нет, по моим вкусам и заметкам.' : '';
       this.sheet = true;
     },
-    closeSheet() { this.sheet = false; this.preset = ''; this.rules = loadRules(); this.notes = loadNotes(); this.loved = loadLoved(); },
+    closeSheet() { this.sheet = false; this.preset = ''; this.rules = loadRules(); this.notes = loadNotes(); this.loved = loadLoved(); this.diary = loadDiary(); },
     addRule() { if (this.ruleDraft.trim()) { addRules([this.ruleDraft]); this.rules = loadRules(); this.ruleDraft = ''; } },
     delRule(i) { this.rules = this.rules.filter((_, k) => k !== i); saveRules(this.rules); },
     delNote(i) { this.notes = this.notes.filter((_, k) => k !== i); saveNotes(this.notes); },
@@ -187,6 +195,7 @@ export default {
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: posts[0].id } });
     },
     isBuiltin,
+    delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
     refreshChars() { this.chars = loadChars(); this.ui = loadUi(); this.scene = loadScene(); },
     newChar() { if (addChar(this.charName)) { this.charName = ''; this.refreshChars(); } },
