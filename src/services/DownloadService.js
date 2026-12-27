@@ -29,6 +29,7 @@ const LEGACY_DEFAULT_LOCATION = '~/Downloads/BooruRamen';
 // file paths works without permissions on Android 11+.
 const ANDROID_PUBLIC_DOWNLOAD_DIR = '/storage/emulated/0/Download';
 
+import { recordDownload } from './downloadLog.js';
 export function isTauri() {
   return typeof window !== 'undefined' && window.__TAURI_INTERNALS__ !== undefined;
 }
@@ -182,6 +183,7 @@ export async function downloadPost(post, interactionType = 'liked') {
       const { invoke } = await import('@tauri-apps/api/core');
       await invoke('download_file', { url: post.file_url, path: filePath, referer: refererForMediaUrl(post.file_url), httpVersion: getHttpVersion(post.file_url) });
       console.log(`DownloadService: Saved ${filePath}`);
+      recordDownload(post);
       return true;
     } catch (error) {
       console.error('DownloadService: Download failed:', error);
@@ -209,6 +211,7 @@ export async function downloadPost(post, interactionType = 'liked') {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
+    recordDownload(post);
     return true;
   } catch (error) {
     console.error('DownloadService: Download failed:', error);

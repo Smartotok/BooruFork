@@ -6,6 +6,7 @@ import { saveBinaryNative } from './nativeFiles.js';
 import { getDisplayableMediaUrl, refererForMediaUrl } from './mediaUrl.js';
 
 const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm' };
+import { recordDownload } from './downloadLog.js';
 export const MAX_NATIVE_BYTES = 25 * 1024 * 1024;
 
 /** { url, name, mime } for a post, or null when it has no file. */
@@ -50,7 +51,7 @@ export async function downloadPost(post, { prefix = '' } = {}) {
     const blob = await res.blob();
     if (blob.size <= MAX_NATIVE_BYTES) {
       const saved = saveBinaryNative(info.name, info.mime, await toBase64(blob));
-      if (saved.ok) return { ok: true, where: saved.where };
+      if (saved.ok) { recordDownload(post); return { ok: true, where: saved.where }; }
       if (saved.where !== 'no-native') return { ok: false, error: `Не удалось сохранить: ${saved.where}` };
     }
     // Not on Android (or too big for the shell): a normal browser download
@@ -59,6 +60,7 @@ export async function downloadPost(post, { prefix = '' } = {}) {
     a.href = href; a.download = info.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(href), 10000);
+    recordDownload(post);
     return { ok: true, where: info.name };
   } catch (e) {
     return { ok: false, error: e && e.message ? e.message : 'Не удалось скачать файл.' };
