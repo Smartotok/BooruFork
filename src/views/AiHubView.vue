@@ -14,6 +14,38 @@
         </button>
       </div>
 
+      <section class="bf-card p-4 rounded-2xl space-y-3">
+        <div class="font-medium">⚙️ Настройки ИИ</div>
+        <div>
+          <div class="text-xs text-gray-400 mb-1">Наборы (пресеты)</div>
+          <div class="flex flex-wrap gap-2">
+            <span v-for="(p, name) in presets" :key="name" class="inline-flex items-center rounded-full bg-gray-800 text-sm">
+              <button class="px-3 py-1" @click="usePreset(name)">{{ name }}</button>
+              <button v-if="!isBuiltin(name)" class="pr-2 text-red-400" @click="dropPreset(name)">✕</button>
+            </span>
+          </div>
+          <div class="flex gap-2 mt-2">
+            <input v-model="presetName" class="flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Сохранить текущее как…" />
+            <button class="px-3 rounded-lg bg-fuchsia-600 text-sm" @click="makePreset">Сохранить</button>
+          </div>
+          <p v-if="presetNote" class="text-xs text-green-300 mt-1">{{ presetNote }}</p>
+        </div>
+        <div>
+          <div class="text-xs text-gray-400 mb-1">Что показывать в чате (снимите галочку, чтобы убрать)</div>
+          <label v-for="it in uiItems" :key="it.id" class="flex items-center gap-2 py-1 text-sm">
+            <input type="checkbox" :checked="!ui.hidden.includes(it.id)" @change="toggleItem(it.id)" /> {{ it.label }}
+          </label>
+        </div>
+        <div>
+          <div class="text-xs text-gray-400 mb-1">Роль ИИ (для отыгрыша). Пусто — обычный помощник</div>
+          <textarea v-model="ui.role" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Ты — Лаймалиция, весёлая и дерзкая. Говоришь коротко, всегда в образе…" @change="saveUiNow"></textarea>
+        </div>
+        <label class="flex items-center justify-between text-sm">
+          <span>Память чата (сообщений)</span>
+          <select v-model.number="ui.memory" class="bg-black/30 rounded-lg px-2 py-1" @change="saveUiNow"><option v-for="n in memoryChoices" :key="n" :value="n">{{ n }}</option></select>
+        </label>
+      </section>
+
       <AiTasteNoteCard />
 
       <section class="bf-card p-4 rounded-2xl space-y-2">
@@ -66,6 +98,7 @@ import AiTiles from '../components/AiTiles.vue';
 import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
+import { AI_UI_ITEMS, MEMORY_CHOICES, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 
@@ -74,7 +107,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, ui: loadUi(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -114,6 +147,15 @@ export default {
       setSearchSession({ posts, loadMore: async () => posts });
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: posts[0].id } });
     },
+    isBuiltin,
+    saveUiNow() { saveUi(this.ui); },
+    toggleItem(id) { this.ui.hidden = this.ui.hidden.includes(id) ? this.ui.hidden.filter(x => x !== id) : [...this.ui.hidden, id]; this.saveUiNow(); },
+    usePreset(name) { const ui = applyPreset(name); if (ui) { this.ui = ui; this.presetNote = `Включён набор «${name}»`; } },
+    makePreset() {
+      let talk = false; try { talk = localStorage.getItem('booru-ai-talk') === 'on'; } catch { /* off */ }
+      if (savePreset(this.presetName, this.ui, talk)) { this.presets = loadPresets(); this.presetNote = 'Набор сохранён'; this.presetName = ''; } else this.presetNote = 'Нужно другое имя';
+    },
+    dropPreset(n) { deletePreset(n); this.presets = loadPresets(); },
     delLoved(k) { removeLoved(k); this.loved = loadLoved(); },
   },
 };

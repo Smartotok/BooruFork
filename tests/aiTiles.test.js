@@ -616,3 +616,14 @@ describe('ai show arts', () => {
     expect(r.show).toEqual([{ tags: 'cat animated extra', n: 3 }]);
   });
 });
+
+describe('ai ui presets', () => {
+  it('saves a preset and applies the built-in RP one', async () => {
+    const m = await import('../src/services/aiUi.js');
+    expect(m.savePreset('мой', { hidden: ['tiles'], role: 'x', memory: 20 }, true)).toBe(true);
+    expect(m.savePreset('Обычный', {}, false)).toBe(false);
+    const ui = m.applyPreset('Отыгрыш (РП)');
+    expect(ui.memory).toBe(30);
+    expect(m.isHidden(ui, 'tiles')).toBe(true);
+  });
+});

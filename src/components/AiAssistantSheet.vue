@@ -146,22 +146,23 @@
             <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
-            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="tiles = true">🎴 Подборка</button>
-            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button>
-            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что на арте?</button>
-            <span v-for="(q, qi) in quick" :key="'q' + qi" class="mb-2 mr-2 inline-flex items-center rounded-full text-xs bg-indigo-900/70">
+            <template v-if="show('tiles')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="tiles = true">🎴 Подборка</button></template>
+            <template v-if="show('compare')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button></template>
+            <template v-if="show('describe')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что на арте?</button></template>
+            <template v-if="show('quick')"><span v-for="(q, qi) in quick" :key="'q' + qi" class="mb-2 mr-2 inline-flex items-center rounded-full text-xs bg-indigo-900/70">
               <button class="px-3 py-1" :disabled="busy || quickEdit" @click="send(q)">💬 {{ q.length > 22 ? q.slice(0, 22) + '…' : q }}</button>
               <button v-if="quickEdit" class="pr-2 text-red-300" @click="dropQuick(qi)">✕</button>
             </span>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="addQuick">＋ Быстрый ответ</button>
-            <button v-if="quick.length" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="quickEdit = !quickEdit">{{ quickEdit ? 'Готово' : '✎ Убрать' }}</button>
-            <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
-            <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="talk" @change="toggleTalk" /> Поговорить</label>
-            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button>
-            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openMarks">🖍️ Отметить на арте</button>
-            <button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="askAboutTags">❓ Спросить про теги</button>
+            <button v-if="quick.length" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="quickEdit = !quickEdit">{{ quickEdit ? 'Готово' : '✎ Убрать' }}</button></template>
+            <button v-if="ui.role" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="newScene">🎬 Новая сцена</button>
+            <label v-if="show('vision')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
+            <label v-if="show('talk')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="talk" @change="toggleTalk" /> Поговорить</label>
+            <template v-if="show('taste')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button></template>
+            <template v-if="show('marks')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openMarks">🖍️ Отметить на арте</button></template>
+            <template v-if="show('tagsAsk')"><button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="askAboutTags">❓ Спросить про теги</button></template>
             <div class="flex gap-2">
-              <button class="px-3 rounded-xl bg-gray-800" title="Прикрепить фото" @click="$refs.photo.click()">📎</button>
+              <button v-if="show('attach')" class="px-3 rounded-xl bg-gray-800" title="Прикрепить фото" @click="$refs.photo.click()">📎</button>
               <input ref="photo" type="file" accept="image/*" class="hidden" @change="attachPhoto" />
               <input v-model="draft" class="flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" :placeholder="talk ? 'Поговорим…' : 'Скажите ИИ…'" @keyup.enter="send(draft)" />
               <button class="px-4 rounded-xl bg-blue-600" :disabled="busy || !draft.trim()" @click="send(draft)">➤</button>
@@ -194,6 +195,7 @@ import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts } from '../services/aiAssistant';
+import { loadUi, isHidden } from '../services/aiUi';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
@@ -207,7 +209,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },
@@ -373,6 +375,8 @@ export default {
       this.cfg.vision = e.target.checked;
       try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
     },
+    show(id) { return !isHidden(this.ui, id); },
+    newScene() { this.wipeChat(); },
     addQuick() {
       const t = (this.draft.trim() || window.prompt('Текст быстрого ответа:') || '').trim();
       if (!t) return;

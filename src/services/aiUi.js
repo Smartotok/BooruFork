@@ -1,0 +1,62 @@
+// What the AI chat shows, the role it plays and how much it remembers, plus named presets of all that.
+import { profileKey } from './profileKey.js';
+
+export const AI_UI_ITEMS = [
+  { id: 'tiles', label: '🎴 Подборка' },
+  { id: 'compare', label: '⚖️ Сравнить с…' },
+  { id: 'describe', label: '👁 Что на арте?' },
+  { id: 'vision', label: 'Галочка «Видит арт»' },
+  { id: 'talk', label: 'Галочка «Поговорить»' },
+  { id: 'taste', label: '🧭 Разбери мой вкус' },
+  { id: 'marks', label: '🖍️ Отметить на арте' },
+  { id: 'tagsAsk', label: '❓ Спросить про теги' },
+  { id: 'quick', label: '💬 Быстрые ответы' },
+  { id: 'attach', label: '📎 Прикрепить фото' },
+];
+export const MEMORY_CHOICES = [12, 20, 30, 50];
+
+const KEY = () => profileKey('booru-ai-ui');
+const PKEY = () => profileKey('booru-ai-presets');
+const DEFAULT = { hidden: [], role: '', memory: 12 };
+
+export function loadUi() {
+  try { const o = JSON.parse(localStorage.getItem(KEY()) || '{}'); return { ...DEFAULT, ...(o && typeof o === 'object' ? o : {}), hidden: Array.isArray(o.hidden) ? o.hidden : [] }; } catch { return { ...DEFAULT }; }
+}
+export function saveUi(ui) { try { localStorage.setItem(KEY(), JSON.stringify(ui)); } catch { /* ignore */ } }
+export const isHidden = (ui, id) => (ui.hidden || []).includes(id);
+
+const BUILTIN = {
+  'Обычный': { hidden: [], role: '', memory: 12, talk: false },
+  'Отыгрыш (РП)': { hidden: ['tiles', 'compare', 'describe', 'taste', 'marks', 'tagsAsk'], role: '', memory: 30, talk: true },
+};
+export function loadPresets() {
+  let own = {};
+  try { const o = JSON.parse(localStorage.getItem(PKEY()) || '{}'); if (o && typeof o === 'object') own = o; } catch { /* none */ }
+  return { ...BUILTIN, ...own };
+}
+export const isBuiltin = name => Object.prototype.hasOwnProperty.call(BUILTIN, name);
+
+export function savePreset(name, ui, talk) {
+  const clean = String(name || '').trim().slice(0, 30);
+  if (!clean || isBuiltin(clean)) return false;
+  let own = {};
+  try { own = JSON.parse(localStorage.getItem(PKEY()) || '{}') || {}; } catch { /* fresh */ }
+  own[clean] = { hidden: ui.hidden || [], role: ui.role || '', memory: ui.memory || 12, talk: !!talk };
+  try { localStorage.setItem(PKEY(), JSON.stringify(own)); } catch { /* ignore */ }
+  return true;
+}
+export function deletePreset(name) {
+  if (isBuiltin(name)) return;
+  try { const own = JSON.parse(localStorage.getItem(PKEY()) || '{}') || {}; delete own[name]; localStorage.setItem(PKEY(), JSON.stringify(own)); } catch { /* ignore */ }
+}
+/** Applies a preset: returns the new ui and writes the talk switch. */
+export function applyPreset(name) {
+  const p = loadPresets()[name];
+  if (!p) return null;
+  const prev = loadUi();
+  // Built-in presets keep the role you already wrote
+  const ui = { hidden: p.hidden || [], role: isBuiltin(name) ? (name === 'Обычный' ? '' : prev.role) : (p.role || ''), memory: p.memory || 12 };
+  saveUi(ui);
+  try { localStorage.setItem('booru-ai-talk', p.talk ? 'on' : 'off'); } catch { /* ignore */ }
+  return ui;
+}

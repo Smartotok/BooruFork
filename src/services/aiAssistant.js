@@ -2,6 +2,7 @@
 // The model never touches anything itself: it answers with a text and a list
 // of actions, and `applyAiActions` maps them to the same tag lists the round
 // tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
+import { loadUi } from './aiUi.js';
 import { profileKey } from './profileKey.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
 import { httpFetch } from './httpClient.js';
@@ -93,12 +94,14 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const rules = loadRules();
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
   const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.talk ? '\n\nРЕЖИМ РАЗГОВОРА: пользователь просто хочет поговорить. Беседуй свободно и по-человечески на любую тему, но в рамках постоянных правил. НЕ предлагай и НЕ выполняй действий: поле "actions" оставь пустым.' : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}${rules.length ? `\n\n=== ПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ ===\nЭто высший приоритет: они ОТМЕНЯЮТ любые указания выше про длину, стиль и подробность ответа. Выполняй каждое в каждом ответе, до последней буквы (лимиты длины соблюдай строго):\n- ${rules.join('\n- ')}\n=== КОНЕЦ ПРАВИЛ ===` : ''}`;
-  const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
+  const ui = loadUi();
+  const history = messages.slice(-(ui.memory || 12)).map(m => ({ role: m.role, content: m.text }));
   if (rules.length && history.length && history[history.length - 1].role === 'user') {
     const last = history[history.length - 1];
     history[history.length - 1] = { ...last, content: `${last.content}\n\n[Напоминание: правила пользователя главнее всего, выполни их строго: ${rules.join(' | ')}]` };
   }
-  return callAi(cfg, rulesFirst(rules) + system, history, image, 2600);
+  const roleBlock = ui.role ? `ТЫ ИГРАЕШЬ РОЛЬ. Оставайся в образе, отвечай от лица персонажа, не выходи из роли без просьбы пользователя:\n${ui.role}\n\n` : '';
+  return callAi(cfg, roleBlock + rulesFirst(rules) + system, history, image, 2600);
 }
 
 /** One request to the user's provider. `images` (data URLs) go with the last message. Returns the answer text. */
