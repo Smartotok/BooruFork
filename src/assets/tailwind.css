@@ -133,3 +133,21 @@ html.ui-tt [data-feed-info] .tt-author::before { content: '@'; }
 html.ui-tt [data-feed-info] .tt-author { font-size: 1rem; font-weight: 700; }
 html.ui-tt [data-feed-info] .tt-follow { display: inline-block; margin-top: .35rem; padding: .2rem .7rem; border: 1px solid rgb(255 255 255 / .8); border-radius: .3rem; font-size: .75rem; font-weight: 600; background: rgb(0 0 0 / .25); }
 html.ui-tt .tt-tabs { text-shadow: 0 1px 4px rgb(0 0 0 / .9); }
+
+/* ===== Better motion (only in "Полные" mode; Profile > UI > Анимации) ===== */
+@keyframes tile-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes heart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.45) rotate(-8deg); } 70% { transform: scale(.9) rotate(4deg); } 100% { transform: scale(1); } }
+@keyframes star-spin { 0% { transform: scale(1) rotate(0); } 50% { transform: scale(1.4) rotate(90deg); } 100% { transform: scale(1) rotate(180deg); } }
+@keyframes img-in { from { opacity: 0; filter: blur(8px); } }
+@keyframes tab-pop { from { transform: translateY(6px); opacity: .4; } }
+html[data-anim="full"] .tile-in { animation: tile-in .38s cubic-bezier(.2,.9,.3,1) both; }
+html[data-anim="full"] .tile-in img { animation: img-in .45s ease-out both; }
+html[data-anim="full"] .feed-actions .bg-pink-600 svg { animation: heart-pop .45s cubic-bezier(.2,.9,.3,1.3); }
+html[data-anim="full"] .feed-actions .bg-yellow-600 svg { animation: star-spin .5s ease-out; }
+html[data-anim="full"] .feed-actions > button, html[data-anim="full"] .bf-nav .bf-item, html[data-anim="full"] .bf-row, html[data-anim="full"] .tile-in { transition: transform .15s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+html[data-anim="full"] .feed-actions > button:active, html[data-anim="full"] .bf-nav .bf-item:active { transform: scale(.88); }
+html[data-anim="full"] .tile-in:active { transform: scale(.96); }
+html[data-anim="full"] .bf-nav .bf-item.bf-active { animation: tab-pop .28s ease-out; }
+html[data-anim="full"] .sheet-backdrop { backdrop-filter: blur(3px); }
+html[data-anim="simple"] .tile-in, html[data-anim="simple"] .tile-in img { animation: tile-fade .2s ease-out both; }
+@keyframes tile-fade { from { opacity: 0; } }

@@ -4,8 +4,8 @@
       <div
         v-for="(post, index) in shown"
         :key="post.id"
-        class="relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer"
-        :class="isSelected(post) ? 'ring-4 ring-pink-500' : ''"
+        class="tile-in relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer"
+        :class="isSelected(post) ? 'ring-4 ring-pink-500' : ''" :style="{ animationDelay: Math.min(index % 12, 11) * 35 + 'ms' }"
         style="content-visibility:auto;contain-intrinsic-size:160px"
         @click="onTap(post, index)"
         @pointerdown="startPress(post)"
