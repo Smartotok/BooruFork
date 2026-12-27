@@ -74,6 +74,11 @@ const routes = [
     component: OfflineView,
   },
   {
+    path: '/profile/account',
+    name: 'Account',
+    component: () => import('../views/AccountView.vue'),
+  },
+  {
     path: '/profile/extras',
     name: 'Extras',
     component: ExtrasView,
