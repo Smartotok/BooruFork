@@ -17,7 +17,7 @@ export const MEMORY_CHOICES = [12, 20, 30, 50];
 
 const KEY = () => profileKey('booru-ai-ui');
 const PKEY = () => profileKey('booru-ai-presets');
-const DEFAULT = { hidden: [], role: '', memory: 12, card: { name: '', look: '', character: '', speech: '', callMe: '', limits: '' }, rpOnly: false };
+const DEFAULT = { hidden: [], role: '', memory: 12, card: { name: '', look: '', character: '', speech: '', callMe: '', limits: '', avatar: '' }, rpOnly: false };
 export const CARD_FIELDS = [
   { id: 'name', label: 'Имя персонажа' },
   { id: 'look', label: 'Внешность' },

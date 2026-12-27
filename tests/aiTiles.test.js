@@ -650,3 +650,18 @@ describe('rp limits', () => {
     expect(buildRole({ card: { limits: 'без жестокости' }, role: '' })).toContain('ГРАНИЦЫ');
   });
 });
+
+describe('rp characters', () => {
+  it('keeps a separate scene per character', async () => {
+    globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
+    const m = await import('../src/services/aiChars.js');
+    const { loadScene, saveScene } = await import('../src/services/aiUi.js');
+    const a = m.addChar('Аня');
+    saveScene('сцена Ани');
+    const b = m.addChar('Боря');
+    expect(loadScene()).toBe('');
+    m.switchChar(a.id);
+    expect(loadScene()).toBe('сцена Ани');
+    expect(b.name).toBe('Боря');
+  });
+});

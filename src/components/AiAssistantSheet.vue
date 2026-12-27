@@ -108,7 +108,8 @@
         <template v-else>
           <div ref="log" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 space-y-2" style="touch-action: pan-y">
             <p v-if="!messages.length" class="text-sm text-gray-400">Можно просто поболтать или попросить: «что происходит на арте?». Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
-            <div v-for="(m, i) in messages" :key="i" class="chat-pop flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
+            <div v-for="(m, i) in messages" :key="i" class="chat-pop flex items-end gap-2" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
+              <img v-if="m.role !== 'user' && ui.card.avatar" :src="ui.card.avatar" class="w-8 h-8 rounded-full object-cover shrink-0" />
               <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1" />{{ m.shown || m.text }}
                 <template v-if="m.media && m.media.length">
                   <template v-for="(a, k) in m.media" :key="k">

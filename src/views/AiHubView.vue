@@ -41,6 +41,32 @@
           <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
         </label>
         <div>
+          <div class="text-xs text-gray-400 mb-1">Персонажи (у каждого своя карточка, сцена и чат)</div>
+          <div class="flex flex-wrap gap-2">
+            <span v-for="c in chars.list" :key="c.id" class="inline-flex items-center rounded-full text-sm" :class="c.id === chars.active ? 'bg-pink-700' : 'bg-gray-800'">
+              <button class="px-3 py-1" @click="pickChar(c.id)">{{ c.name }}</button>
+              <button class="pr-2 text-red-300" @click="dropChar(c.id)">✕</button>
+            </span>
+          </div>
+          <div class="flex gap-2 mt-2">
+            <input v-model="charName" class="flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Имя нового персонажа" />
+            <button class="px-3 rounded-lg bg-fuchsia-600 text-sm" @click="newChar">＋</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-400 mb-1">Аватар персонажа</div>
+          <div class="flex items-center gap-3">
+            <img v-if="ui.card.avatar" :src="ui.card.avatar" class="w-14 h-14 rounded-full object-cover" />
+            <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="$refs.avatarFile.click()">Выбрать из галереи</button>
+            <button v-if="ui.card.avatar" class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="setAvatar('')">Убрать</button>
+            <input ref="avatarFile" type="file" accept="image/*" class="hidden" @change="pickAvatar" />
+          </div>
+          <div v-if="loved.length" class="flex gap-2 mt-2 overflow-x-auto">
+            <img v-for="l in loved.slice(-12)" :key="l.key" :src="l.thumb" class="w-12 h-12 rounded-full object-cover shrink-0" @click="avatarFromLoved(l)" />
+          </div>
+          <p v-if="loved.length" class="text-[11px] text-gray-500">Или нажмите на любимый арт ИИ выше.</p>
+        </div>
+        <div>
           <div class="text-xs text-gray-400 mb-1">Карточка персонажа (для отыгрыша)</div>
           <input v-for="f in cardFields" :key="f.id" v-model="ui.card[f.id]" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm mb-1" :placeholder="f.label" @change="saveUiNow" />
           <div class="text-xs text-gray-400 mt-2 mb-1">Конспект сцены (ИИ ведёт его сам, можно править)</div>
@@ -109,6 +135,7 @@ import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
 import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
+import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 
@@ -117,7 +144,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -158,6 +185,26 @@ export default {
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: posts[0].id } });
     },
     isBuiltin,
+    refreshChars() { this.chars = loadChars(); this.ui = loadUi(); this.scene = loadScene(); },
+    newChar() { if (addChar(this.charName)) { this.charName = ''; this.refreshChars(); } },
+    pickChar(id) { if (switchChar(id)) this.refreshChars(); },
+    dropChar(id) { if (window.confirm('Удалить персонажа вместе с его чатом?')) { deleteChar(id); this.refreshChars(); } },
+    setAvatar(v) { this.ui.card.avatar = v; this.saveUiNow(); snapshotActive(); },
+    async avatarFromLoved(l) {
+      try { const r = await fetch(l.thumb); const b = await r.blob(); this.setAvatar(await this.shrink(URL.createObjectURL(b))); } catch { this.setAvatar(l.thumb); }
+    },
+    async pickAvatar(e) {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (f) this.setAvatar(await this.shrink(URL.createObjectURL(f)));
+    },
+    shrink(url) {
+      return new Promise(res => {
+        const img = new Image();
+        img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const s = Math.min(img.width, img.height); c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128); res(c.toDataURL('image/jpeg', 0.8)); };
+        img.onerror = () => res('');
+        img.src = url;
+      });
+    },
     saveSceneNow() { saveScene(this.scene); },
     saveUiNow() { saveUi(this.ui); },
     toggleItem(id) { this.ui.hidden = this.ui.hidden.includes(id) ? this.ui.hidden.filter(x => x !== id) : [...this.ui.hidden, id]; this.saveUiNow(); },
