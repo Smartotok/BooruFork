@@ -39,7 +39,8 @@
       </section>
 
       <section class="bf-card p-4 rounded-2xl space-y-2">
-        <div class="font-medium">❤️ Любимые арты ({{ loved.length }})</div>
+        <div class="flex items-center justify-between"><div class="font-medium">❤️ Любимые арты ({{ loved.length }})</div><button v-if="loved.length" class="px-3 py-1 rounded-lg bg-pink-600 text-sm" :disabled="lovedBusy" @click="lovedFeed">{{ lovedBusy ? 'Загружаю…' : '▶ Лента' }}</button></div>
+        <p v-if="lovedNote" class="text-xs text-yellow-300">{{ lovedNote }}</p>
         <div v-if="!loved.length" class="text-xs text-gray-400">Пусто.</div>
         <div v-for="l in loved.slice(0, 20)" :key="l.key" class="flex items-start gap-2 text-sm">
           <span class="flex-1 truncate">{{ l.key }}<template v-if="l.note"> — {{ l.note }}</template></span>
@@ -64,13 +65,15 @@ import AiTiles from '../components/AiTiles.vue';
 import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
+import BooruService from '../services/BooruService';
+import { setSearchSession } from '../services/searchSession';
 
 export default {
   name: 'AiHub',
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, preset: '', ruleDraft: '',
+      sheet: false, tiles: false, lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -94,6 +97,22 @@ export default {
     addRule() { if (this.ruleDraft.trim()) { addRules([this.ruleDraft]); this.rules = loadRules(); this.ruleDraft = ''; } },
     delRule(i) { this.rules = this.rules.filter((_, k) => k !== i); saveRules(this.rules); },
     delNote(i) { this.notes = this.notes.filter((_, k) => k !== i); saveNotes(this.notes); },
+    async lovedFeed() {
+      this.lovedBusy = true; this.lovedNote = '';
+      const posts = [];
+      for (const l of this.loved) {
+        try {
+          const ads = BooruService.adapters || [];
+          const ad = ads.find(a => a.name === l.source || a.source === l.source) || ads[0];
+          const rows = ad ? await ad.getPosts({ tags: `id:${l.id}`, page: 1, limit: 1, skipSort: true }) : [];
+          if (rows && rows[0]) posts.push(rows[0]);
+        } catch { /* skip this one */ }
+      }
+      this.lovedBusy = false;
+      if (!posts.length) { this.lovedNote = 'Не удалось загрузить арты (нужна сеть и тот же источник).'; return; }
+      setSearchSession({ posts, loadMore: async () => posts });
+      this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: posts[0].id } });
+    },
     delLoved(k) { removeLoved(k); this.loved = loadLoved(); },
   },
 };

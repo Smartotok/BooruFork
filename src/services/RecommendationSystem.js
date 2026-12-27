@@ -455,9 +455,25 @@ class RecommendationSystem {
         if (pool.length) tags = pool[Math.floor(Math.random() * pool.length)];
       } catch { /* plain new arts */ }
     }
-    const raw = await fetchFunction({ tags, page: 1 }, 20);
-    const fresh = (raw || []).filter(p => !existingPostIds.has(`${p.source}|${p.id}`) && !existingPostIds.has(String(p.id)));
-    return this.applyContentFilters(fresh, { blacklist: black, selectedRatings: ratings }).sort(() => Math.random() - 0.5).slice(0, 10);
+    // Up to 3 tries with other tags/pages: most of a page can be blacklisted
+    let out = [];
+    const seen = new Set();
+    for (let attempt = 0; attempt < 3 && out.length < 6; attempt++) {
+      let q = tags;
+      if (attempt > 0) {
+        try {
+          const prefs = (await StorageService.getPreferences()) || {};
+          const pool = [...(prefs.favoriteTags || []), ...(prefs.likedTags || [])];
+          q = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '';
+        } catch { q = ''; }
+      }
+      const raw = await fetchFunction({ tags: q, page: 1 + Math.floor(Math.random() * (attempt + 1)) }, 40).catch(() => []);
+      const fresh = (raw || []).filter(p => !seen.has(`${p.source}|${p.id}`) && !existingPostIds.has(`${p.source}|${p.id}`) && !existingPostIds.has(String(p.id)));
+      fresh.forEach(p => seen.add(`${p.source}|${p.id}`));
+      out = out.concat(this.applyContentFilters(fresh, { blacklist: black, selectedRatings: ratings }));
+    }
+    try { out = applyGroupCaps(applyTagCaps(out)); } catch { /* optional */ }
+    return out.sort(() => Math.random() - 0.5).slice(0, 10);
   }
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {

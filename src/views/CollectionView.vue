@@ -36,11 +36,18 @@
 
         <p v-if="kind === 'pools' && poolRatingNote" class="text-xs text-gray-400 -mt-1 mb-3">{{ poolRatingNote }}</p>
 
+        <div v-if="kind === 'pools' && favPools.length" class="mb-3">
+          <div class="text-sm font-medium mb-1">⭐ Любимые пулы</div>
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            <button v-for="p in favPools" :key="p.id" class="shrink-0 max-w-[10rem] px-3 py-2 rounded-lg bg-gray-800 text-xs text-left" @click="openPosts(`pool:${p.id}`, p.name, `${p.post_count} постов`)">{{ p.name }}</button>
+          </div>
+        </div>
         <!-- Cover tiles: pools, favorite groups -->
         <div v-if="kind === 'pools' || kind === 'favgroups'" class="grid grid-cols-2 gap-3">
-          <button v-for="item in items" :key="item.id" class="text-left bg-gray-800 rounded-lg overflow-hidden" @click="openPosts(`${kind === 'pools' ? 'pool' : 'favgroup'}:${item.id}`, item.name, `${item.post_count} постов`)">
-            <div class="aspect-square bg-gray-900">
+          <button v-for="item in items" :key="item.id" class="relative text-left bg-gray-800 rounded-lg overflow-hidden" @click="openPosts(`${kind === 'pools' ? 'pool' : 'favgroup'}:${item.id}`, item.name, `${item.post_count} постов`)">
+            <div class="aspect-square bg-gray-900 relative">
               <BooruImage v-if="covers[item.id]" :src="covers[item.id]" :alt="item.name" class="w-full h-full object-cover" />
+              <span v-if="kind === 'pools'" role="button" class="absolute top-1 right-1 w-8 h-8 rounded-full bg-black/60 flex items-center justify-center text-lg" @click.stop="starPool(item)">{{ isFav(item.id) ? '⭐' : '☆' }}</span>
             </div>
             <div class="p-2">
               <div class="text-sm font-medium line-clamp-2 break-words">{{ item.name }}</div>
@@ -107,6 +114,7 @@ import { poolRatingCodes } from '../services/BooruAdapters';
 import BooruImage from '../components/BooruImage.vue';
 import { useSettingsStore } from '../stores/settings';
 import { resolveUserName, setSavedName } from '../services/danbooruUser.js';
+import { loadFavPools, toggleFavPool } from '../services/favoritePools.js';
 
 const TITLES = {
   pools: 'Пулы', favgroups: 'Избранные сборники', artists: 'Художники', forum: 'Форум',
@@ -118,6 +126,7 @@ export default {
   components: { BooruImage },
   data() {
     return {
+      favPools: loadFavPools(),
       titles: TITLES, adapter: null, noDanbooru: false, needsName: false, nameInput: '', userName: '',
       items: [], covers: {}, page: 1, done: false, loading: false, loaded: false, error: '',
       queryInput: '', query: '', topic: null, topicPosts: [], blacklistLines: [], imported: '',
@@ -151,6 +160,8 @@ export default {
     this.start();
   },
   methods: {
+    starPool(item) { toggleFavPool(item); this.favPools = loadFavPools(); },
+    isFav(id) { return this.favPools.some(p => String(p.id) === String(id)); },
     back() { this.topic ? (this.topic = null) : this.$router.back(); },
     saveName() {
       const name = this.nameInput.trim();
