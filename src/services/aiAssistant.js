@@ -21,10 +21,10 @@ export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArt
 
 const SYSTEM = `Ты мини-помощник в приложении-браузере артов (booru). Помогаешь настроить рекомендации пользователя по тегам.
 Отвечай по-русски, развёрнуто и тепло: объясняй свои выводы и действия несколькими абзацами (если пользователь не просит коротко). Действий в "actions" не больше 12, чтобы ответ не обрезался. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
-{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost|forget|unblock","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"],"rules":["постоянное правило пользователя"]}
+{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost|forget|unblock","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"],"rules":["постоянное правило пользователя"],"show":[{"tags":"теги booru через пробел","n":1}]}
 Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые, forget = убрать тег из списков «нравится / не нравится / очень нравится» и из любимых авторов, unblock = убрать тег из чёрного списка, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен), lovePost = запомнить ТЕКУЩИЙ арт целиком как любимый (когда пользователь говорит, что этот арт ему очень нравится; tag не нужен).
 Тон: всегда добрый и поддерживающий. Не осуждай вкусы, темы и выбор пользователя, не читай мораль, не стыди; если арт нравится, порадуйся вместе с ним.
-Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. Ты можешь просто болтать с пользователем (об артах, вкусах, чём угодно по теме): тогда отвечай в "say", а "actions" и "ask" оставляй пустыми. Если приложена картинка арта, смотри на неё как обычный человек: что происходит, кто и как изображён, одежда, обстановка, настроение, цвета; не пересказывай теги, а описывай увиденное. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список. "rules" — если пользователь дал указание на будущее («если я спрашиваю…, то…», «всегда…», «запоминай…», «никогда…»): запиши правило своими словами одной фразой, ничего не теряя; такие правила сохраняются и показываются тебе в каждом запросе, выполняй их всегда сам, без напоминаний (с нужными actions, например lovePost и favoriteArtist). Иначе пустой список.`;
+Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. Ты можешь просто болтать с пользователем (об артах, вкусах, чём угодно по теме): тогда отвечай в "say", а "actions" и "ask" оставляй пустыми. Если приложена картинка арта, смотри на неё как обычный человек: что происходит, кто и как изображён, одежда, обстановка, настроение, цвета; не пересказывай теги, а описывай увиденное. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список. "rules" — если пользователь дал указание на будущее («если я спрашиваю…, то…», «всегда…», «запоминай…», «никогда…»): запиши правило своими словами одной фразой, ничего не теряя; такие правила сохраняются и показываются тебе в каждом запросе, выполняй их всегда сам, без напоминаний (с нужными actions, например lovePost и favoriteArtist). Иначе пустой список. "show" — если по ситуации уместно показать пользователю арт, гиф или видео (например, к шутке или в ответ на «покажи»): 1-3 объекта с booru-тегами (английские, через пробел, 1-3 тега; для гифов добавь animated или filetype:gif; для видео — video). В "say" коротко скажи, что показываешь. Если показывать нечего, оставь пустой список. Приложение само найдёт арты и покажет их в полном размере.`;
 
 const clip = (s, n) => String(s || '').slice(0, n);
 
@@ -64,7 +64,7 @@ export function parseAiReply(text) {
     try { obj = JSON.parse(raw.slice(start, end + 1)); } catch { obj = null; }
   }
   if ((!obj || typeof obj !== 'object') && start >= 0) obj = salvageReply(raw.slice(start));
-  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [], rules: [] };
+  if (!obj || typeof obj !== 'object') return { say: raw.trim(), actions: [], ask: [], remember: [], rules: [], show: [] };
   const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
   const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
   const actions = rawActions
@@ -78,7 +78,11 @@ export function parseAiReply(text) {
     .slice(0, 3);
   const remember = (Array.isArray(obj.remember) ? obj.remember : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 160)).slice(0, 3);
   const rules = (Array.isArray(obj.rules) ? obj.rules : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 300)).slice(0, 3);
-  return { say: clip(obj.say, 4000), actions, ask, remember, rules };
+  const show = (Array.isArray(obj.show) ? obj.show : [])
+    .filter(x => x && typeof x.tags === 'string' && x.tags.trim())
+    .map(x => ({ tags: x.tags.trim().toLowerCase().split(/\s+/).slice(0, 3).join(' '), n: Math.min(3, Math.max(1, Number(x.n) || 1)) }))
+    .slice(0, 2);
+  return { say: clip(obj.say, 4000), actions, ask, remember, rules, show };
 }
 
 const rulesFirst = rules => (rules.length ? `ГЛАВНОЕ: правила пользователя важнее всех остальных указаний ниже, нарушать их нельзя ни при каких условиях:\n- ${rules.join('\n- ')}\n\n` : '');
@@ -347,4 +351,31 @@ export function affordableTokens(text) {
 export function creditsMessage(text) {
   const afford = affordableTokens(text);
   return `Не хватает кредитов${afford ? ` (на ключе осталось примерно на ${afford} токенов)` : ''}. Пополните баланс OpenRouter или поднимите лимит ключа (openrouter.ai → Keys → Credit limit). Картинки стоят дороже текста.`;
+}
+
+
+// ---- Own quick replies in the chat ----
+const QUICK_KEY = () => profileKey('booru-ai-quick');
+export function loadQuick() {
+  try { const l = JSON.parse(localStorage.getItem(QUICK_KEY()) || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, 20) : []; } catch { return []; }
+}
+export function saveQuick(list) { try { localStorage.setItem(QUICK_KEY(), JSON.stringify(list.slice(0, 20))); } catch { /* ignore */ } }
+
+/** Finds arts the AI asked to show: full-size file, in the user's ratings, without blacklisted tags. */
+export async function fetchShowArts(items, { ratings = [], blacklist = [] } = {}) {
+  const { default: BooruService } = await import('./BooruService.js');
+  const codes = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
+  const rc = ratings.map(r => codes[r] || r).filter(Boolean);
+  const out = [];
+  const black = new Set(blacklist);
+  for (const item of items || []) {
+    try {
+      const tags = `${item.tags}${rc.length && rc.length < 4 ? ` rating:${rc.join(',')}` : ''}`;
+      const rows = await BooruService.getPosts({ tags, page: 1 + Math.floor(Math.random() * 3), limit: 30, skipSort: true });
+      const ok = (rows || []).filter(p => (p.file_url || p.large_file_url) && !String(p.tag_string || '').split(' ').some(t => black.has(t)));
+      ok.sort(() => Math.random() - 0.5);
+      for (const p of ok.slice(0, item.n || 1)) out.push(p);
+    } catch { /* nothing for this one */ }
+  }
+  return out.slice(0, 4);
 }

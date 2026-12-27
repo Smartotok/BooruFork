@@ -109,7 +109,13 @@
           <div ref="log" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 space-y-2" style="touch-action: pan-y">
             <p v-if="!messages.length" class="text-sm text-gray-400">Можно просто поболтать или попросить: «что происходит на арте?». Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
             <div v-for="(m, i) in messages" :key="i" class="chat-pop flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
-              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1" />{{ m.shown || m.text }}</div>
+              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1" />{{ m.shown || m.text }}
+                <template v-if="m.media && m.media.length">
+                  <template v-for="(a, k) in m.media" :key="k">
+                    <video v-if="isVideoArt(a)" :src="a.file_url" class="w-full rounded-xl mt-2" autoplay loop muted playsinline controls />
+                    <img v-else :src="a.file_url || a.large_file_url" class="w-full rounded-xl mt-2" loading="lazy" />
+                  </template>
+                </template></div>
             </div>
             <div v-if="comparing" class="chat-pop bg-gray-800 rounded-xl p-3">
               <p class="text-sm font-semibold mb-2">С каким артом сравнить? <button class="float-right text-gray-400" @click="comparing = false">✕</button></p>
@@ -143,6 +149,12 @@
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="tiles = true">🎴 Подборка</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что на арте?</button>
+            <span v-for="(q, qi) in quick" :key="'q' + qi" class="mb-2 mr-2 inline-flex items-center rounded-full text-xs bg-indigo-900/70">
+              <button class="px-3 py-1" :disabled="busy || quickEdit" @click="send(q)">💬 {{ q.length > 22 ? q.slice(0, 22) + '…' : q }}</button>
+              <button v-if="quickEdit" class="pr-2 text-red-300" @click="dropQuick(qi)">✕</button>
+            </span>
+            <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="addQuick">＋ Быстрый ответ</button>
+            <button v-if="quick.length" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="quickEdit = !quickEdit">{{ quickEdit ? 'Готово' : '✎ Убрать' }}</button>
             <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
             <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="talk" @change="toggleTalk" /> Поговорить</label>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button>
@@ -181,7 +193,7 @@ import { COMMAND_ROUTES, DANGER_COMMANDS } from '../services/aiSettings';
 import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
 import { setTranslateEnabled } from '../services/tagTranslate';
-import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat } from '../services/aiAssistant';
+import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts } from '../services/aiAssistant';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
@@ -195,7 +207,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },
@@ -361,6 +373,13 @@ export default {
       this.cfg.vision = e.target.checked;
       try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
     },
+    addQuick() {
+      const t = (this.draft.trim() || window.prompt('Текст быстрого ответа:') || '').trim();
+      if (!t) return;
+      this.quick = [...this.quick.filter(x => x !== t), t.slice(0, 200)]; saveQuick(this.quick); this.draft = '';
+    },
+    dropQuick(i) { this.quick = this.quick.filter((_, k) => k !== i); saveQuick(this.quick); if (!this.quick.length) this.quickEdit = false; },
+    isVideoArt(a) { return /\.(mp4|webm)(\?|$)/i.test(String(a.file_url || '')); },
     toggleTalk(e) { this.talk = e.target.checked; try { localStorage.setItem('booru-ai-talk', this.talk ? 'on' : 'off'); } catch { /* ignore */ } },
     async attachPhoto(e) {
       const file = e.target.files && e.target.files[0];
@@ -460,6 +479,10 @@ export default {
         const r = parseAiReply(raw);
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (opts.talk) r.actions = [];
+        let media = [];
+        if (r.show && r.show.length) {
+          try { const st = useSettingsStore(); media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: st.activeBlacklist }); } catch { media = []; }
+        }
         if (r.actions.length && opts.suggestOnly) {
           this.pending = r.actions.filter(a => a.type !== 'ratePost' && a.type !== 'lovePost').map(a => ({ ...a, on: true }));
         } else if (r.actions.length) {
@@ -476,7 +499,7 @@ export default {
         if (savedRules.length) text2 += `\n\n📌 Правило запомнил навсегда: ${savedRules.join('; ')}`;
         const saved = addNotes(r.remember);
         if (saved.length) { this.notes = loadNotes(); text2 += `\n\n🧠 Запомнил: ${saved.join('; ')}`; }
-        this.messages.push({ role: 'assistant', text: text2 });
+        this.messages.push({ role: 'assistant', text: text2, media });
         this.asks = r.ask;
         this.refreshUsage();
       } catch (e) {
