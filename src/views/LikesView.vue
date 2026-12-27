@@ -16,6 +16,11 @@
       <button class="flex-1 py-2 rounded-xl text-sm" :class="tab === 'likes' ? 'bg-pink-600' : 'bg-gray-800'" @click="tab = 'likes'">Лайки</button>
       <button class="flex-1 py-2 rounded-xl text-sm" :class="tab === 'dl' ? 'bg-pink-600' : 'bg-gray-800'" @click="tab = 'dl'">Скачанные ({{ dl.length }})</button>
     </div>
+    <div v-if="tab === 'dl'" class="px-4 pt-3 space-y-1">
+      <button class="w-full py-2 rounded-xl bg-gray-800 text-sm" :disabled="scanBusy" @click="$refs.scanInput.click()">{{ scanBusy ? scanNote : '📂 Найти уже скачанные (выберите файлы из «Загрузки»)' }}</button>
+      <input ref="scanInput" type="file" multiple accept="image/*,video/*" class="hidden" @change="scanFiles" />
+      <p v-if="scanDone" class="text-xs text-gray-400">{{ scanDone }}</p>
+    </div>
     <p v-if="tab === 'dl' && !dl.length" class="px-4 pt-3 text-xs text-gray-400">Здесь появятся арты, которые вы скачаете с этого момента (из любого источника). Что скачано раньше, приложение не помнит.</p>
     <div class="px-4 pt-3"><input v-model="q" class="w-full bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Поиск по тегам и авторам" /></div>
     <PostGrid :posts="shown" @post-clicked="onPostClicked" />
@@ -24,7 +29,8 @@
 
 <script>
 import { setSearchSession } from '../services/searchSession.js';
-import { loadDownloads } from '../services/downloadLog.js';
+import BooruService from '../services/BooruService';
+import { loadDownloads, recordDownload } from '../services/downloadLog.js';
 import PostGrid from '../components/PostGrid.vue';
 import StorageService from '../services/StorageService';
 import { postFilterMixin } from '../mixins/postFilterMixin';
@@ -41,6 +47,7 @@ export default {
       posts: [],
       q: '',
       tab: 'likes',
+      scanBusy: false, scanNote: '', scanDone: '',
       dl: [],
     };
   },
@@ -66,6 +73,20 @@ export default {
     });
   },
   methods: {
+    async scanFiles(e) {
+      const files = Array.from(e.target.files || []); e.target.value = '';
+      if (!files.length) return;
+      this.scanBusy = true; this.scanDone = '';
+      try {
+        const { matchFiles } = await import('../services/scanDownloads.js');
+        const res = await matchFiles(files, BooruService.adapters || [], (d, n) => { this.scanNote = `Ищу… ${d} из ${n}`; });
+        res.found.forEach(r => recordDownload(r.post));
+        this.dl = loadDownloads().reverse().map(x => x.post);
+        const byTags = res.found.filter(r => r.how === 'tags').length;
+        this.scanDone = `Найдено: ${res.found.length} из ${files.length}${byTags ? ` (по тегам из названия: ${byTags}, это менее точно)` : ''}. Не найдено: ${res.missed.length}.`;
+      } catch (err) { this.scanDone = 'Не удалось: ' + (err && err.message ? err.message : 'ошибка'); }
+      this.scanBusy = false;
+    },
     async loadLikes() {
       this.dl = loadDownloads().reverse().map(x => x.post);
       const likedInteractions = await StorageService.getInteractions('like');

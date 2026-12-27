@@ -674,3 +674,12 @@ describe('ai search and hints', () => {
     expect(r.next.length).toBe(3);
   });
 });
+
+describe('scan downloads names', () => {
+  it('parses site, id, md5 and tag words', async () => {
+    const { parseName } = await import('../src/services/scanDownloads.js');
+    expect(parseName('danbooru_1234567.jpg')).toMatchObject({ site: 'danbooru', id: '1234567' });
+    expect(parseName('d41d8cd98f00b204e9800998ecf8427e.png').md5).toBe('d41d8cd98f00b204e9800998ecf8427e');
+    expect(parseName('hatsune_miku_vocaloid.jpg').words.length).toBeGreaterThan(0);
+  });
+});
