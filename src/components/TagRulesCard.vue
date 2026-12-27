@@ -31,7 +31,8 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <button v-for="(rule, i) in rules" :key="i" class="pop-in press text-left px-3 py-2 rounded bg-gray-700 text-sm text-white flex justify-between gap-3" @click="removeRule(i)">
+      <input v-if="rules.length > 4" v-model="ruleFilter" class="w-full bg-gray-700 rounded px-3 py-2 text-sm" placeholder="🔍 Поиск по правилам" />
+      <button v-for="(rule, i) in rules" v-show="!ruleFilter || describe(rule).toLowerCase().includes(ruleFilter.toLowerCase())" :key="i" class="pop-in press text-left px-3 py-2 rounded bg-gray-700 text-sm text-white flex justify-between gap-3" @click="removeRule(i)">
         <span>{{ describe(rule) }}</span><span class="text-gray-400">✕</span>
       </button>
       <span v-if="!rules.length" class="text-sm text-gray-500">Правил пока нет</span>
@@ -48,7 +49,7 @@ import { RULE_KINDS, describeRule, isValidRule } from '../services/tagRules';
 export default {
   name: 'TagRulesCard',
   components: { TagInput },
-  data() { return { kinds: RULE_KINDS, kind: 'only', tagsA: [], tagsB: [], modeA: 'any', modeB: 'any', minCount: 2, rules: [] }; },
+  data() { return { kinds: RULE_KINDS, kind: 'only', tagsA: [], tagsB: [], modeA: 'any', modeB: 'any', minCount: 2, rules: [], ruleFilter: '' }; },
   computed: {
     needsB() { return RULE_KINDS.find(k => k.id === this.kind).needsB; },
     a() { return this.tagsA.join(this.kind === 'minOf' ? '~' : this.modeA === 'all' ? '+' : '~'); },

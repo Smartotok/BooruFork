@@ -109,7 +109,7 @@
           <div ref="log" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 space-y-2" style="touch-action: pan-y">
             <p v-if="!messages.length" class="text-sm text-gray-400">Можно просто поболтать или попросить: «что происходит на арте?». Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
             <div v-for="(m, i) in messages" :key="i" class="chat-pop flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
-              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'">{{ m.shown || m.text }}</div>
+              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1" />{{ m.shown || m.text }}</div>
             </div>
             <div v-if="comparing" class="chat-pop bg-gray-800 rounded-xl p-3">
               <p class="text-sm font-semibold mb-2">С каким артом сравнить? <button class="float-right text-gray-400" @click="comparing = false">✕</button></p>
@@ -144,11 +144,14 @@
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="describeArt">👁 Что на арте?</button>
             <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
+            <label class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="talk" @change="toggleTalk" /> Поговорить</label>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openMarks">🖍️ Отметить на арте</button>
             <button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="askAboutTags">❓ Спросить про теги</button>
             <div class="flex gap-2">
-              <input v-model="draft" class="flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Скажите ИИ…" @keyup.enter="send(draft)" />
+              <button class="px-3 rounded-xl bg-gray-800" title="Прикрепить фото" @click="$refs.photo.click()">📎</button>
+              <input ref="photo" type="file" accept="image/*" class="hidden" @change="attachPhoto" />
+              <input v-model="draft" class="flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" :placeholder="talk ? 'Поговорим…' : 'Скажите ИИ…'" @keyup.enter="send(draft)" />
               <button class="px-4 rounded-xl bg-blue-600" :disabled="busy || !draft.trim()" @click="send(draft)">➤</button>
             </div>
           </div>
@@ -192,7 +195,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     taps() { return this.marks.filter(m => !m.pts); },
@@ -358,6 +361,22 @@ export default {
       this.cfg.vision = e.target.checked;
       try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
     },
+    toggleTalk(e) { this.talk = e.target.checked; try { localStorage.setItem('booru-ai-talk', this.talk ? 'on' : 'off'); } catch { /* ignore */ } },
+    async attachPhoto(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file || this.busy) return;
+      try {
+        const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const data = c.toDataURL('image/jpeg', 0.85);
+        await this.send(this.draft.trim() || 'Посмотри на это фото.', data, '', { photo: true, thumb: data });
+      } catch { this.error = 'Не удалось прочитать фото.'; }
+    },
     wipeChat() { this.messages = []; this.asks = []; this.pending = []; clearChat(); },
     describeArt() { return this.send('Опиши простыми словами, что происходит на этом арте и какое от него настроение.', '', '👁 Что на арте?', { forceImage: true }); },
     pt(e) {
@@ -425,7 +444,11 @@ export default {
       const t = String(text || '').trim();
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
-      this.messages.push({ role: 'user', text: t, shown });
+      const msg = { role: 'user', text: t, shown };
+      if (opts.thumb) msg.art = opts.thumb;
+      else if (this.cfg.vision && this.post && !image) msg.art = this.thumb(this.post);
+      this.messages.push(msg);
+      if (this.talk) opts = { ...opts, talk: true };
       this.busy = true;
       try {
         let img = image;
@@ -436,6 +459,7 @@ export default {
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
+        if (opts.talk) r.actions = [];
         if (r.actions.length && opts.suggestOnly) {
           this.pending = r.actions.filter(a => a.type !== 'ratePost' && a.type !== 'lovePost').map(a => ({ ...a, on: true }));
         } else if (r.actions.length) {

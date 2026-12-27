@@ -597,3 +597,14 @@ describe('groups, smart merge, compare', () => {
     expect(compareTags({ tag_string: 'a b' }, { tag_string: 'b c' })).toEqual({ both: ['b'], onlyA: ['a'], onlyB: ['c'] });
   });
 });
+
+describe('chat art thumbs', () => {
+  it('keeps only web thumbnails in the saved chat', async () => {
+    localStorage.setItem('x', '1');
+    const { saveChat, loadChat } = await import('../src/services/aiAssistant.js');
+    saveChat([{ role: 'user', text: 'a', art: 'https://x/y.jpg' }, { role: 'user', text: 'b', art: 'data:image/jpeg;base64,AAA' }]);
+    const l = loadChat();
+    expect(l[0].art || '').toBe('https://x/y.jpg');
+    expect(l[1].art || '').toBe('');
+  });
+});

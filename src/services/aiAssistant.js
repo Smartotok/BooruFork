@@ -88,7 +88,7 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const notes = loadNotes();
   const rules = loadRules();
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
-  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}${rules.length ? `\n\n=== ПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ ===\nЭто высший приоритет: они ОТМЕНЯЮТ любые указания выше про длину, стиль и подробность ответа. Выполняй каждое в каждом ответе, до последней буквы (лимиты длины соблюдай строго):\n- ${rules.join('\n- ')}\n=== КОНЕЦ ПРАВИЛ ===` : ''}`;
+  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.talk ? '\n\nРЕЖИМ РАЗГОВОРА: пользователь просто хочет поговорить. Беседуй свободно и по-человечески на любую тему, но в рамках постоянных правил. НЕ предлагай и НЕ выполняй действий: поле "actions" оставь пустым.' : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}${rules.length ? `\n\n=== ПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ ===\nЭто высший приоритет: они ОТМЕНЯЮТ любые указания выше про длину, стиль и подробность ответа. Выполняй каждое в каждом ответе, до последней буквы (лимиты длины соблюдай строго):\n- ${rules.join('\n- ')}\n=== КОНЕЦ ПРАВИЛ ===` : ''}`;
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
   if (rules.length && history.length && history[history.length - 1].role === 'user') {
     const last = history[history.length - 1];
@@ -333,7 +333,7 @@ export function loadChat() {
   } catch { return []; }
 }
 export function saveChat(messages) {
-  const slim = messages.slice(-MAX_CHAT).map(m => ({ role: m.role, text: String(m.text).slice(0, 4000), shown: m.shown || '' }));
+  const slim = messages.slice(-MAX_CHAT).map(m => ({ role: m.role, text: String(m.text).slice(0, 4000), shown: m.shown || '', art: /^https?:/.test(m.art || '') ? m.art : '' }));
   try { localStorage.setItem(CHAT_KEY(), JSON.stringify(slim)); } catch { /* ignore */ }
 }
 export function clearChat() { try { localStorage.removeItem(CHAT_KEY()); } catch { /* ignore */ } }

@@ -18,8 +18,9 @@
 
       <section class="bf-card p-4 rounded-2xl space-y-2">
         <div class="font-medium">📌 Постоянные правила ({{ rules.length }})</div>
+        <input v-if="rules.length > 4" v-model="ruleSearch" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="🔍 Поиск по правилам" />
         <div v-if="!rules.length" class="text-xs text-gray-400">Пока пусто. Напишите ИИ «запомни: …» или добавьте тут.</div>
-        <div v-for="(r, i) in rules" :key="i" class="flex items-start gap-2 text-sm">
+        <div v-for="(r, i) in rules" v-show="!ruleSearch || r.toLowerCase().includes(ruleSearch.toLowerCase())" :key="i" class="flex items-start gap-2 text-sm">
           <span class="flex-1">{{ r }}</span>
           <button class="text-red-400 px-1" @click="delRule(i)">✕</button>
         </div>
@@ -73,7 +74,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
