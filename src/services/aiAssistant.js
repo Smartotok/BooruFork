@@ -14,6 +14,7 @@ export const AI_PROVIDERS = {
   openrouter: { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openai/gpt-4o-mini', kind: 'openai' },
   gemini: { label: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.0-flash', kind: 'openai' },
   groq: { label: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile', kind: 'openai' },
+  deepseek: { label: 'DeepSeek', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat', kind: 'openai' },
   anthropic: { label: 'Anthropic (Claude)', url: 'https://api.anthropic.com/v1/messages', model: 'claude-haiku-4-5', kind: 'anthropic' },
   custom: { label: 'Свой (OpenAI-совместимый)', url: '', model: '', kind: 'openai' },
 };
@@ -149,7 +150,14 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700) {
   const model = (cfg.model || provider.model || '').trim();
   if (!cfg.key) throw new Error('Не указан API-ключ');
   if (!url || !model) throw new Error('Не указан адрес или модель');
-  const msgs = history.map(m => ({ ...m }));
+  // Some models (DeepSeek and others) reject two same-role messages in a row or a chat that starts with the assistant
+  const msgs = [];
+  for (const m of history) {
+    if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += `\n\n${m.content}`;
+    else if (msgs.length || m.role === 'user') msgs.push({ ...m });
+  }
+  if (!msgs.length && history.length) msgs.push({ role: 'user', content: history[history.length - 1].content });
+  if (/reason|r1|think/i.test(model)) maxTokens = Math.max(maxTokens, 4000);
   if (images.length && msgs.length) {
     const last = msgs[msgs.length - 1];
     const parts = images.map(img => (provider.kind === 'anthropic'
@@ -168,10 +176,15 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700) {
     return httpFetch(url, {
       method: 'POST', timeoutMs: 90000,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
+      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(url.includes('deepseek') && !/reason|r1/i.test(model) ? { response_format: { type: 'json_object' } } : {}), ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
     });
   };
   let response = await send(maxTokens);
+  if (response.status === 400 && images.length && msgs.length) {
+    // The model cannot see pictures (e.g. DeepSeek): resend as text only
+    const last = msgs[msgs.length - 1];
+    if (Array.isArray(last.content)) { last.content = (last.content.find(c => c.type === 'text') || {}).text || ''; response = await send(maxTokens); }
+  }
   if (response.status === 402) {
     // OpenRouter: "can only afford N" tokens on this key. Retry once with a smaller answer limit.
     let why = '';
