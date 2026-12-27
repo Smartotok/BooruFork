@@ -434,3 +434,7 @@ async function askRp(cfg, messages, image, ui) {
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);
 }
+
+export function saveAiConfig(cfg) {
+  try { localStorage.setItem(profileKey('booru-ai-config'), JSON.stringify(cfg)); } catch { /* ignore */ }
+}

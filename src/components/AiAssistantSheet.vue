@@ -48,17 +48,7 @@
           <label class="block text-sm">Лимит запросов в день (0 — без лимита)
             <input v-model.number="cfg.dailyLimit" type="number" min="0" class="w-full mt-1 bg-gray-900 rounded-lg px-3 py-2 text-sm" placeholder="0" />
           </label>
-          <details class="bg-gray-800 rounded-lg px-3 py-2">
-            <summary class="text-sm font-medium">🛟 Запасной ИИ (если основной молчит или упал)</summary>
-            <div class="space-y-2 mt-2">
-              <select v-model="backupCfg.provider" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" @change="backupCfg.model = ''">
-                <option v-for="(p, id) in providers" :key="id" :value="id">{{ p.label }}</option>
-              </select>
-              <input v-model="backupCfg.key" type="password" autocomplete="off" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" placeholder="API-ключ запасного" />
-              <input v-model="backupCfg.model" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" :placeholder="providers[backupCfg.provider].model" />
-              <input v-if="backupCfg.provider === 'custom'" v-model="backupCfg.url" class="w-full bg-gray-900 rounded-lg px-3 py-2 text-sm" placeholder="https://…/chat/completions" />
-            </div>
-          </details>
+          <AiChainEditor :cfg="cfg" class="bg-gray-800 rounded-lg px-3 py-2" />
           <button class="w-full py-3 rounded-xl bg-blue-600 font-semibold" @click="saveCfg">Сохранить</button>
           <div class="text-xs text-gray-300 bg-gray-800 rounded-lg px-3 py-2">
             <div class="font-medium text-sm mb-1">📊 Расход токенов</div>
@@ -224,6 +214,7 @@ import { animFull } from '../services/animMode.js';
 import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
+import AiChainEditor from './AiChainEditor.vue';
 import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadUi, isHidden, buildRole, saveScene } from '../services/aiUi';
 
@@ -234,7 +225,7 @@ const loadCfg = () => {
 
 export default {
   name: 'AiAssistantSheet',
-  components: { AiTiles },
+  components: { AiTiles, AiChainEditor },
   props: { post: { type: Object, default: null }, mode: { type: String, default: 'chat' }, preset: { type: String, default: '' } },
   emits: ['close'],
   data() {
@@ -267,7 +258,6 @@ export default {
     refreshUsage() { this.usage = usageTotals(readUsage()); },
     onProvider() { this.cfg.model = ''; this.cfg.url = ''; },
     saveCfg() {
-      this.cfg.backup = this.backupCfg.key ? { ...this.backupCfg } : null;
       try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
       this.setup = !this.cfg.key;
       this.refreshUsage();

@@ -99,6 +99,9 @@
       </section>
 
       <section class="bf-card p-4 rounded-2xl space-y-2">
+        <AiChainEditor :cfg="aiCfg" :autosave="true" />
+      </section>
+      <section class="bf-card p-4 rounded-2xl space-y-2">
         <div class="font-medium">🎭 Подбор по настроению</div>
         <div class="flex flex-wrap gap-2">
           <button v-for="m in moods" :key="m" class="px-3 py-1 rounded-full text-xs bg-gray-800" @click="mood(m)">{{ m }}</button>
@@ -148,9 +151,10 @@
 import AiAssistantSheet from '../components/AiAssistantSheet.vue';
 import AiTiles from '../components/AiTiles.vue';
 import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
-import { loadRules, saveRules, addRules, loadNotes, saveNotes } from '../services/aiAssistant';
+import { loadRules, saveRules, addRules, loadNotes, saveNotes, loadAiConfig } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
 import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
+import AiChainEditor from '../components/AiChainEditor.vue';
 import { loadDiary, removeDiary } from '../services/aiDiary.js';
 import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
@@ -159,10 +163,10 @@ import { setSearchSession } from '../services/searchSession';
 
 export default {
   name: 'AiHub',
-  components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
+  components: { AiAssistantSheet, AiTiles, AiTasteNoteCard, AiChainEditor },
   data() {
     return {
-      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
