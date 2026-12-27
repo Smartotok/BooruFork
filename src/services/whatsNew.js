@@ -14,6 +14,12 @@ export const WHATS_NEW = [
     ],
   },
   {
+    title: 'Build 158 · 27.12.2026',
+    items: [
+      'DeepSeek: модель по умолчанию теперь deepseek-flash (старые deepseek-chat и deepseek-reasoner отключены у DeepSeek).',
+    ],
+  },
+  {
     title: 'Build 157 · 27.12.2026',
     items: [
       'ИИ → «Любимые арты»: переключатель «Основная лента только из этих артов». Арты идут вперемешку по кругу.',
