@@ -12,11 +12,13 @@
       </router-link>
       <h1 class="text-2xl font-bold">Likes</h1>
     </div>
-    <PostGrid :posts="posts" @post-clicked="onPostClicked" />
+    <div class="px-4 pt-3"><input v-model="q" class="w-full bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Поиск по тегам и авторам" /></div>
+    <PostGrid :posts="shown" @post-clicked="onPostClicked" />
   </div>
 </template>
 
 <script>
+import { setSearchSession } from '../services/searchSession.js';
 import PostGrid from '../components/PostGrid.vue';
 import StorageService from '../services/StorageService';
 import { postFilterMixin } from '../mixins/postFilterMixin';
@@ -31,9 +33,15 @@ export default {
   data() {
     return {
       posts: [],
+      q: '',
     };
   },
   computed: {
+    shown() {
+      const words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return this.posts;
+      return this.posts.filter(p => { const hay = ` ${p.tag_string || ''} ${p.tag_string_artist || ''} ${p.tag_string_character || ''} ${p.tag_string_copyright || ''} ${p.tag_string_general || ''} `.toLowerCase(); return words.every(w => hay.includes(w)); });
+    },
     settingsVersion() {
       return useSettingsStore().settingsVersion;
     },
@@ -57,7 +65,13 @@ export default {
       this.posts = await this.filterPostsBySettings(allPosts);
     },
     onPostClicked({ index }) {
-      const post = this.posts[index];
+      const post = this.shown[index];
+      if (this.q.trim()) {
+        const list = this.shown;
+        setSearchSession({ posts: list, loadMore: async () => list });
+        this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: index, postId: post?.id } });
+        return;
+      }
       this.$router.push({
         name: 'Viewer',
         params: { source: 'likes' },

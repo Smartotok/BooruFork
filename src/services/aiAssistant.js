@@ -30,6 +30,8 @@ const SYSTEM = `Ты мини-помощник в приложении-брау�
 
 /** Old chat turns are shortened to save tokens; the last two stay whole. */
 const clipOld = t => (String(t).length > 600 ? String(t).slice(0, 600) + '…' : String(t));
+import { isEco } from './aiEco.js';
+const ECO_LINE = '\n\nРЕЖИМ ЭКОНОМИИ: отвечай очень кратко, 1-3 предложения, без длинных вступлений.';
 const clip = (s, n) => String(s || '').slice(0, n);
 
 /** Short description of the open post for the model. */
@@ -104,7 +106,7 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
   const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.talk ? '\n\nРЕЖИМ РАЗГОВОРА: пользователь просто хочет поговорить. Беседуй свободно и по-человечески на любую тему, но в рамках постоянных правил. НЕ предлагай и НЕ выполняй действий: поле "actions" оставь пустым.' : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${opts.talk ? '' : loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}${rules.length ? `\n\n=== ПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ ===\nЭто высший приоритет: они ОТМЕНЯЮТ любые указания выше про длину, стиль и подробность ответа. Выполняй каждое в каждом ответе, до последней буквы (лимиты длины соблюдай строго):\n- ${rules.join('\n- ')}\n=== КОНЕЦ ПРАВИЛ ===` : ''}`;
   const ui = loadUi();
-  const history = messages.slice(-(ui.memory || 12)).map((m, i, arr) => ({ role: m.role, content: i < arr.length - 2 ? clipOld(m.text) : m.text }));
+  const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map((m, i, arr) => ({ role: m.role, content: i < arr.length - 2 ? clipOld(m.text) : m.text }));
   if (rules.length && history.length && history[history.length - 1].role === 'user') {
     const last = history[history.length - 1];
     history[history.length - 1] = { ...last, content: `${last.content}\n\n[Напоминание: правила пользователя главнее всего, выполни их строго: ${rules.join(' | ')}]` };
@@ -112,7 +114,7 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const role = buildRole(ui);
   const scene = loadScene();
   const roleBlock = role ? `ТЫ ИГРАЕШЬ РОЛЬ. Оставайся в образе, отвечай от лица персонажа, не выходи из роли без просьбы пользователя:\n${role}\n${scene ? `\nКОНСПЕКТ СЦЕНЫ (что было раньше, опирайся на него):\n${scene}\n` : ''}\nВ режиме роли в JSON ответа добавляй поля: "scene" — обновлённый краткий конспект сцены на 2-4 предложения (где вы, что произошло, что обещано; учитывай прежний конспект) и "options" — 3 коротких варианта, как пользователь может продолжить (до 8 слов каждый).\n\n` : '';
-  return callAi(cfg, roleBlock + rulesFirst(rules) + system, history, image, 2600);
+  return callAi(cfg, roleBlock + rulesFirst(rules) + system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 900 : 2600);
 }
 
 /** One request to the user's provider. `images` (data URLs) go with the last message. Returns the answer text. */
@@ -414,6 +416,6 @@ async function askRp(cfg, messages, image, ui) {
   const role = buildRole(ui);
   const scene = loadScene();
   const system = `${rulesFirst(rules)}${RP_SYSTEM}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
-  const history = messages.slice(-(ui.memory || 12)).map(m => ({ role: m.role, content: m.text }));
-  return callAi(cfg, system, history, image, 1800);
+  const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
+  return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);
 }
