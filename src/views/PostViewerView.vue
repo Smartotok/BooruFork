@@ -16,7 +16,12 @@
         :key="post.id"
         :data-post-key="post.id"
         class="h-full w-full snap-start snap-always flex items-center justify-center relative touch-manipulation"
+        :style="{ touchAction: 'pan-y pinch-zoom' }"
         @click="onMediaTap(post, $event)"
+        @pointerdown="onMediaPointerDown(post, $event)"
+        @pointermove="onMediaPointerMove($event)"
+        @pointerup="onMediaPointerUp($event)"
+        @pointercancel="onMediaPointerCancel()"
       >
         <!-- Post media -->
         <div class="relative max-h-full max-w-full">
@@ -198,6 +203,13 @@ export default {
     Object.values(this.videoBlobUrls).forEach(revokeBlobUrl);
   },
   methods: {
+    // Gestures (next/previous and the page swipe) in the same shape as the main feed
+    scrollToPostIndex(index) {
+      const el = this.$refs.viewerContainer;
+      if (!el || !el.clientHeight || index < 0 || index > this.posts.length - 1) return;
+      el.scrollTo({ top: index * el.clientHeight, behavior: 'smooth' });
+    },
+    onPageSwipe(dx) { this.scrollToPostIndex(this.currentPostIndex + (dx < 0 ? 1 : -1)); },
     onAdvanceRequest() {
       const el = this.$refs.viewerContainer;
       if (!el || !el.clientHeight) return;
