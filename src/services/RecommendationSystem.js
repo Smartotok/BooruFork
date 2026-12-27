@@ -12,6 +12,7 @@
  * Proxy class that forwards heavy recommendation logic to a Web Worker.
  */
 
+import { isLovedOnly, nextLovedBatch } from './lovedOnly.js';
 import { applyTagCaps, applyGroupCaps } from './tagCaps.js';
 import { loadRatedKeySet } from './ratedKeys.js';
 import { nearDupesEnabled, dropNearDuplicates } from './nearDuplicates.js';
@@ -484,6 +485,12 @@ class RecommendationSystem {
   }
 
   async getCuratedExploreFeed(fetchFunction, options = {}) {
+    try {
+      if (isLovedOnly()) {
+        const own = await nextLovedBatch(BooruService.adapters || [], 10);
+        if (own.length) return own;
+      }
+    } catch { /* fall back to the normal feed */ }
     const startedAt = Date.now();
     this._dropped = {};
     // A slow ranked batch must not keep the user waiting: after a few seconds the next arts

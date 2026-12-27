@@ -109,6 +109,7 @@
 
       <section class="bf-card p-4 rounded-2xl space-y-2">
         <div class="flex items-center justify-between"><div class="font-medium">❤️ Любимые арты ({{ loved.length }})</div><button v-if="loved.length" class="px-3 py-1 rounded-lg bg-pink-600 text-sm" :disabled="lovedBusy" @click="lovedFeed">{{ lovedBusy ? 'Загружаю…' : '▶ Лента' }}</button></div>
+        <label v-if="loved.length" class="flex items-center gap-2 text-sm mt-2"><input v-model="lovedOnly" type="checkbox" @change="setLovedOnly(lovedOnly)" /> Основная лента только из этих артов</label>
         <p v-if="lovedNote" class="text-xs text-yellow-300">{{ lovedNote }}</p>
         <div v-if="!loved.length" class="text-xs text-gray-400">Пусто.</div>
         <div v-for="l in loved.slice(0, 20)" :key="l.key" class="flex items-start gap-2 text-sm">
@@ -135,6 +136,7 @@ import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
 import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
+import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
@@ -144,7 +146,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard },
   data() {
     return {
-      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedNote: '', preset: '', ruleDraft: '',
+      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -185,6 +187,7 @@ export default {
       this.$router.push({ name: 'Viewer', params: { source: 'search' }, query: { start: 0, postId: posts[0].id } });
     },
     isBuiltin,
+    setLovedOnly,
     refreshChars() { this.chars = loadChars(); this.ui = loadUi(); this.scene = loadScene(); },
     newChar() { if (addChar(this.charName)) { this.charName = ''; this.refreshChars(); } },
     pickChar(id) { if (switchChar(id)) this.refreshChars(); },
