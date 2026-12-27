@@ -683,3 +683,15 @@ describe('scan downloads names', () => {
     expect(parseName('hatsune_miku_vocaloid.jpg').words.length).toBeGreaterThan(0);
   });
 });
+
+describe('ai chain', () => {
+  it('normalizes site roots and orders the chain', async () => {
+    const m = await import('../src/services/aiChain.js');
+    expect(m.normalizeUrl('https://bazaarlink.ai/api/v1')).toBe('https://bazaarlink.ai/api/v1/chat/completions');
+    expect(m.normalizeUrl('https://tokenharbor.ai/v1/chat/completions')).toBe('https://tokenharbor.ai/v1/chat/completions');
+    expect(m.baseOf('https://x.ai/v1/chat/completions/')).toBe('https://x.ai/v1');
+    const cfg = { key: 'a', url: 'u1', backup: { key: 'b', url: 'u2' }, extras: [{ key: 'c', url: 'u3' }, { key: '', url: 'u4' }] };
+    expect(m.chainOf(cfg).map(e => e.key)).toEqual(['a', 'b', 'c']);
+    expect(m.vendorOf({ model: 'deepseek/deepseek-flash-free' })).toBe('deepseek');
+  });
+});

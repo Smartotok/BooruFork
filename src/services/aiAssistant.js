@@ -6,6 +6,8 @@ import { loadUi, buildRole, loadScene } from './aiUi.js';
 import { profileKey } from './profileKey.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
 import { httpFetch } from './httpClient.js';
+import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl } from './aiChain.js';
+export { getVia } from './aiChain.js';
 import { nextTagLists } from './tagActions.js';
 import { normalizeConfigAction, CONFIG_TYPES, describeRegistry } from './aiSettings.js';
 
@@ -128,28 +130,39 @@ export function isOverLimit(all, limit, now = Date.now()) {
 }
 
 /** Main model first; if it errors or answers with nothing, the backup model (cfg.backup) takes over. */
-export async function callAi(cfg, system, history, image = '', maxTokens = 700) {
-  if (cfg && isOverLimit(readUsage(), cfg.dailyLimit)) throw new Error(`Достигнут дневной лимит ИИ-запросов (${cfg.dailyLimit}). Изменить его можно в ⚙️.`);
-  const backup = cfg && cfg.backup && cfg.backup.key ? cfg.backup : null;
-  let primaryError = null;
-  try {
-    const text = await callAiOnce(cfg, system, history, image, maxTokens);
-    if ((text || '').trim() || !backup) return text;
-  } catch (error) {
-    if (!backup) throw error;
-    primaryError = error;
-  }
-  try {
-    return await callAiOnce({ ...backup, backup: null }, system, history, image, maxTokens);
-  } catch (error) {
-    throw primaryError || error;
+async function readJson(response) {
+  const text = await response.text();
+  try { return JSON.parse(text); } catch {
+    throw new Error(/^\s*</.test(text) ? 'Сервер вернул веб-страницу вместо ответа ИИ. Проверьте адрес подключения.' : 'Сервер ответил не в том формате (не JSON).');
   }
 }
 
-async function callAiOnce(cfg, system, history, image = '', maxTokens = 700) {
+export async function callAi(cfg, system, history, image = '', maxTokens = 700) {
+  if (cfg && isOverLimit(readUsage(), cfg.dailyLimit)) throw new Error(`Достигнут дневной лимит ИИ-запросов (${cfg.dailyLimit}). Изменить его можно в настройках ИИ.`);
+  const chain = chainOf(cfg);
+  if (!chain.length) return callAiOnce(cfg, system, history, image, maxTokens);
+  // Sleeping connections are skipped, unless every one of them sleeps
+  const awake = chain.map((e, i) => ({ e, n: i + 1 })).filter(x => !sleepInfo(x.e));
+  const order = awake.length ? awake : chain.map((e, i) => ({ e, n: i + 1 }));
+  let firstError = null;
+  for (let k = 0; k < order.length; k++) {
+    const { e, n } = order[k];
+    const last = k === order.length - 1;
+    try {
+      const text = await callAiOnce({ ...e, backup: null, extras: null }, system, history, image, maxTokens, last ? 90000 : 30000);
+      if ((text || '').trim() || last) { setVia(e, n, chain.length); return text; }
+    } catch (error) {
+      firstError = firstError || error;
+      markFailed(e, error);
+    }
+  }
+  throw firstError || new Error('ИИ не ответил');
+}
+
+async function callAiOnce(cfg, system, history, image = '', maxTokens = 700, timeoutMs = 90000) {
   const images = (Array.isArray(image) ? image : [image]).filter(Boolean);
   const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.openai;
-  const url = (cfg.url || provider.url || '').trim();
+  const url = normalizeUrl(cfg.url || provider.url || '', provider.kind);
   const model = (cfg.model || provider.model || '').trim();
   if (!cfg.key) throw new Error('Не указан API-ключ');
   if (!url || !model) throw new Error('Не указан адрес или модель');
@@ -171,13 +184,13 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700) {
   const send = async tokens => {
     if (provider.kind === 'anthropic') {
       return httpFetch(url, {
-        method: 'POST', timeoutMs: 90000,
+        method: 'POST', timeoutMs,
         headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         body: JSON.stringify({ model, max_tokens: tokens, system, messages: msgs }),
       });
     }
     return httpFetch(url, {
-      method: 'POST', timeoutMs: 90000,
+      method: 'POST', timeoutMs,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
       body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(url.includes('deepseek') && !/reason|r1/i.test(model) ? { response_format: { type: 'json_object' } } : {}), ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
     });
@@ -199,9 +212,10 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700) {
   if (!response.ok) {
     let why = '';
     try { why = clip(await response.text(), 200); } catch { /* ignore */ }
-    throw new Error(`ИИ ответил ошибкой ${response.status}. ${why}`);
+    if (/^\s*</.test(why)) why = 'Сервер вернул веб-страницу. Проверьте адрес: он должен вести на …/v1/chat/completions.';
+    const err = new Error(`ИИ ответил ошибкой ${response.status}. ${why}`); err.status = response.status; throw err;
   }
-  const data = await response.json();
+  const data = await readJson(response);
   try { addUsage(data && data.usage); } catch { /* statistics are optional */ }
   const extract = d => provider.kind === 'anthropic'
     ? (d.content || []).map(c => c.text || '').join('')
@@ -211,7 +225,7 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700) {
   if (!first.trim() && maxTokens < 4000) {
     try {
       const again = await send(Math.min(4000, maxTokens * 4));
-      if (again.ok) { const d2 = await again.json(); try { addUsage(d2 && d2.usage); } catch { /* optional */ } return extract(d2); }
+      if (again.ok) { const d2 = await readJson(again); try { addUsage(d2 && d2.usage); } catch { /* optional */ } return extract(d2); }
     } catch { /* fall through to the empty answer */ }
   }
   return first;
