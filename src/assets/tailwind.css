@@ -112,3 +112,24 @@ html:not(.ui-v1) button.bg-pink-600, html:not(.ui-v1) button.bg-purple-600 { bac
 /* Motion switch (Profile > UI): off stops every animation, simple drops the extra flourishes */
 html[data-anim="off"] *, html[data-anim="off"] *::before, html[data-anim="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 html[data-anim="simple"] .post-burst__satellite, html[data-anim="simple"] .radial-burst { display: none !important; }
+
+/* ===== TikTok look (Profile > UI > "Как TikTok") ===== */
+.tt-count, .tt-follow { display: none; }
+html.ui-tt, html.ui-tt body { background: #000; }
+html.ui-tt .bf-nav { left: 0 !important; right: 0 !important; bottom: 0 !important; height: calc(3.4rem + env(safe-area-inset-bottom, 0px)) !important; border: 0 !important; border-top: 1px solid rgb(255 255 255 / .12) !important; border-radius: 0 !important; background: #000 !important; backdrop-filter: none !important; box-shadow: none !important; padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
+html.ui-tt .bf-nav .bf-item { margin: 0 !important; border-radius: 0 !important; color: rgb(255 255 255 / .6) !important; font-weight: 600; font-size: .95rem !important; }
+html.ui-tt .bf-nav .bf-item.bf-active { background: transparent !important; box-shadow: none !important; color: #fff !important; }
+html.ui-tt .feed-actions { gap: 1.1rem !important; right: .5rem !important; }
+html.ui-tt .feed-actions > button { width: 3.2rem !important; height: auto !important; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .8)); padding: 0 !important; }
+html.ui-tt .feed-actions > button svg { width: 2.1rem !important; height: 2.1rem !important; }
+html.ui-tt .feed-actions .tt-label { display: none !important; }
+html.ui-tt .feed-actions .tt-count { display: block; font-size: .72rem; font-weight: 600; margin-top: .2rem; }
+html.ui-tt .feed-actions .bg-pink-600 { background: transparent !important; color: #fe2c55; }
+html.ui-tt .feed-actions .bg-yellow-600 { background: transparent !important; color: #ffc107; }
+html.ui-tt .feed-actions .bg-gray-700 { background: transparent !important; color: #9ca3af; }
+html.ui-tt .more-btn { animation: none !important; background: transparent !important; box-shadow: none !important; }
+html.ui-tt [data-feed-info] { background: transparent !important; backdrop-filter: none !important; left: .75rem !important; bottom: calc(4.4rem + env(safe-area-inset-bottom, 0px)) !important; text-shadow: 0 1px 4px rgb(0 0 0 / .9); }
+html.ui-tt [data-feed-info] .tt-author::before { content: '@'; }
+html.ui-tt [data-feed-info] .tt-author { font-size: 1rem; font-weight: 700; }
+html.ui-tt [data-feed-info] .tt-follow { display: inline-block; margin-top: .35rem; padding: .2rem .7rem; border: 1px solid rgb(255 255 255 / .8); border-radius: .3rem; font-size: .75rem; font-weight: 600; background: rgb(0 0 0 / .25); }
+html.ui-tt .tt-tabs { text-shadow: 0 1px 4px rgb(0 0 0 / .9); }

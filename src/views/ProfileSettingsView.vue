@@ -327,6 +327,7 @@
                   <select v-model="uiVersion" class="bg-gray-800 rounded-lg px-2 py-1 text-sm" @change="onUiVersion">
                     <option value="v2">Новая (v2)</option>
                     <option value="v1">Старая (v1)</option>
+                    <option value="tt">Как TikTok</option>
                   </select>
                 </div>
                 <div class="p-3 rounded-lg bg-gray-900 space-y-2" data-no-i18n>

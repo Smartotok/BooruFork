@@ -273,6 +273,10 @@
         <Settings class="h-6 w-6" />
       </button>
       
+      <div v-if="ttTabs" class="tt-tabs fixed top-0 left-0 right-0 z-[14] flex justify-center gap-6 pt-3 text-base font-semibold pointer-events-none" :class="focusChromeClass" style="padding-top: calc(0.75rem + env(safe-area-inset-top, 0))">
+        <button class="pointer-events-auto text-white/60" @click="$router.push('/favorites')">Избранное</button>
+        <span class="relative text-white">Для вас<span class="absolute left-1/2 -translate-x-1/2 -bottom-1 w-6 h-0.5 bg-white rounded"></span></span>
+      </div>
       <div v-if="editBtn" class="fixed top-0 left-0 right-0 z-[60] bg-gray-900/95 border-b border-gray-700 p-3 text-sm flex flex-wrap items-center gap-2">
         <span class="flex-1 min-w-[10rem]">Перетаскивайте кнопки куда нужно</span>
         <button class="px-3 py-1 rounded-lg bg-gray-700" @click="newBtn.show = true">＋ Своя кнопка</button>
@@ -289,7 +293,7 @@
       </div>
       <!-- Floating post action buttons - repositioned to appear below sidebar but above content -->
       <div 
-        class="fixed right-4 flex flex-col items-center gap-4 z-15" 
+        class="feed-actions fixed right-4 flex flex-col items-center gap-4 z-15" 
         :class="focusChromeClass"
         :style="{ bottom: `calc(6.5rem + env(safe-area-inset-bottom, 0))` }"
         v-if="currentPost"
@@ -305,7 +309,7 @@
           :class="{ 'bg-pink-600': currentPost.liked }"
         >
           <Heart :fill="currentPost.liked ? 'currentColor' : 'none'" class="h-6 w-6" />
-          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Нравится</span>
+          <span class="tt-label block text-[10px] leading-none mt-1 whitespace-nowrap">Нравится</span><span class="tt-count">{{ short(currentPost.score) }}</span>
         </button>
         
         <button 
@@ -316,7 +320,7 @@
           :class="{ 'bg-gray-700': currentPost.disliked }"
         >
           <ThumbsDown :fill="currentPost.disliked ? 'currentColor' : 'none'" class="h-6 w-6" />
-          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Не то</span>
+          <span class="tt-label block text-[10px] leading-none mt-1 whitespace-nowrap">Не то</span><span class="tt-count">Не то</span>
         </button>
         
         <button
@@ -327,7 +331,7 @@
           :class="{ 'bg-yellow-600': currentPost.favorited }"
         >
           <Star :fill="currentPost.favorited ? 'currentColor' : 'none'" class="h-6 w-6" />
-          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Избранное</span>
+          <span class="tt-label block text-[10px] leading-none mt-1 whitespace-nowrap">Избранное</span><span class="tt-count">{{ short(currentPost.fav_count) }}</span>
         </button>
 
         <button
@@ -336,7 +340,7 @@
           class="more-btn w-16 h-16 flex flex-col items-center justify-center rounded-2xl text-white backdrop-blur-sm"
         >
           <Sparkles class="h-6 w-6" />
-          <span class="block text-[10px] leading-none mt-1 whitespace-nowrap">Меню</span>
+          <span class="tt-label block text-[10px] leading-none mt-1 whitespace-nowrap">Меню</span><span class="tt-count">Ещё</span>
         </button>
 
         <!-- Your own buttons -->
@@ -449,6 +453,7 @@
 <script>
 import { loadLayout, saveLayout, setPos, addCustom, removeCustom, resetLayout, pinStyle, CUSTOM_ACTIONS } from './services/feedButtons.js';
 import { GESTURE_ACTIONS, EVENT_FOR_ACTION } from './services/gestureActions.js';
+import { getUiVersion } from './services/uiVersion.js';
 import { applyAnim } from './services/animMode.js';
 import { startQuietHours } from './services/quietHours.js';
 import { scheduleJournal, flushJournal } from './services/likesJournal.js';
@@ -547,7 +552,7 @@ export default {
   },
   data() {
     return {
-      bl: loadLayout(), editBtn: false, newBtn: { show: false, icon: '⚡', label: '', action: 'download' }, customActions: GESTURE_ACTIONS.filter(a => CUSTOM_ACTIONS.includes(a.id)), deadSources: [], breakDue: false, breakMinutes: 0, snoozeBreak,
+      ttFlag: getUiVersion() === 'tt', bl: loadLayout(), editBtn: false, newBtn: { show: false, icon: '⚡', label: '', action: 'download' }, customActions: GESTURE_ACTIONS.filter(a => CUSTOM_ACTIONS.includes(a.id)), deadSources: [], breakDue: false, breakMinutes: 0, snoozeBreak,
       currentPost: null,
       currentVideoElement: null,
       showPostDetails: false,
@@ -708,6 +713,7 @@ export default {
   },
 
   computed: {
+    ttTabs() { return this.$route.name === 'Home' && this.currentPost && this.ttFlag; },
     // Computed style for router-view container that adjusts for comments sheet
     routerViewContainerStyle() {
       return {
@@ -1074,6 +1080,8 @@ export default {
       }
     },
     
+    short(n) { const v = Number(n); if (!isFinite(v) || v <= 0) return '0'; return v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : String(v); },
+    ttOn() { return document.documentElement.classList.contains('ui-tt'); },
     btnStyle(id) { return pinStyle(this.bl, id); },
     menuPressStart() { this._menuLong = false; clearTimeout(this._menuTimer); this._menuTimer = setTimeout(() => { this._menuLong = true; this.editBtn = true; }, 800); },
     onMenuClick() { if (this.editBtn) return; if (this._menuLong) { this._menuLong = false; return; } this.showMoreMenu = true; },
@@ -1592,6 +1600,8 @@ export default {
       this.applyFocusChrome();
       warmUp();
       setTimeout(() => { maybeUpdateNote(); }, 30000);
+      this._uiEvt = () => { this.ttFlag = getUiVersion() === 'tt'; };
+      window.addEventListener('boorufork-ui-version', this._uiEvt);
       this._editEvt = () => { this.editBtn = true; };
       window.addEventListener('boorufork-edit-buttons', this._editEvt);
       this._gridAction = (e) => {
@@ -1607,6 +1617,7 @@ export default {
       if (this._stopBreak) this._stopBreak();
       window.removeEventListener('boorufork-post-action', this._gridAction);
       window.removeEventListener('boorufork-edit-buttons', this._editEvt);
+      window.removeEventListener('boorufork-ui-version', this._uiEvt);
       window.removeEventListener('keydown', this.handleKeydown);
       window.removeEventListener('pointermove', this.handleUserActivity);
       window.removeEventListener('pointerdown', this.handleUserActivity);

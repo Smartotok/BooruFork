@@ -99,7 +99,7 @@ export function normalizeCommand(a) {
     const [e, w] = String(value).split(/[,\s/]+/).map(Number);
     return Number.isFinite(e) && Number.isFinite(w) ? { type: 'command', name, value: [Math.max(0, Math.min(60, Math.round(e))), Math.max(0, Math.min(60, Math.round(w)))] } : null;
   }
-  if (name === 'uiVersion') return ['v1', 'v2'].includes(value) ? { type: 'command', name, value } : null;
+  if (name === 'uiVersion') return ['v1', 'v2', 'tt'].includes(value) ? { type: 'command', name, value } : null;
   if (name === 'translateTags') return TRUE.has(value) ? { type: 'command', name, value: true } : FALSE.has(value) ? { type: 'command', name, value: false } : null;
   if (name === 'gesture') return GESTURES.includes(a.key) && GESTURE_VALUES.includes(value) ? { type: 'command', name, key: a.key, value } : null;
   if (DANGER_COMMANDS[name]) return { type: 'command', name, value: '', danger: true };

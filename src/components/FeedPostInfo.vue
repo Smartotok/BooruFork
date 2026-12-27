@@ -14,8 +14,9 @@
     <div v-if="post.offline" class="text-[11px] text-amber-300 mb-1">📴 Без интернета</div>
     <div class="flex items-center gap-2">
       <span class="shrink-0 w-5 h-5 rounded text-[11px] font-bold flex items-center justify-center" :class="rating.color" :title="rating.label">{{ rating.letter }}</span>
-      <span class="font-semibold text-sm truncate">{{ artist || 'Неизвестный автор' }}<span v-if="favArtist" class="text-amber-300"> ⭐</span></span>
+      <span class="tt-author font-semibold text-sm truncate">{{ artist || 'Неизвестный автор' }}<span v-if="favArtist" class="text-amber-300"> ⭐</span></span>
     </div>
+    <button v-if="artist && !favArtist" type="button" class="tt-follow" @click.stop="follow">+ Подписаться</button>
     <div v-if="character" class="text-xs text-gray-300 truncate mt-0.5">{{ character }}<span v-if="favChar" class="text-amber-300"> ⭐</span></div>
     <div class="flex items-center gap-3 text-xs text-gray-400 mt-1">
       <span>★ {{ post.score ?? 0 }}</span>
@@ -27,6 +28,7 @@
 
 <script>
 import { artistName, characterLine, ratingInfo, sourceLabel } from '../services/feedInfo';
+import StorageService from '../services/StorageService';
 import { refreshFavMarks, isFavArtist, anyFavTag } from '../services/favMarks.js';
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 
@@ -37,6 +39,12 @@ export default {
   emits: ['open'],
   data() { return { tick: 0 }; },
   async mounted() { await refreshFavMarks(); this.tick++; },
+  methods: {
+    async follow() {
+      const name = String(this.tagGroups.artist || '').split(/\s+/)[0]; if (!name) return;
+      try { const p = (await StorageService.getPreferences()) || {}; const list = Array.from(new Set([...(p.favoriteArtists || []), name])); await StorageService.storePreferences({ favoriteArtists: list }); await refreshFavMarks(true); this.tick++; } catch { /* ignore */ }
+    },
+  },
   computed: {
     favArtist() { void this.tick; return !!this.artist && isFavArtist(this.tagGroups.artist.split(/\s+/)[0]); },
     favChar() { void this.tick; return anyFavTag(this.tagGroups.character); },
