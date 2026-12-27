@@ -32,6 +32,13 @@
           <button type="submit" class="px-4 py-2 rounded bg-pink-600 hover:bg-pink-700 text-sm font-medium">Искать</button>
         </form>
 
+        <div v-if="kind === 'pools' || kind === 'favgroups'" class="flex gap-2 text-xs">
+          <select v-model="sortBy" class="flex-1 bg-gray-800 rounded-lg px-2 py-1.5">
+            <option value="">Порядок сайта</option><option value="most">Больше артов</option><option value="least">Меньше артов</option>
+            <option v-if="kind === 'pools'" value="views">Чаще открываю</option><option v-if="kind === 'pools'" value="fav">Сначала ⭐ избранные</option>
+          </select>
+          <input v-model.number="minPosts" type="number" min="0" class="w-28 bg-gray-800 rounded-lg px-2 py-1.5" placeholder="от … артов" />
+        </div>
         <p v-if="error" class="text-center text-red-400 text-sm">{{ error }}</p>
 
         <p v-if="kind === 'pools' && poolRatingNote" class="text-xs text-gray-400 -mt-1 mb-3">{{ poolRatingNote }}</p>
@@ -44,7 +51,7 @@
         </div>
         <!-- Cover tiles: pools, favorite groups -->
         <div v-if="kind === 'pools' || kind === 'favgroups'" class="grid grid-cols-2 gap-3">
-          <button v-for="item in items" :key="item.id" class="relative text-left bg-gray-800 rounded-lg overflow-hidden" @click="openPosts(`${kind === 'pools' ? 'pool' : 'favgroup'}:${item.id}`, item.name, `${item.post_count} постов`)">
+          <button v-for="item in shownItems" :key="item.id" class="relative text-left bg-gray-800 rounded-lg overflow-hidden" @click="openPosts(`${kind === 'pools' ? 'pool' : 'favgroup'}:${item.id}`, item.name, `${item.post_count} постов`)">
             <div class="aspect-square bg-gray-900 relative">
               <BooruImage v-if="covers[item.id]" :src="covers[item.id]" :alt="item.name" class="w-full h-full object-cover" />
               <span v-if="kind === 'pools'" role="button" class="absolute top-1 right-1 w-8 h-8 rounded-full bg-black/60 flex items-center justify-center text-lg" @click.stop="starPool(item)">{{ isFav(item.id) ? '⭐' : '☆' }}</span>
@@ -114,6 +121,7 @@ import { poolRatingCodes } from '../services/BooruAdapters';
 import BooruImage from '../components/BooruImage.vue';
 import { useSettingsStore } from '../stores/settings';
 import { resolveUserName, setSavedName } from '../services/danbooruUser.js';
+import { loadPoolViews, bumpPoolView } from '../services/poolViews.js';
 import { loadFavPools, toggleFavPool } from '../services/favoritePools.js';
 
 const TITLES = {
@@ -126,7 +134,7 @@ export default {
   components: { BooruImage },
   data() {
     return {
-      favPools: loadFavPools(),
+      favPools: loadFavPools(), sortBy: '', minPosts: null, poolViews: loadPoolViews(),
       titles: TITLES, adapter: null, noDanbooru: false, needsName: false, nameInput: '', userName: '',
       items: [], covers: {}, page: 1, done: false, loading: false, loaded: false, error: '',
       queryInput: '', query: '', topic: null, topicPosts: [], blacklistLines: [], imported: '',
@@ -134,6 +142,15 @@ export default {
     };
   },
   computed: {
+    shownItems() {
+      let list = (this.items || []).filter(x => !(this.minPosts > 0) || Number(x.post_count || 0) >= this.minPosts);
+      const n = x => Number(x.post_count || 0);
+      if (this.sortBy === 'most') list = [...list].sort((a, b) => n(b) - n(a));
+      else if (this.sortBy === 'least') list = [...list].sort((a, b) => n(a) - n(b));
+      else if (this.sortBy === 'views') list = [...list].sort((a, b) => (this.poolViews[b.id] || 0) - (this.poolViews[a.id] || 0));
+      else if (this.sortBy === 'fav') list = [...list].sort((a, b) => Number(this.isFav(b.id)) - Number(this.isFav(a.id)));
+      return list;
+    },
     poolRatingNote() {
       const codes = poolRatingCodes(useSettingsStore().ratings);
       return codes ? `Показаны пулы с рейтингами: ${codes.toUpperCase().replace(/,/g, ', ')}. Меняется в настройках рейтингов.` : '';
@@ -232,6 +249,7 @@ export default {
       } catch { /* tiles without a cover are still usable */ }
     },
     openPosts(tags, title, sub) {
+      const pm = /^pool:(\d+)$/.exec(String(tags)); if (pm) { this.poolViews = bumpPoolView(pm[1]); }
       this.$router.push({ name: 'Browse', query: { tags, title, sub, dan: '1', tabs: /^(pool|favgroup):/.test(tags) ? '0' : '1' } });
     },
     async openTopic(item) {
