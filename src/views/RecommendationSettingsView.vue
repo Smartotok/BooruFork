@@ -118,6 +118,19 @@
           <button v-for="m in noveltyModes" :key="m.id" class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === m.id ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty(m.id)">{{ m.label }}</button>
           <button class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === 'custom' ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty('custom')">Свои %</button>
         </div>
+        <div class="space-y-2">
+          <p class="text-sm">⭐ Закладки: быстрый поиск по тегу</p>
+          <div class="flex gap-1">
+            <input v-model="newBookmark" placeholder="тег, например pink_hair" class="flex-1 bg-gray-800 rounded px-2 py-1 text-sm" />
+            <button class="px-2 py-1 rounded bg-purple-600 text-sm" :disabled="!newBookmark.trim()" @click="addBookmark">Добавить</button>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            <span v-for="(b, i) in bookmarks" :key="b" class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-gray-800 text-xs">
+              <button @click="openBookmark(b)">{{ b.replace(/_/g, ' ') }}</button>
+              <button class="text-gray-400" @click="removeBookmark(i)">✕</button>
+            </span>
+          </div>
+        </div>
         <div class="text-sm bg-gray-900 rounded-xl p-3 space-y-1">
           <p class="font-medium text-purple-300">📊 Статистика</p>
           <p class="text-gray-300">Сохранено на телефон: сегодня {{ dlStats.today }}, за 7 дней {{ dlStats.week }}, всего {{ dlStats.total }}</p>
@@ -225,6 +238,7 @@ import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
 import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules } from '../services/scoreSort.js';
 import { loadDownloads } from '../services/downloadLog.js';
+import { loadBookmarks, saveBookmarks } from '../services/tagBookmarks.js';
 import { ttLight, setTtLight, ttNoRing, setTtNoRing } from '../services/ttTheme.js';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
@@ -243,9 +257,10 @@ export default {
     const ttLightOn = ttLight();
     const ttNoRingOn = ttNoRing();
     const scoreRules = loadScoreRules();
+    const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -263,6 +278,9 @@ export default {
     keepLiked(tag) { this.disliked = this.disliked.filter(t => t !== tag); this.persist(); },
     keepDisliked(tag) { this.liked = this.liked.filter(t => t !== tag); this.boosted = this.boosted.filter(t => t !== tag); this.persist(); },
     saveNearDupes() { setNearDupes(this.nearDupes); },
+    addBookmark() { const t = this.newBookmark.trim().toLowerCase().replace(/\s+/g, '_'); if (!t || this.bookmarks.includes(t)) return; this.bookmarks = [...this.bookmarks, t]; saveBookmarks(this.bookmarks); this.newBookmark = ''; },
+    removeBookmark(i) { this.bookmarks = this.bookmarks.filter((_, k) => k !== i); saveBookmarks(this.bookmarks); },
+    openBookmark(tag) { this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } }); },
     addRule() { const r = { kind: this.newRule.kind, name: String(this.newRule.name).trim(), min: Number(this.newRule.min) || 0 }; if (!r.name) return; this.scoreRules = [...this.scoreRules, r]; saveScoreRules(this.scoreRules); this.newRule.name = ''; },
     removeRule(i) { this.scoreRules = this.scoreRules.filter((_, k) => k !== i); saveScoreRules(this.scoreRules); },
     toggleTtNoRing(on) { setTtNoRing(on); this.ttNoRingOn = on; },

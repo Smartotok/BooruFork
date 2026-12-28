@@ -45,7 +45,7 @@ export const SCOPED_KEYS = [
     'booru-ai-presets', 'booru-ai-quick', 'booru-ai-rules', 'booru-ai-scene', 'booru-ai-sleep', 'booru-ai-usage',
     'booru-ai-ui', 'booru-feed-buttons', 'booru-feed-novelty', 'booru-feed-novelty-custom', 'booru-favorite-share',
     'booru-fav-pools', 'booru-post-notes', 'booru-pool-views', 'booru-tag-caps', 'booru-tag-groups', 'booru-download-log',
-    'booru-smart-collections', 'booru-loved-only',
+    'booru-smart-collections', 'booru-loved-only', 'booru-tag-bookmarks',
 ];
 const scopedKey = (base, id) => (!id || id === 'default' ? base : `${base}:${id}`);
 const collectScoped = (id) => {
