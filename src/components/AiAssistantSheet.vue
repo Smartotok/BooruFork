@@ -37,7 +37,7 @@
             </select>
           </label>
           <label class="block text-sm">API-ключ
-            <input v-model="cfg.key" type="password" autocomplete="off" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" placeholder="sk-..." />
+            <input v-model="cfg.key" type="text" autocomplete="off" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" placeholder="sk-..." />
           </label>
           <label class="block text-sm">Модель
             <input v-model="cfg.model" class="mt-1 w-full bg-gray-800 rounded-lg px-3 py-2" :placeholder="providers[cfg.provider].model" />

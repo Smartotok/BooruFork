@@ -15,13 +15,15 @@
       <div class="flex flex-wrap gap-1">
         <button v-for="p in sites" :key="p[0]" class="px-2 py-0.5 rounded-full bg-gray-800 text-[11px]" @click="e.url = p[1]; save()">{{ p[0] }}</button>
       </div>
-      <input v-model="e.url" class="w-full bg-gray-800 rounded-lg px-2 py-1.5 text-sm" placeholder="Адрес сайта: https://…/v1" @change="save" />
+      <input v-model="e.url" list="ai-site-list" class="w-full bg-gray-800 rounded-lg px-2 py-1.5 text-sm" placeholder="Адрес сайта: https://…/v1" @change="save" />
+      <div v-if="urlHint(e)" class="text-[11px] text-amber-300">Возможно, вы имели в виду: <button class="underline" @click="e.url = urlHint(e); save()">{{ urlHint(e) }}</button></div>
+      <datalist id="ai-site-list"><option v-for="p in sites" :key="p[1]" :value="p[1]">{{ p[0] }}</option></datalist>
       <div class="flex gap-1">
         <input v-model="e.model" :list="'models' + i" class="min-w-0 flex-1 bg-gray-800 rounded-lg px-2 py-1.5 text-sm" placeholder="Модель" @change="save" />
         <button class="px-2 py-1.5 bg-gray-800 rounded-lg text-xs" :disabled="busy === i" @click="loadModels(e, i)">{{ busy === i ? '…' : 'Модели' }}</button>
       </div>
       <datalist :id="'models' + i"><option v-for="m in models[i] || []" :key="m" :value="m" /></datalist>
-      <input v-model="e.key" type="password" autocomplete="off" class="w-full bg-gray-800 rounded-lg px-2 py-1.5 text-sm" placeholder="API-ключ" @change="save" />
+      <input v-model="e.key" type="text" autocomplete="off" class="w-full bg-gray-800 rounded-lg px-2 py-1.5 text-sm" placeholder="API-ключ" @change="save" />
       <div v-if="models[i] && models[i].length" class="max-h-32 overflow-y-auto text-xs bg-gray-800 rounded-lg p-1">
         <input v-model="filter" class="w-full bg-gray-900 rounded px-2 py-1 mb-1" placeholder="Поиск по моделям (free — бесплатные)" />
         <button v-for="m in shownModels(i)" :key="m" class="block w-full text-left px-2 py-0.5 hover:bg-gray-700" @click="e.model = m; save()">{{ m }}</button>
@@ -65,6 +67,12 @@ export default {
       return `${s.why}, снова через ${t}`;
     },
     wakeUp(e) { wake(e); this.now = Date.now(); },
+    urlHint(e) {
+      const v = String(e.url || '').trim().toLowerCase().replace(/\/+$/, '');
+      if (!v || this.sites.some(p => p[1].toLowerCase() === v)) return '';
+      const hit = this.sites.find(p => { try { return new URL(p[1]).hostname.split('.')[0] === (new URL(v.includes('://') ? v : 'https://' + v).hostname.split('.')[0]); } catch { return false; } });
+      return hit ? hit[1] : '';
+    },
     add() { this.cfg.extras.push({ provider: 'custom', url: '', model: '', key: '', resetHours: 24, enabled: true }); this.save(); },
     remove(i) { this.cfg.extras.splice(i, 1); this.save(); },
     move(i, d) { const j = i + d; if (j < 0 || j >= this.cfg.extras.length) return; const a = this.cfg.extras; [a[i], a[j]] = [a[j], a[i]]; this.save(); },

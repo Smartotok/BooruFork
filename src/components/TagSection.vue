@@ -11,7 +11,7 @@
         :title="`Actions for '${tag}'`"
         @click="$emit('tag-click', tag, $event)"
       >
-        {{ tag }}<span v-if="isFavTag(tag)" class="text-amber-300"> ⭐</span><span v-if="ru[tag]" class="opacity-70"> · {{ ru[tag] }}</span>
+        {{ tag }}<span v-if="isBlockedTag(tag)" class="text-red-400" title="Заблокирован"> 🚫</span><span v-if="isFavTag(tag)" class="text-amber-300"> ⭐</span><span v-if="ru[tag]" class="opacity-70"> · {{ ru[tag] }}</span>
       </span>
       <button 
         v-if="tags.length > limit && !expanded" 
@@ -33,6 +33,7 @@
 
 <script>
 import { isFavTag, refreshFavMarks } from '../services/favMarks.js';
+import { useSettingsStore } from '../stores/settings';
 import { translateMany, translateEnabled } from '../services/tagTranslate.js';
 
 export default {
@@ -64,6 +65,7 @@ export default {
   mounted() { refreshFavMarks(); },
   methods: {
     isFavTag,
+    isBlockedTag(tag) { const set = new Set((useSettingsStore().activeBlacklist || []).map(t => String(t).toLowerCase())); return set.has(String(tag).toLowerCase()); },
     async loadTranslations() {
       if (!this.translate || !translateEnabled()) return;
       const wanted = this.visibleTags.filter(t => !this.ru[t]);
