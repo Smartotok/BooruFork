@@ -401,6 +401,7 @@
       <CompareSheet v-if="cmp" :a="cmp.a" :b="cmp.b" @close="cmp = null" />
       <WhySheet v-if="showWhy && currentPost" :key="'w' + currentPost.id" :post="currentPost" @close="showWhy = false" />
       <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
+      <DislikeReasonMenu v-if="dislikeMenuPost" :key="'dm' + dislikeMenuPost.id" :post="dislikeMenuPost" @close="dislikeMenuPost = null" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
       <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
       <AiAssistantSheet v-if="aiMode && currentPost" :post="currentPost" :mode="aiMode" @close="aiMode = ''" />
@@ -490,6 +491,8 @@ import PostMenuSheet from './components/PostMenuSheet.vue';
 import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import DislikeAskSheet from './components/DislikeAskSheet.vue';
+import DislikeReasonMenu from './components/DislikeReasonMenu.vue';
+import { profileKey as dislikeProfileKey } from './services/profileKey.js';
 import { runAutoBackup } from './services/autoBackup';
 import { syncAiTaste, readAiConfig } from './services/aiTaste';
 import { checkActiveSources, WATCH_INTERVAL_MS } from './services/sourceWatch';
@@ -587,6 +590,7 @@ export default {
       showWhy: false,
       cmp: null,
       dislikeAskPost: null,
+      dislikeMenuPost: null,
       lastDislikeAskAt: 0,
       showProfileStats: false,
       commentsSheetHeight: 0,
@@ -1203,6 +1207,8 @@ export default {
             });
             this.showMediaBurst(post, 'dislike');
             this.maybeAskDislikeReason(post);
+            // Mini reason menu (switch in Recommendation settings, on by default)
+            try { if (localStorage.getItem(dislikeProfileKey('booru-dislike-menu')) !== 'off') this.dislikeMenuPost = post; } catch { /* optional */ }
             // Move on to the next art once the dislike has registered
             if (useSettingsStore().dislikeAutoAdvance && ['Home', 'Viewer'].includes(this.$route.name)) {
                 setTimeout(() => window.dispatchEvent(new CustomEvent('booru-advance')), 220);
