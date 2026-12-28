@@ -454,6 +454,7 @@
 import { loadLayout, saveLayout, setPos, addCustom, removeCustom, resetLayout, pinStyle, CUSTOM_ACTIONS } from './services/feedButtons.js';
 import { GESTURE_ACTIONS, EVENT_FOR_ACTION } from './services/gestureActions.js';
 import { isTauri } from './services/DownloadService';
+import { applyTtTheme } from './services/ttTheme.js';
 import { getUiVersion } from './services/uiVersion.js';
 import { applyAnim } from './services/animMode.js';
 import { startQuietHours } from './services/quietHours.js';
@@ -1534,6 +1535,7 @@ export default {
     scheduleJournal();
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushJournal(); });
     applyAnim();
+    applyTtTheme();
     startQuietHours(() => { const st = useSettingsStore(); return { enabled: st.quietHours, from: st.quietFrom, to: st.quietTo }; });
       // Time-of-day feed modes: applied when the scheduled mode changes, so a manual pick stays until the next slot
       const runSchedule = () => {

@@ -118,6 +118,8 @@
           <button v-for="m in noveltyModes" :key="m.id" class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === m.id ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty(m.id)">{{ m.label }}</button>
           <button class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === 'custom' ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty('custom')">Свои %</button>
         </div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="ttLightOn" @change="toggleTtLight($event.target.checked)" /> Светлая тема в режиме TikTok</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="scoreFirstOn" @change="toggleScoreFirst($event.target.checked)" /> Сначала арты с высоким score</label>
         <label class="block text-sm">Минимальный score арта: {{ scoreMin || 'выкл.' }}
           <input v-model.number="scoreMin" type="range" min="0" max="200" step="5" class="w-full" />
         </label>
@@ -202,6 +204,8 @@ import { findConflicts } from '../services/tagConflicts.js';
 import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
+import { scoreFirst, setScoreFirst } from '../services/scoreSort.js';
+import { ttLight, setTtLight } from '../services/ttTheme.js';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
 import TasteReportCard from '../components/TasteReportCard.vue';
@@ -214,7 +218,10 @@ export default {
   name: 'RecommendationSettingsView',
   components: { FavoriteShareCard, TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
   data() {
-    return { paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    // Score-first toggle (see scoreSort.js)
+    const scoreFirstOn = scoreFirst();
+    const ttLightOn = ttLight();
+    return { ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -232,6 +239,8 @@ export default {
     keepLiked(tag) { this.disliked = this.disliked.filter(t => t !== tag); this.persist(); },
     keepDisliked(tag) { this.liked = this.liked.filter(t => t !== tag); this.boosted = this.boosted.filter(t => t !== tag); this.persist(); },
     saveNearDupes() { setNearDupes(this.nearDupes); },
+    toggleTtLight(on) { setTtLight(on); this.ttLightOn = on; },
+    toggleScoreFirst(on) { setScoreFirst(on); this.scoreFirstOn = on; },
     saveCustom() { setCustom(this.custom.explore, this.custom.wildcard); },
     pickNovelty(id) { this.novelty = id; setNoveltyId(id); },
     async loadPrefs() {

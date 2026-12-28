@@ -155,3 +155,9 @@ html[data-anim="simple"] .tile-in, html[data-anim="simple"] .tile-in img { anima
 /* TikTok mode: the artist/tags card can run wider, up to the right edge */
 html.ui-tt [data-feed-info] { max-width: 88% !important; }
 html.ui-tt [data-feed-info] .truncate { white-space: normal; }
+
+/* TikTok mode, light theme (Profile > Settings > UI) */
+html.ui-tt.tt-light, html.ui-tt.tt-light body { background: #f4f4f6; color: #111; }
+html.ui-tt.tt-light .tt-author, html.ui-tt.tt-light [data-feed-info] { color: #111; }
+html.ui-tt.tt-light [data-feed-info] { background: rgb(255 255 255 / .85) !important; }
+html.ui-tt.tt-light .bf-nav { background: #fff !important; }
