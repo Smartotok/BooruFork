@@ -13,6 +13,7 @@
       <h1 class="text-2xl font-bold">Favorited Posts</h1>
     </div>
     <div class="px-4 pt-3 flex gap-2"><input v-model="q" class="min-w-0 flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Поиск по тегам и авторам" /><select v-model="sort" class="bg-gray-800 rounded-xl px-2 py-2 text-sm"><option v-for="s in FAV_SORTS" :key="s.id" :value="s.id">{{ s.label }}</option></select></div>
+    <div class="px-4 pt-2 flex gap-2 text-xs text-gray-400 items-center"><span>С</span><input v-model="dateFrom" type="date" class="min-w-0 flex-1 bg-gray-800 rounded-xl px-2 py-1 text-white" /><span>по</span><input v-model="dateTo" type="date" class="min-w-0 flex-1 bg-gray-800 rounded-xl px-2 py-1 text-white" /></div>
     <PostGrid :posts="shown" @post-clicked="onPostClicked" />
   </div>
 </template>
@@ -38,12 +39,18 @@ export default {
       sort: 'new',
       FAV_SORTS,
       q: '',
+      dateFrom: '',
+      dateTo: '',
     };
   },
   computed: {
     shown() {
       const words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
-      const sorted = sortFavorites(this.entries, this.sort);
+      // Date range by the time the art was liked (inclusive, local days)
+      const from = this.dateFrom ? new Date(this.dateFrom + 'T00:00:00').getTime() : -Infinity;
+      const to = this.dateTo ? new Date(this.dateTo + 'T23:59:59.999').getTime() : Infinity;
+      const inRange = this.entries.filter(e => { const t = Number(e.timestamp) || 0; return t >= from && t <= to; });
+      const sorted = sortFavorites(inRange, this.sort);
       if (!words.length) return sorted;
       return sorted.filter(p => { const hay = ` ${p.tag_string || ''} ${p.tag_string_artist || ''} ${p.tag_string_character || ''} ${p.tag_string_copyright || ''} ${p.tag_string_general || ''} `.toLowerCase(); return words.every(w => hay.includes(w)); });
     },

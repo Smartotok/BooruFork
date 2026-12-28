@@ -811,6 +811,7 @@ export default {
     maybeAskDislikeReason(post) {
       try {
         if (!useSettingsStore().aiDislikeAsk || !readAiConfig().key) return;
+        if (localStorage.getItem(dislikeProfileKey('booru-ai-quiet')) === '1') return;
         if (Date.now() - this.lastDislikeAskAt < 15000) return;
         this.lastDislikeAskAt = Date.now();
         this.dislikeAskPost = post;

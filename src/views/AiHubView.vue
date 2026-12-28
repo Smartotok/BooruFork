@@ -57,6 +57,10 @@
           <span><b>Печатать ответ по буквам</b><span class="block text-xs text-gray-400">Выключите, если ответ «останавливается» посреди слова.</span></span>
           <input type="checkbox" :checked="typingOn" @change="toggleTyping($event.target.checked)" />
         </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span>Тихий режим<span class="block text-xs text-gray-400">ИИ не задаёт вопросов сам (например, «что не понравилось» после дизлайка).</span></span>
+          <input type="checkbox" :checked="quietOn" @change="toggleQuiet($event.target.checked)" />
+        </label>
         <label class="flex items-center justify-between gap-3 text-sm bg-amber-900/30 rounded-xl p-3">
           <span><b>Режим РП</b><span class="block text-xs text-gray-400">ИИ только играет роль: без настроек приложения, тегов и действий, все лишние кнопки скрыты</span></span>
           <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
@@ -203,6 +207,7 @@ export default {
       rotateOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-rotate')) === '1'; } catch { return false; } })(),
       webOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-web')) === '1'; } catch { return false; } })(),
       replaceHints: (() => { try { return localStorage.getItem(profileKey('booru-ai-replace-hints')) === '1'; } catch { return false; } })(),
+      quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       cardName: '', cardBusy: false, cardNote: '',
@@ -243,6 +248,7 @@ export default {
     toggleRotate(on) { try { localStorage.setItem(profileKey('booru-ai-rotate'), on ? '1' : '0'); } catch { /* ignore */ } this.rotateOn = !!on; },
     toggleWeb(on) { try { localStorage.setItem(profileKey('booru-ai-web'), on ? '1' : '0'); } catch { /* ignore */ } this.webOn = !!on; },
     toggleReplaceHints(on) { try { localStorage.setItem(profileKey('booru-ai-replace-hints'), on ? '1' : '0'); } catch { /* ignore */ } this.replaceHints = !!on; },
+    toggleQuiet(on) { try { localStorage.setItem(profileKey('booru-ai-quiet'), on ? '1' : '0'); } catch { /* ignore */ } this.quietOn = !!on; },
     toggleTyping(on) { try { localStorage.setItem(profileKey('booru-ai-typing'), on ? '1' : '0'); } catch { /* ignore */ } this.typingOn = !!on; },
     toggleShowBlocked(on) { try { localStorage.setItem(profileKey('booru-ai-show-blocked'), on ? '1' : '0'); } catch { /* ignore */ } this.showBlocked = !!on; },
     open(c) {
