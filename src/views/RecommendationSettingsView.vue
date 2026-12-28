@@ -76,6 +76,10 @@
 
       <div class="bf-card p-4 space-y-3" data-favorite-artists>
         <h2 class="text-lg font-medium text-pink-300">Любимые авторы</h2>
+        <div class="flex items-center gap-2">
+          <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" :disabled="newBusy" @click="checkNewNow">{{ newBusy ? 'Проверяю…' : '🔄 Проверить новые арты' }}</button>
+          <span v-if="newMsg" class="text-xs text-gray-300">{{ newMsg }}</span>
+        </div>
         <p class="text-xs text-gray-400">Арты этих художников поднимаются в ленте заметно выше и попадают на страницу «Для вас». Вводите имя так, как оно записано в теге (например kantoku).</p>
         <TagInput placeholder="Добавить автора…" category="artist" :exclude="artists" @submit="addArtist" />
         <div class="flex flex-wrap gap-2">
@@ -153,6 +157,14 @@
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="ttNoRingOn" @change="toggleTtNoRing($event.target.checked)" /> Без обводки кнопок в TikTok</label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="ttLightOn" @change="toggleTtLight($event.target.checked)" /> Светлая тема в режиме TikTok</label>
+        <div class="space-y-2 text-sm">
+          <button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="showReport">📊 Отчёт за неделю</button>
+          <div v-if="report" class="text-xs text-gray-300 space-y-1">
+            <p>Лайков за 7 дней: {{ report.liked }}</p>
+            <p v-if="report.artists.length">Авторы: {{ report.artists.map(a => a.name + ' ×' + a.n).join(', ') }}</p>
+            <p v-if="report.tags.length">Теги: {{ report.tags.map(t => t.name + ' ×' + t.n).join(', ') }}</p>
+          </div>
+        </div>
         <div class="space-y-2 text-sm">
           <p>❤️‍🔥 Обожаю: добавляется только вручную. Такие арты идут первыми в каждой порции и не ограничиваются процентом.</p>
           <div class="flex gap-2">
@@ -279,6 +291,8 @@ import { useSettingsStore } from '../stores/settings';
 import { loadAdored, addAdored, removeAdored } from '../services/adored.js';
 import { loadGifShare, saveGifShare } from '../services/scoreSort.js';
 import { START_COUNTS, loadStartCount, saveStartCount } from '../services/startCount.js';
+import { checkNewFromFavorites } from '../services/newFromFavs.js';
+import { weeklyReport } from '../services/weeklyReport.js';
 const PREVIEW = 6;
 import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules, loadMediaTagRules, saveMediaTagRules } from '../services/scoreSort.js';
 const MEDIA_RULE_KINDS = [{ id: 'image', label: 'Арты' }, { id: 'gif', label: 'Гифки' }, { id: 'video', label: 'Видео' }];
@@ -305,7 +319,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -332,6 +346,12 @@ export default {
     addBookmark() { const t = this.newBookmark.trim().toLowerCase().replace(/\s+/g, '_'); if (!t || this.bookmarks.includes(t)) return; this.bookmarks = [...this.bookmarks, t]; saveBookmarks(this.bookmarks); this.newBookmark = ''; },
     removeBookmark(i) { this.bookmarks = this.bookmarks.filter((_, k) => k !== i); saveBookmarks(this.bookmarks); },
     openBookmark(tag) { this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } }); },
+    async checkNewNow() {
+      this.newBusy = true; this.newMsg = '';
+      try { const n = await checkNewFromFavorites(true); this.newMsg = n ? `Новых артов: ${n}` : 'Новых артов нет'; } catch { this.newMsg = 'Не удалось проверить'; }
+      this.newBusy = false;
+    },
+    async showReport() { this.report = await weeklyReport(); },
     addAdoredRow() { if (!String(this.adoredName).trim()) return; this.adored = addAdored(this.adoredKind, this.adoredName); this.adoredName = ''; },
     removeAdoredRow(kind, name) { this.adored = removeAdored(kind, name); },
     setMediaRule(kind, mode, n) {

@@ -81,8 +81,9 @@
             <button v-if="ui.card.avatar" class="px-3 py-1 rounded-lg bg-gray-800 text-sm" @click="setAvatar('')">Убрать</button>
             <input ref="avatarFile" type="file" accept="image/*" class="hidden" @change="pickAvatar" />
           </div>
+          <input v-if="loved.length > 4" v-model="lovedQuery" class="w-full mt-2 bg-gray-800 rounded-lg px-3 py-2 text-sm" placeholder="Поиск по заметке, тегам, автору" />
           <div v-if="loved.length" class="flex gap-2 mt-2 overflow-x-auto">
-            <img v-for="l in loved" :key="l.key" :src="l.thumb" class="w-14 h-14 rounded-lg object-cover shrink-0 cursor-zoom-in" @click.stop="lovedOpen = l" />
+            <img v-for="l in lovedFiltered" :key="l.key" :src="l.thumb" class="w-14 h-14 rounded-lg object-cover shrink-0 cursor-zoom-in" @click.stop="lovedOpen = l" />
           </div>
           <p v-if="loved.length" class="text-[11px] text-gray-500">Нажмите на арт, чтобы посмотреть его и заметку ИИ.</p>
         </div>
@@ -143,7 +144,7 @@
         <label v-if="loved.length" class="flex items-center gap-2 text-sm mt-2"><input v-model="lovedOnly" type="checkbox" @change="setLovedOnly(lovedOnly)" /> Основная лента только из этих артов</label>
         <p v-if="lovedNote" class="text-xs text-yellow-300">{{ lovedNote }}</p>
         <div v-if="!loved.length" class="text-xs text-gray-400">Пусто.</div>
-        <div v-for="l in loved.slice(0, 20)" :key="l.key" class="flex items-start gap-2 text-sm">
+        <div v-for="l in lovedFiltered.slice(0, 20)" :key="l.key" class="flex items-start gap-2 text-sm">
           <span class="flex-1 truncate">{{ l.key }}<template v-if="l.note"> — {{ l.note }}</template></span>
           <button class="text-red-400 px-1" @click="delLoved(l.key)">✕</button>
         </div>
@@ -199,7 +200,7 @@ export default {
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
-      rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null,
+      rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '',
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
         { id: 'tiles', icon: '✨', title: 'ИИ подборка', sub: 'Арты по вашим вкусам' },
@@ -208,6 +209,9 @@ export default {
         { id: 'taste', icon: '🎯', title: 'Что мне нравится?', sub: 'Разбор ваших вкусов' },
       ],
     };
+  },
+  computed: {
+    lovedFiltered() { const q = this.lovedQuery.trim().toLowerCase(); if (!q) return this.loved; return this.loved.filter(l => [l.note, l.tags, l.artist, l.character].some(x => String(x || '').toLowerCase().includes(q))); },
   },
   methods: {
     toggleRotate(on) { try { localStorage.setItem(profileKey('booru-ai-rotate'), on ? '1' : '0'); } catch { /* ignore */ } this.rotateOn = !!on; },
