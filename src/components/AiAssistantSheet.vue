@@ -629,16 +629,19 @@ export default {
         if (opts.diary && r.say) addDiary(r.say);
         { const have = new Set(String((this.post && (this.post.tag_string || this.post.tag_string_general)) || '').split(/\s+/)); this.tagSuggest = (r.addTags || []).filter(x => !have.has(x)).map(tag => ({ tag, on: true })); }
         let media = [];
-        // Asked to send a remembered art: take one from the loved list when the model did not pick one
-        if (!(r.show && r.show.length) && /(арт|картин|изображ|фото|пикч)/i.test(t) && /(отправ|покаж|пришл|скин|дай|держи)/i.test(t)) {
+        // Asked for a remembered art: only the loved list counts, the model's guessed tags are ignored
+        const askRemembered = /(запомн|любим|из тех|которые ты)/i.test(t) && /(арт|картин|изображ|фото|пикч|пример)/i.test(t) && /(отправ|покаж|пришл|скин|дай|держи|пример)/i.test(t);
+        if (askRemembered) r.show = [];
+        if (askRemembered || (!(r.show && r.show.length) && /(арт|картин|изображ|фото|пикч)/i.test(t) && /(отправ|покаж|пришл|скин|дай|держи)/i.test(t))) {
           const loved = loadLoved().filter(l => l.thumb);
           if (loved.length) { const pick = loved[Math.floor(Math.random() * loved.length)]; media = [{ file_url: pick.thumb, tag_string: pick.tags || '' }]; }
+          else if (askRemembered) text2 += '\n\nВ памяти пока нет любимых артов. Скажите «этот арт мне очень нравится» на арте, и я его запомню.';
         }
         // Roleplay: when the scene moved on and no art was picked, the AI's own search tags find one
-        if (buildRole(this.ui) && !(r.show && r.show.length) && r.search && r.scene && r.scene !== prevScene) {
+        if (buildRole(this.ui) && !askRemembered && !(r.show && r.show.length) && r.search && r.scene && r.scene !== prevScene) {
           r.show = [{ tags: r.search, n: 1 }];
         }
-        if (r.show && r.show.length) {
+        if (r.show && r.show.length && !askRemembered) {
           try { const st = useSettingsStore(); const allowBlocked = (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })();
           media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: allowBlocked ? [] : st.activeBlacklist }); } catch { media = []; }
         }
