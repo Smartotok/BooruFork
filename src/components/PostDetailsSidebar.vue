@@ -278,6 +278,11 @@ export default {
       if (!menu) return;
       const { tag } = menu;
       const pseudoEvent = { clientX: menu.x, clientY: menu.y };
+      if (action === 'preview') {
+        // Several arts of this author/tag in a grid, to judge before adding to favourites
+        this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } });
+        return;
+      }
       if (action === 'cap') {
         const lv = cycleCap(tag);
         const info = CAP_LEVELS.find(l => l.level === lv);

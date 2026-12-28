@@ -15,6 +15,7 @@ export const TAG_ACTIONS = [
   { id: 'search', icon: '🔍', label: 'В поиск' },
   { id: 'block', icon: '🚫', label: 'Блок' },
   { id: 'dislike', icon: '👎', label: 'Не нравится' },
+  { id: 'preview', icon: '🖼', label: 'Несколько' },
 ];
 
 const without = (list, tag) => list.filter(t => t !== tag);

@@ -102,6 +102,12 @@
             <Pencil class="w-5 h-5 text-gray-300" />
           </button>
           <button
+            data-profile-action="duplicate"
+            aria-label="Duplicate profile"
+            @click="duplicateProfile(profile)"
+            class="w-12 h-12 flex-shrink-0 flex items-center justify-center bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors text-lg"
+          >⧉</button>
+          <button
             data-profile-action="export"
             aria-label="Export profile"
             @click="exportProfile(profile)"
@@ -573,6 +579,17 @@ export default {
         await this.runImport(text);
       } catch (e) {
         this.setFeedback(e && e.message ? e.message : 'Import failed.', true);
+      }
+    },
+    // Copy a profile: the same data as an export, imported back as a new profile
+    async duplicateProfile(profile) {
+      try {
+        const payload = await dumpProfile(profile.id);
+        const imported = await importProfilesFromJson(JSON.stringify(payload));
+        this.refresh();
+        this.setFeedback(`Скопировано: ${imported.length ? imported[0].name || 'новый профиль' : 'готово'}.`);
+      } catch (e) {
+        this.setFeedback('Не удалось скопировать профиль: ' + (e && e.message ? e.message : 'ошибка'));
       }
     },
     async runImport(text) {
