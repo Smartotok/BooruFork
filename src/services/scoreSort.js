@@ -2,10 +2,39 @@
 const KEY = 'booru-score-first';
 export function scoreFirst() { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } }
 export function setScoreFirst(on) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* ignore */ } }
+// Media-type tag rules: per kind (image | gif | video) either hide the kind,
+// or show it only when the art has at most N tags. Saved per profile.
+import { profileKey } from './profileKey.js';
+import { mediaKind } from './mediaKinds.js';
+const MEDIA_KEY = () => profileKey('booru-media-tag-rules');
+export function loadMediaTagRules() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MEDIA_KEY()) || '{}');
+    const out = {};
+    for (const k of ['image', 'gif', 'video']) {
+      const r = raw && raw[k];
+      if (!r || !['hide', 'max'].includes(r.mode)) continue;
+      out[k] = { mode: r.mode, n: Math.max(0, Math.min(500, Math.floor(Number(r.n) || 0))) };
+    }
+    return out;
+  } catch { return {}; }
+}
+export function saveMediaTagRules(rules) {
+  try { localStorage.setItem(MEDIA_KEY(), JSON.stringify(rules || {})); } catch { /* ignore */ }
+}
+export function passesMediaTagRules(post, rules) {
+  const rule = rules && rules[mediaKind(post)];
+  if (!rule) return true;
+  if (rule.mode === 'hide') return false;
+  const tags = String((post && post.tag_string) || '').split(/\s+/).filter(Boolean).length;
+  return tags <= rule.n;
+}
 export function sortByScore(list) {
   if (!Array.isArray(list)) return list;
   const rules = loadScoreRules();
-  const kept = rules.length ? list.filter(p => passesScoreRules(p, rules)) : list;
+  const mediaRules = loadMediaTagRules();
+  let kept = rules.length ? list.filter(p => passesScoreRules(p, rules)) : list;
+  if (Object.keys(mediaRules).length) kept = kept.filter(p => passesMediaTagRules(p, mediaRules));
   if (!scoreFirst()) return kept;
   return [...kept].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
 }

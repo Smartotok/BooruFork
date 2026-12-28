@@ -152,6 +152,18 @@
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="ttNoRingOn" @change="toggleTtNoRing($event.target.checked)" /> Без обводки кнопок в TikTok</label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="ttLightOn" @change="toggleTtLight($event.target.checked)" /> Светлая тема в режиме TikTok</label>
+        <div class="space-y-2 text-sm">
+          <p>Правила по типу арта (тегов в арте)</p>
+          <div v-for="k in MEDIA_RULE_KINDS" :key="k.id" class="flex items-center gap-2 text-xs text-gray-300">
+            <span class="w-16">{{ k.label }}</span>
+            <select :value="mediaRules[k.id] ? mediaRules[k.id].mode : 'off'" @change="setMediaRule(k.id, $event.target.value, mediaRules[k.id] ? mediaRules[k.id].n : 10)" class="bg-gray-800 rounded px-1 py-1">
+              <option value="off">без правила</option>
+              <option value="hide">не показывать</option>
+              <option value="max">показывать, если тегов не больше</option>
+            </select>
+            <input v-if="mediaRules[k.id] && mediaRules[k.id].mode === 'max'" type="number" min="0" max="500" :value="mediaRules[k.id].n" @change="setMediaRule(k.id, 'max', Number($event.target.value))" class="w-16 bg-gray-800 rounded px-1 py-1" />
+          </div>
+        </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="scoreFirstOn" @change="toggleScoreFirst($event.target.checked)" /> Сначала арты с высоким score</label>
         <label class="block text-sm">Минимальный score арта: {{ scoreMin || 'выкл.' }}
           <input v-model.number="scoreMin" type="range" min="0" max="200" step="5" class="w-full" />
@@ -237,7 +249,8 @@ import { findConflicts } from '../services/tagConflicts.js';
 import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
-import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules } from '../services/scoreSort.js';
+import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules, loadMediaTagRules, saveMediaTagRules } from '../services/scoreSort.js';
+const MEDIA_RULE_KINDS = [{ id: 'image', label: 'Арты' }, { id: 'gif', label: 'Гифки' }, { id: 'video', label: 'Видео' }];
 import { loadDownloads } from '../services/downloadLog.js';
 import { loadBookmarks, saveBookmarks } from '../services/tagBookmarks.js';
 import { ttLight, setTtLight, ttNoRing, setTtNoRing } from '../services/ttTheme.js';
@@ -261,7 +274,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -287,6 +300,11 @@ export default {
     addBookmark() { const t = this.newBookmark.trim().toLowerCase().replace(/\s+/g, '_'); if (!t || this.bookmarks.includes(t)) return; this.bookmarks = [...this.bookmarks, t]; saveBookmarks(this.bookmarks); this.newBookmark = ''; },
     removeBookmark(i) { this.bookmarks = this.bookmarks.filter((_, k) => k !== i); saveBookmarks(this.bookmarks); },
     openBookmark(tag) { this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } }); },
+    setMediaRule(kind, mode, n) {
+      const next = { ...this.mediaRules };
+      if (mode === 'off') delete next[kind]; else next[kind] = { mode, n: Math.max(0, Math.floor(Number(n) || 0)) };
+      this.mediaRules = next; saveMediaTagRules(next);
+    },
     addRule() { const r = { kind: this.newRule.kind, name: String(this.newRule.name).trim(), min: Number(this.newRule.min) || 0 }; if (!r.name) return; this.scoreRules = [...this.scoreRules, r]; saveScoreRules(this.scoreRules); this.newRule.name = ''; },
     removeRule(i) { this.scoreRules = this.scoreRules.filter((_, k) => k !== i); saveScoreRules(this.scoreRules); },
     toggleTtNoRing(on) { setTtNoRing(on); this.ttNoRingOn = on; },

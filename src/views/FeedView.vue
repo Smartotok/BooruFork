@@ -767,8 +767,8 @@ export default {
             contextPosts: [...this.posts, ...newPosts].slice(-5),
             // Fall back to the saved settings (not hardcoded true) so filters apply
             // on first load, before the user ever hits "Apply Settings" (#150)
-            wantsImages: 'images' in this.$route.query ? this.$route.query.images === '1' : this.mediaType.images,
-            wantsVideos: 'videos' in this.$route.query ? this.$route.query.videos === '1' : this.mediaType.videos,
+            wantsImages: 'images' in this.$route.query ? this.$route.query.images === '1' : normalizeMedia(this.mediaType).images,
+            wantsVideos: 'videos' in this.$route.query ? this.$route.query.videos === '1' : normalizeMedia(this.mediaType).videos,
             wantsGifs: 'gifs' in this.$route.query ? this.$route.query.gifs === '1' : normalizeMedia(this.mediaType).gifs,
           });
           if (superseded()) return;
