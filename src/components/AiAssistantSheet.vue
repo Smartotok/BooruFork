@@ -607,7 +607,9 @@ export default {
         const r = parseAiReply(raw);
         this.hints = r.next || []; this.searchQ = r.search || '';
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
-        if (buildRole(this.ui)) { if (r.scene) saveScene(r.scene); this.options = r.options || []; } else this.options = [];
+        if (buildRole(this.ui) && r.scene) saveScene(r.scene);
+        // Reply options (quick answers) everywhere, except in eco mode
+        this.options = this.eco ? [] : (r.options || []);
         if (opts.talk) r.actions = [];
         if (opts.diary && r.say) addDiary(r.say);
         { const have = new Set(String((this.post && (this.post.tag_string || this.post.tag_string_general)) || '').split(/\s+/)); this.tagSuggest = (r.addTags || []).filter(x => !have.has(x)).map(tag => ({ tag, on: true })); }
