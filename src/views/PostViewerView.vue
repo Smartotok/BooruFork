@@ -260,9 +260,9 @@ export default {
           .map(i => i.metadata.post);
       } else if (this.source === 'favorites') {
         const favoritedInteractions = await StorageService.getInteractions('favorite');
+        // Same order as the favourites grid, so the index it opens at matches the viewer's list
         postData = favoritedInteractions
           .filter(i => i.value > 0)
-          .sort((a, b) => b.timestamp - a.timestamp)
           .map(i => i.metadata.post);
       } else if (this.source === 'reported') {
         postData = await ReportService.getReportedPosts();

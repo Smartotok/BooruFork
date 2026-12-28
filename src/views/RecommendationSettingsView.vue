@@ -169,6 +169,9 @@
             <button class="px-2 py-0.5 rounded bg-gray-800 text-red-300" @click="removeAdoredRow('tags', name)">убрать</button>
           </div>
         </div>
+        <label class="block text-sm">Доля гифок в ленте: {{ gifShare >= 100 ? 'без ограничения' : gifShare + '%' }}
+          <input v-model.number="gifShare" type="range" min="1" max="100" step="1" class="w-full" @change="saveGifShare(gifShare)" />
+        </label>
         <div class="space-y-2 text-sm">
           <p>Правила по типу арта (тегов в арте)</p>
           <div v-for="k in MEDIA_RULE_KINDS" :key="k.id" class="flex items-center gap-2 text-xs text-gray-300">
@@ -268,6 +271,7 @@ import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from 
 import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
 import { loadAdored, addAdored, removeAdored } from '../services/adored.js';
+import { loadGifShare, saveGifShare } from '../services/scoreSort.js';
 const PREVIEW = 6;
 import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules, loadMediaTagRules, saveMediaTagRules } from '../services/scoreSort.js';
 const MEDIA_RULE_KINDS = [{ id: 'image', label: 'Арты' }, { id: 'gif', label: 'Гифки' }, { id: 'video', label: 'Видео' }];
@@ -294,7 +298,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {

@@ -162,7 +162,7 @@ export function applyConfigActions(actions, currentRules = []) {
 /** The user's tag lists, so the AI can tidy them: add with more/like/dislike/block, remove with forget/unblock. */
 export function describeTagLists(settings = {}, prefs = {}) {
   const list = (name, v) => `${name} (${Array.isArray(v) ? v.length : 0}): ${(Array.isArray(v) ? v : []).slice(0, 80).join(', ') || 'пусто'}`;
-  return 'Теги пользователя. Добавлять: more/like/dislike/block/favoriteArtist. Убирать: {"type":"forget","tag":"..."} (из нравится, не нравится, очень нравится и любимых авторов) и {"type":"unblock","tag":"..."} (из чёрного списка). Чистить и менять можно, когда пользователь просит навести порядок, убрать лишнее или перенести тег.\n'
+  return 'Теги пользователя. Добавлять: more/like/dislike/block. Убирать: {"type":"forget","tag":"..."} (из нравится, не нравится, очень нравится и любимых авторов) и {"type":"unblock","tag":"..."} (из чёрного списка). Чистить и менять можно, когда пользователь просит навести порядок, убрать лишнее или перенести тег.\n'
     + [list('Нравится', prefs.likedTags), list('Очень нравится', prefs.boostedTags), list('Не нравится', prefs.dislikedTags),
       list('Любимые авторы', prefs.favoriteArtists), list('Чёрный список', settings.blacklistTags)].join('\n');
 }

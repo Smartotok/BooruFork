@@ -36,6 +36,7 @@ export function sortByScore(list) {
   const mediaRules = loadMediaTagRules();
   let kept = rules.length ? list.filter(p => passesScoreRules(p, rules)) : list;
   if (Object.keys(mediaRules).length) kept = kept.filter(p => passesMediaTagRules(p, mediaRules));
+  kept = applyGifShare(kept);
   // Adored authors and tags go first in the batch
   const adored = loadAdored();
   if (adored.artists.length || adored.tags.length) {
@@ -64,4 +65,24 @@ export function passesScoreRules(post, rules = loadScoreRules()) {
     if (str.includes(String(r.name).trim().replace(/\s+/g, '_')) && score < (Number(r.min) || 0)) return false;
   }
   return true;
+}
+
+// Share of GIFs in each batch (profile setting, 100 = no limit). Extra GIFs wait for the next batch.
+const GIF_SHARE = () => profileKey('booru-gif-share');
+export function loadGifShare() { try { const v = Number(localStorage.getItem(GIF_SHARE())); return v > 0 && v < 100 ? v : 100; } catch { return 100; } }
+export function saveGifShare(pct) { try { const v = Math.max(1, Math.min(100, Math.round(Number(pct) || 100))); localStorage.setItem(GIF_SHARE(), String(v)); } catch { /* ignore */ } }
+let gifCredit = 0; const gifWaiting = [];
+export function applyGifShare(list) {
+  const pct = loadGifShare();
+  if (pct >= 100) { if (gifWaiting.length) gifWaiting.length = 0; return list; }
+  const n = list.length;
+  gifCredit = Math.min(3, gifCredit + (n * pct) / 100);
+  const all = [...gifWaiting.splice(0), ...list];
+  const keep = []; const later = [];
+  for (const p of all) {
+    if (mediaKind(p) !== 'gif') { keep.push(p); continue; }
+    if (gifCredit >= 1) { gifCredit -= 1; keep.push(p); } else later.push(p);
+  }
+  gifWaiting.push(...later.slice(0, 200));
+  return keep;
 }
