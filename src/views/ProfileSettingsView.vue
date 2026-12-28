@@ -971,6 +971,16 @@
         <!-- Advanced Settings -->
         <div v-else-if="currentPage === 'advanced'" key="advanced">
           <div class="space-y-4">
+            <!-- Economy mode: speed, battery, traffic -->
+            <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleEco">
+              <div class="flex flex-col pr-3">
+                <label class="font-medium cursor-pointer">⚡ Экономный режим</label>
+                <span class="text-sm text-gray-400">Без анимаций, экономия трафика, без фонового кэша. Батарея и трафик лучше, интерфейс проще.</span>
+              </div>
+              <div class="relative inline-flex h-6 w-11 items-center rounded-full shrink-0" :class="ecoEnabled ? 'bg-pink-600' : 'bg-gray-600'">
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="ecoEnabled ? 'translate-x-6' : 'translate-x-1'"></span>
+              </div>
+            </div>
             <!-- Tag translation -->
             <div class="flex items-center justify-between p-4 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750" @click="toggleTranslate">
               <div class="flex flex-col pr-3">
@@ -1174,6 +1184,7 @@ const OPTIONAL_SOURCES = [
 /* global __APP_VERSION__, __APP_BUILD__ */
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
+import { ecoOn, setEco } from '../services/ecoMode.js';
 import { loadCustomNames, saveCustomNames } from '../i18n/index.js';
 import { getUiVersion, setUiVersion } from '../services/uiVersion';
 import { getHttpVersion, setHttpVersion } from '../services/mediaUrl';
@@ -1207,6 +1218,7 @@ export default {
   },
   data() {
     return {
+      ecoEnabled: ecoOn(),
       language: getLanguage(),
       languages: [{ id: 'en', label: 'English' }, { id: 'ru', label: 'Русский' }],
       showModal: false,
@@ -1401,6 +1413,7 @@ export default {
     this.checkAllAuthStatus();
   },
   methods: {
+    toggleEco() { this.ecoEnabled = !this.ecoEnabled; setEco(this.ecoEnabled); },
     ...mapActions(useSettingsStore, ['updateSettings', 'saveSettings', 'setTheme', 'setCustomThemeValue']),
 
     // Theme management
