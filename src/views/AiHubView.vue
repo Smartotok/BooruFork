@@ -41,7 +41,7 @@
           <input type="checkbox" :checked="showBlocked" @change="toggleShowBlocked($event.target.checked)" />
         </label>
         <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
-          <span><b>Искать арт в интернете (РП)</b><span class="block text-xs text-gray-400">ИИ сравнивает теги из интернета с тегами Danbooru и выбирает лучшее. Работает только через OpenRouter и тратит больше токенов. Выключено по умолчанию.</span></span>
+          <span><b>Искать арт в интернете (РП)</b><span class="block text-xs text-gray-400">ИИ сравнивает теги из интернета с тегами Danbooru и выбирает лучшее. Работает через OpenRouter и модели DeepSeek (через их поиск), тратит больше токенов. Выключено по умолчанию.</span></span>
           <input type="checkbox" :checked="webOn" @change="toggleWeb($event.target.checked)" />
         </label>
         <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">

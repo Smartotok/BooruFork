@@ -189,7 +189,9 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700, tim
       : { type: 'image_url', image_url: { url: img } }));
     last.content = [...parts, { type: 'text', text: last.content }];
   }
-  const send = async tokens => {
+  // DeepSeek models can search the web through their own tool. If the provider refuses the tool, the request is sent without it.
+  const deepseekSearch = webSearchOn() && /deepseek/i.test(model) && provider.kind !== 'anthropic';
+  const send = async (tokens, noTools = false) => {
     if (provider.kind === 'anthropic') {
       return httpFetch(url, {
         method: 'POST', timeoutMs,
@@ -200,10 +202,11 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700, tim
     return httpFetch(url, {
       method: 'POST', timeoutMs,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(url.includes('deepseek') && !/reason|r1/i.test(model) ? { response_format: { type: 'json_object' } } : {}), ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), ...(url.includes('openrouter.ai') && webSearchOn() ? { plugins: [{ id: 'web', max_results: 3 }] } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
+      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(deepseekSearch && !noTools ? { tools: [{ type: 'deepseek_web_search' }, { type: 'deepseek_read_url' }] } : {}), ...(url.includes('deepseek') && !/reason|r1/i.test(model) ? { response_format: { type: 'json_object' } } : {}), ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), ...(url.includes('openrouter.ai') && webSearchOn() ? { plugins: [{ id: 'web', max_results: 3 }] } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
     });
   };
   let response = await send(maxTokens);
+  if (response.status === 400 && deepseekSearch) response = await send(maxTokens, true);
   if (response.status === 400 && images.length && msgs.length) {
     // The model cannot see pictures (e.g. DeepSeek): resend as text only
     const last = msgs[msgs.length - 1];
