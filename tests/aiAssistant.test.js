@@ -18,8 +18,7 @@ describe('aiAssistant', () => {
     expect(res.prefs.likedTags).toContain('b');
     expect(res.prefs.boostedTags).toContain('b');
     expect(res.blacklist).toEqual(['c']);
-    // The AI never adds authors to favourites by itself
-    expect(res.prefs.favoriteArtists || []).not.toContain('zed');
+    expect(res.prefs.favoriteArtists).toEqual(['zed']);
     expect(res.ratePost).toBe(1);
   });
 });
