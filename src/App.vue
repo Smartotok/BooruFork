@@ -476,6 +476,7 @@ import { useInteractionsStore } from './stores/interactions';
 import { useUpdaterStore } from './stores/updater';
 import { useEffectsStore } from './stores/effects';
 import StorageService from './services/StorageService.js';
+import { toggleFavoriteArtist } from './services/tagActions.js';
 import BooruService from './services/BooruService.js';
 import recommendationSystem, { deepDiveState } from './services/RecommendationSystem.js';
 import { isTypingTarget, shortcutFor } from './services/keyboardShortcuts.js';
@@ -1125,10 +1126,22 @@ export default {
           compare: () => this.startCompare(), why: () => { this.showWhy = true; }, note: () => this.editPostNote(),
           sameAuthor: () => this.openSameAuthor(), less: () => { this.showLess = true; },
           dbfav: () => this.toggleDanbooruFavorite(post),
+          subscribe: () => this.toggleSubscribeAuthor(post),
         };
         const fn = map[String(c.action).slice(2)]; if (fn) fn(); return;
       }
       window.dispatchEvent(new CustomEvent('boorufork-post-action', { detail: { name: EVENT_FOR_ACTION[c.action], post } }));
+    },
+    async toggleSubscribeAuthor(post) {
+      const artist = String((post && post.tag_string_artist) || '').trim().split(/\s+/)[0];
+      if (!artist) { alert('У этого арта не указан автор.'); return; }
+      try {
+        const prefs = (await StorageService.getPreferences()) || {};
+        const res = toggleFavoriteArtist(prefs, artist);
+        await StorageService.storePreferences({ favoriteArtists: res.favoriteArtists });
+        recommendationSystem.updateUserProfile().catch(() => {});
+        alert(res.added ? `Подписка на «${artist}» оформлена: его арты будут чаще в ленте.` : `Подписка на «${artist}» отменена.`);
+      } catch (e) { alert('Не получилось: ' + (e && e.message ? e.message : 'ошибка')); }
     },
     async toggleDanbooruFavorite(post) {
       try {

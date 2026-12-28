@@ -170,6 +170,9 @@
               <button v-if="searchQ" class="px-3 py-1 rounded-full text-xs bg-sky-800" @click="openSearch">🔎 Искать: {{ searchQ }}</button>
               <button v-for="(h, hi) in (replaceHints() ? [] : hints)" :key="'h' + hi" class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send(h)">{{ h }}</button>
             </div>
+            <div v-if="authorSuggest.length" class="flex flex-wrap gap-2 mb-2">
+              <button v-for="(a, ai) in authorSuggest" :key="'a' + ai" class="px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="followAuthor(a)">⭐ Подписаться: {{ a.replace(/_/g, ' ') }}</button>
+            </div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="pickOption(o)">➡ {{ o }}</button>
             </div>
@@ -233,6 +236,7 @@ const NEEDS_APP = /настро|включи|выключи|отключи|пр�
 import AiChainEditor from './AiChainEditor.vue';
 import { loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
+import { toggleFavoriteArtist } from '../services/tagActions.js';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
@@ -246,7 +250,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     shownBoxes() { return this.activeTag ? this.boxes.filter(b => b.tag === this.activeTag) : this.boxes; },
@@ -457,6 +461,15 @@ export default {
     toggleEco(e) { this.eco = e.target.checked; setEco(this.eco); },
     // Tapping a suggested reply puts it into the text box, so it can be edited before sending
     replaceHints() { try { return localStorage.getItem(profileKey('booru-ai-replace-hints')) === '1'; } catch { return false; } },
+    async followAuthor(name) {
+      try {
+        const prefs = (await StorageService.getPreferences()) || {};
+        const have = (prefs.favoriteArtists || []).includes(name);
+        if (!have) { const res = toggleFavoriteArtist(prefs, name); await StorageService.storePreferences({ favoriteArtists: res.favoriteArtists }); }
+        this.authorSuggest = this.authorSuggest.filter(x => x !== name);
+        this.notice = `⭐ «${name.replace(/_/g, ' ')}» — в любимых авторах.`;
+      } catch (e) { this.error = 'Не получилось добавить автора'; }
+    },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     showScene() { return this.send('Покажи картинкой текущий момент сцены: выбери подходящий арт по тегам.', '', '🖼 Показать сцену', { talk: true }); },
     sceneTimeline() { return this.send('Коротко перечисли основные события сцены по порядку (3-6 пунктов, по одной строке).', '', '📜 Что было', { talk: true }); },
@@ -595,7 +608,7 @@ export default {
       if (opts.thumb) msg.art = opts.thumb;
       else if (this.cfg.vision && this.post && !image) msg.art = this.thumb(this.post);
       this.messages.push(msg);
-      this.options = []; this.hints = []; this.searchQ = '';
+      this.options = []; this.hints = []; this.searchQ = ''; this.authorSuggest = [];
       if (this.talk || this.ui.rpOnly) opts = { ...opts, talk: true };
       this.busy = true;
       try {
@@ -607,7 +620,7 @@ export default {
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: (opts.talk || !NEEDS_APP.test(t)) ? '' : describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
         const prevScene = loadScene();
-        this.hints = r.next || []; this.searchQ = r.search || '';
+        this.hints = r.next || []; this.searchQ = r.search || ''; this.authorSuggest = (r.authors || []).filter(a => !(this.post && String(this.post.tag_string_artist || '').split(/\s+/).includes(a)));
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
         // Reply options (quick answers) everywhere, except in eco mode
