@@ -1,7 +1,8 @@
 <template>
   <div
-    class="absolute top-0 left-0 w-80 h-full bg-transparent backdrop-blur-sm border-r border-gray-700 overflow-y-auto z-50 transition-transform duration-300 ease-in-out"
-    :style="{ transform: show ? 'translateX(0)' : 'translateX(-100%)' }"
+    :class="sideRight ? 'absolute top-0 right-0 border-l' : 'absolute top-0 left-0 border-r'"
+    class="w-80 h-full bg-transparent backdrop-blur-sm border-gray-700 overflow-y-auto z-50 transition-transform duration-300 ease-in-out"
+    :style="{ transform: show ? 'translateX(0)' : (sideRight ? 'translateX(100%)' : 'translateX(-100%)') }"
   >
     <div class="p-4" style="padding-top: calc(1rem + env(safe-area-inset-top, 0)); padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0));">
       <h2 class="text-xl font-bold mb-4">Post Details</h2>
@@ -144,6 +145,7 @@
 <script>
 import TagSection from './TagSection.vue';
 import { normalizeMedia } from '../services/mediaKinds';
+import { profileKey } from '../services/profileKey.js';
 import TagRadialMenu from './TagRadialMenu.vue';
 import { setShare } from '../services/favoriteShare.js';
 import { refreshFavMarks } from '../services/favMarks.js';
@@ -173,6 +175,7 @@ export default {
   emits: ['report-block', 'share'],
   data() {
     return {
+      sideRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(),
       linkCopied: false,
       tagPop: null,
       tagMenu: null,

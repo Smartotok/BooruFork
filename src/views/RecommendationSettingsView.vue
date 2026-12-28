@@ -217,6 +217,10 @@
       </label>
 
               <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span>Панель тегов справа<span class="block text-xs text-gray-400">Выключено: панель с авторами и персонажами открывается слева.</span></span>
+          <input type="checkbox" :checked="tagsRight" @change="toggleTagsSide($event.target.checked)" />
+        </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
           <span>Сколько артов грузить при открытии<span class="block text-xs text-gray-400">Первая порция ленты при запуске приложения.</span></span>
           <select v-model.number="startCount" class="bg-gray-900 rounded-lg px-2 py-1" @change="saveStartCount(startCount)">
             <option v-for="n in START_COUNTS" :key="n" :value="n">{{ n }} артов</option>
@@ -291,6 +295,7 @@ import { useSettingsStore } from '../stores/settings';
 import { loadAdored, addAdored, removeAdored } from '../services/adored.js';
 import { loadGifShare, saveGifShare } from '../services/scoreSort.js';
 import { START_COUNTS, loadStartCount, saveStartCount } from '../services/startCount.js';
+import { profileKey } from '../services/profileKey.js';
 import { checkNewFromFavorites } from '../services/newFromFavs.js';
 import { weeklyReport } from '../services/weeklyReport.js';
 const PREVIEW = 6;
@@ -319,7 +324,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { tagsRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(), newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -346,6 +351,7 @@ export default {
     addBookmark() { const t = this.newBookmark.trim().toLowerCase().replace(/\s+/g, '_'); if (!t || this.bookmarks.includes(t)) return; this.bookmarks = [...this.bookmarks, t]; saveBookmarks(this.bookmarks); this.newBookmark = ''; },
     removeBookmark(i) { this.bookmarks = this.bookmarks.filter((_, k) => k !== i); saveBookmarks(this.bookmarks); },
     openBookmark(tag) { this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } }); },
+    toggleTagsSide(on) { try { localStorage.setItem(profileKey('booru-tags-side'), on ? 'right' : 'left'); } catch { /* ignore */ } this.tagsRight = !!on; },
     async checkNewNow() {
       this.newBusy = true; this.newMsg = '';
       try { const n = await checkNewFromFavorites(true); this.newMsg = n ? `Новых артов: ${n}` : 'Новых артов нет'; } catch { this.newMsg = 'Не удалось проверить'; }

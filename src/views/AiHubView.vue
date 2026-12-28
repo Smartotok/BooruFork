@@ -89,6 +89,11 @@
         </div>
         <div>
           <div class="text-xs text-gray-400 mb-1">Карточка персонажа (для отыгрыша)</div>
+          <div class="flex gap-2 mb-2">
+            <input v-model="cardName" class="min-w-0 flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Название персонажа, например Yvonne (arknights endfield)" />
+            <button class="px-3 py-2 rounded-lg bg-indigo-700 text-sm" :disabled="cardBusy || !cardName.trim()" @click="generateCard">{{ cardBusy ? 'Создаю…' : '✨ Создать' }}</button>
+          </div>
+          <p v-if="cardNote" class="text-xs text-yellow-300 mb-2">{{ cardNote }}</p>
           <input v-for="f in cardFields" :key="f.id" v-model="ui.card[f.id]" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm mb-1" :placeholder="f.label" @change="saveUiNow" />
           <div class="text-xs text-gray-400 mt-2 mb-1">Конспект сцены (ИИ ведёт его сам, можно править)</div>
           <textarea v-model="scene" rows="3" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Пока пусто — появится после первых реплик в роли" @change="saveSceneNow"></textarea>
@@ -178,7 +183,7 @@
 import AiAssistantSheet from '../components/AiAssistantSheet.vue';
 import AiTiles from '../components/AiTiles.vue';
 import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
-import { loadRules, saveRules, addRules, loadNotes, saveNotes, loadAiConfig } from '../services/aiAssistant';
+import { loadRules, saveRules, addRules, loadNotes, saveNotes, loadAiConfig, callAi } from '../services/aiAssistant';
 import { loadLoved, removeLoved } from '../services/lovedArts';
 import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
 import AiChainEditor from '../components/AiChainEditor.vue';
@@ -199,6 +204,7 @@ export default {
       replaceHints: (() => { try { return localStorage.getItem(profileKey('booru-ai-replace-hints')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
+      cardName: '', cardBusy: false, cardNote: '',
       sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '',
       cards: [
@@ -214,6 +220,25 @@ export default {
     lovedFiltered() { const q = this.lovedQuery.trim().toLowerCase(); if (!q) return this.loved; return this.loved.filter(l => [l.note, l.tags, l.artist, l.character].some(x => String(x || '').toLowerCase().includes(q))); },
   },
   methods: {
+    async generateCard() {
+      const name = this.cardName.trim();
+      const cfg = loadAiConfig();
+      if (!name) return;
+      if (!cfg || !cfg.key) { this.cardNote = 'Сначала добавьте подключение ИИ.'; return; }
+      this.cardBusy = true; this.cardNote = '';
+      try {
+        const system = 'Ты составляешь карточку персонажа для ролевой игры. Ответ — ТОЛЬКО JSON с ключами: name, look, character, background, speech, scenario. Значения — короткие строки на русском. Персонаж должен быть взрослым, если в его описании не сказано иное. Если не знаешь персонажа, опиши общими словами и не выдумывай факты.';
+        const raw = await callAi(cfg, system, [{ role: 'user', content: name }], '', 900);
+        const m = String(raw || '').match(/\{[\s\S]*\}/);
+        const obj = m ? JSON.parse(m[0]) : null;
+        if (!obj) throw new Error('не вышло разобрать ответ');
+        for (const f of this.cardFields) if (typeof obj[f.id] === 'string') this.ui.card[f.id] = obj[f.id].slice(0, 600);
+        if (!this.ui.card.name) this.ui.card.name = name;
+        saveUi(this.ui);
+        this.cardNote = 'Карточка создана. Проверьте и поправьте поля под вашу ситуацию.';
+      } catch (e) { this.cardNote = 'Не получилось создать карточку: ' + (e && e.message ? e.message : 'ошибка'); }
+      this.cardBusy = false;
+    },
     toggleRotate(on) { try { localStorage.setItem(profileKey('booru-ai-rotate'), on ? '1' : '0'); } catch { /* ignore */ } this.rotateOn = !!on; },
     toggleWeb(on) { try { localStorage.setItem(profileKey('booru-ai-web'), on ? '1' : '0'); } catch { /* ignore */ } this.webOn = !!on; },
     toggleReplaceHints(on) { try { localStorage.setItem(profileKey('booru-ai-replace-hints'), on ? '1' : '0'); } catch { /* ignore */ } this.replaceHints = !!on; },
