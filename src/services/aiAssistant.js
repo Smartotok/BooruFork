@@ -293,7 +293,16 @@ export function describeMarks(marks) {
 const KEYS_GLOBAL = 'booru-ai-keys-global';
 const keyId = e => `${String(e.provider || '')}|${String(e.url || '').trim().replace(/\/+$/, '')}`;
 function readKeyMap() { try { return JSON.parse(localStorage.getItem(KEYS_GLOBAL) || '{}') || {}; } catch { return {}; } }
+// Only the connections (provider, address, model, keys, backups, extra connections) are shared.
+// Rules, notes, loved arts, daily limit and the rest stay per profile.
+const CONN_GLOBAL = 'booru-ai-connections-global';
+const CONN_FIELDS = ['provider', 'key', 'model', 'url', 'backup', 'extras'];
+function pickConnections(cfg) { const out = {}; for (const f of CONN_FIELDS) if (cfg && cfg[f] !== undefined) out[f] = cfg[f]; return out; }
+function readConnections() { try { return JSON.parse(localStorage.getItem(CONN_GLOBAL) || 'null'); } catch { return null; } }
 function rememberKeys(cfg) {
+  try {
+    if (cfg && cfg.key) localStorage.setItem(CONN_GLOBAL, JSON.stringify(pickConnections(cfg)));
+  } catch { /* ignore */ }
   try {
     const map = readKeyMap();
     for (const e of [cfg, cfg && cfg.backup, ...((cfg && cfg.extras) || [])]) {
@@ -306,6 +315,8 @@ function fillKeys(e, map) { if (e && !e.key && map[keyId(e)]) e.key = map[keyId(
 export function loadAiConfig() {
   try {
     const cfg = { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(profileKey('booru-ai-config')) || '{}') };
+    // A profile without its own connections takes the shared ones
+    if (!cfg.key) { const shared = readConnections(); if (shared && shared.key) Object.assign(cfg, shared); }
     const map = readKeyMap();
     fillKeys(cfg, map);
     if (cfg.backup) fillKeys(cfg.backup, map);
