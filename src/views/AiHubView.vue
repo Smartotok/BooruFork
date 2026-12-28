@@ -66,15 +66,9 @@
             <input ref="avatarFile" type="file" accept="image/*" class="hidden" @change="pickAvatar" />
           </div>
           <div v-if="loved.length" class="flex gap-2 mt-2 overflow-x-auto">
-            <img v-for="l in loved" :key="l.key" :src="l.thumb" class="w-14 h-14 rounded-lg object-cover shrink-0 cursor-zoom-in" @click="lovedOpen = l" />
+            <img v-for="l in loved" :key="l.key" :src="l.thumb" class="w-14 h-14 rounded-lg object-cover shrink-0 cursor-zoom-in" @click.stop="lovedOpen = l" />
           </div>
           <p v-if="loved.length" class="text-[11px] text-gray-500">Нажмите на арт, чтобы посмотреть его и заметку ИИ.</p>
-          <div v-if="lovedOpen" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-4 gap-2" @click="lovedOpen = null">
-            <img :src="lovedOpen.thumb" class="max-w-full max-h-[70vh] object-contain rounded-lg" />
-            <p class="text-xs text-gray-300 text-center max-w-md">{{ lovedOpen.artist ? 'Автор: ' + lovedOpen.artist : '' }}{{ lovedOpen.character ? ' · Персонаж: ' + lovedOpen.character : '' }}</p>
-            <p v-if="lovedOpen.tags" class="text-[11px] text-gray-400 text-center max-w-md break-words">{{ lovedOpen.tags }}</p>
-            <p v-if="lovedOpen.note" class="text-xs text-amber-200 text-center max-w-md">Заметка ИИ: {{ lovedOpen.note }}</p>
-          </div>
         </div>
         <div>
           <div class="text-xs text-gray-400 mb-1">Карточка персонажа (для отыгрыша)</div>
@@ -155,6 +149,12 @@
       <AiTiles />
     </div>
   </div>
+            <div v-if="lovedOpen" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-4 gap-2" @click.self="lovedOpen = null">
+              <img :src="lovedOpen.thumb" @click.stop="lovedOpen = null" class="max-w-full max-h-[70vh] object-contain rounded-lg" />
+              <p class="text-xs text-gray-300 text-center max-w-md">{{ lovedOpen.artist ? 'Автор: ' + lovedOpen.artist : '' }}{{ lovedOpen.character ? ' · Персонаж: ' + lovedOpen.character : '' }}</p>
+              <p v-if="lovedOpen.tags" class="text-[11px] text-gray-400 text-center max-w-md break-words">{{ lovedOpen.tags }}</p>
+              <p v-if="lovedOpen.note" class="text-xs text-amber-200 text-center max-w-md">Заметка ИИ: {{ lovedOpen.note }}</p>
+            </div>
 </template>
 
 <script>

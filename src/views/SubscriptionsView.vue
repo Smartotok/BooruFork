@@ -11,7 +11,7 @@
     <p v-if="!authors.length && loaded" class="px-4 text-sm text-gray-400">Пока нет подписок. Нажмите «+ Подписаться» у автора в ленте.</p>
     <p v-if="error" class="px-4 text-sm text-amber-300">{{ error }}</p>
     <div v-for="p in posts" :key="p.source + '|' + p.id" class="mb-4">
-      <img :src="p.sample_url || p.preview_file_url || p.file_url" class="w-full object-contain bg-gray-900" loading="lazy" />
+      <img :src="p.sample_url || p.preview_file_url || p.file_url" class="w-full max-h-[55vh] object-contain bg-gray-900" loading="lazy" />
       <div class="px-4 py-2 text-sm">
         <span class="text-pink-300">{{ artistOf(p) }}</span>
         <span class="text-gray-400"> · ★ {{ p.score ?? 0 }}</span>
