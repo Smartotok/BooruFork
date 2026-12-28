@@ -6,7 +6,7 @@ import { loadUi, buildRole, loadScene } from './aiUi.js';
 import { profileKey } from './profileKey.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
 import { httpFetch } from './httpClient.js';
-import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl } from './aiChain.js';
+import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl, vendorOf } from './aiChain.js';
 export { getVia } from './aiChain.js';
 import { nextTagLists } from './tagActions.js';
 import { normalizeConfigAction, CONFIG_TYPES, describeRegistry } from './aiSettings.js';
@@ -144,7 +144,7 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
   // Sleeping connections are skipped, unless every one of them sleeps
   const awake = chain.map((e, i) => ({ e, n: i + 1 })).filter(x => !sleepInfo(x.e));
   const order = awake.length ? awake : chain.map((e, i) => ({ e, n: i + 1 }));
-  let firstError = null;
+  let firstError = null; const failures = [];
   for (let k = 0; k < order.length; k++) {
     const { e, n } = order[k];
     const last = k === order.length - 1;
@@ -153,9 +153,11 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
       if ((text || '').trim() || last) { setVia(e, n, chain.length); return text; }
     } catch (error) {
       firstError = firstError || error;
+      failures.push(`№${n} ${vendorOf(e) || e.provider || 'подключение'}: ${error && error.message ? error.message : 'ошибка'}`);
       markFailed(e, error);
     }
   }
+  if (failures.length > 1) throw new Error(`Ни одно подключение не ответило:\n${failures.join('\n')}`);
   throw firstError || new Error('ИИ не ответил');
 }
 

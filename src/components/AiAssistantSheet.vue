@@ -111,11 +111,12 @@
             <div v-if="fullArt" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-3 gap-2" @click="fullArt = null">
               <div class="relative inline-block max-w-full max-h-[80vh]" @click.stop>
                 <img :src="fullArt" class="max-w-full max-h-[80vh] object-contain block" />
-                <div v-for="(b, bi) in boxes" :key="bi" class="absolute border-2 border-yellow-300 rounded pointer-events-none" :style="{ left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%' }">
+                <div v-for="(b, bi) in shownBoxes" :key="bi" class="absolute border-2 border-yellow-300 rounded pointer-events-none" :style="{ left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%' }">
                   <span class="absolute -top-5 left-0 whitespace-nowrap text-[11px] bg-black/80 text-yellow-200 px-1 rounded">{{ b.tag }}</span>
                 </div>
               </div>
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800 text-white" :disabled="busy" @click.stop="locateTags">📍 Где теги?</button>
+              <div v-if="boxes.length" class="flex flex-wrap gap-1 justify-center max-w-[90vw]" @click.stop><button v-for="(b, bi) in boxes" :key="'l' + bi" class="px-2 py-0.5 rounded text-[11px]" :class="activeTag === b.tag ? 'bg-yellow-300 text-black' : 'bg-gray-800 text-gray-200'" @click="activeTag = activeTag === b.tag ? null : b.tag">{{ b.tag }}</button></div>
               <p v-if="locateErr" class="text-xs text-amber-300">{{ locateErr }}</p>
             </div>
             <div v-if="comparing" class="chat-pop bg-gray-800 rounded-xl p-3">
@@ -240,9 +241,10 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { fullArt: null, boxes: [], locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
+    shownBoxes() { return this.activeTag ? this.boxes.filter(b => b.tag === this.activeTag) : this.boxes; },
     hasRole() { return !!buildRole(this.ui); },
     lastAssistant() { for (let i = this.messages.length - 1; i >= 0; i--) if (this.messages[i].role === 'assistant') return i; return -1; },
     taps() { return this.marks.filter(m => !m.pts); },
@@ -472,6 +474,7 @@ export default {
     },
     wipeChat() { this.messages = []; this.asks = []; this.pending = []; clearChat(); },
     openFull(thumb) {
+      this.activeTag = null;
       const p = this.post;
       const src = p && mediaKind(p) === 'image' ? (p.sample_url || p.large_file_url || p.file_url) : '';
       this.fullArt = src || thumb;

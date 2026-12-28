@@ -11,6 +11,7 @@ export const GESTURE_ACTIONS = [
   { id: 'hideAuthor', label: 'Скрыть автора' },
   { id: 'next', label: 'Следующий арт' },
   { id: 'previous', label: 'Предыдущий арт' },
+  { id: 'm_browser', label: 'Открыть в браузере' },
   { id: 'm_tags', label: 'Просмотр тегов' },
   { id: 'm_original', label: 'Оригинальное изображение' },
   { id: 'm_fullscreen', label: 'Полный экран' },

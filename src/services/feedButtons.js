@@ -2,7 +2,7 @@
 import { profileKey } from './profileKey.js';
 const KEY = () => profileKey('booru-feed-buttons');
 export const BUILTIN_BUTTONS = ['like', 'dislike', 'favorite', 'menu'];
-export const CUSTOM_ACTIONS = ['download', 'later', 'hideAuthor', 'ai', 'menu', 'like', 'dislike', 'favorite', ...['tags','original','fullscreen','slideshow','history','profile','compare','why','note','sameAuthor','less'].map(i => 'm_' + i)];
+export const CUSTOM_ACTIONS = ['download', 'later', 'hideAuthor', 'ai', 'menu', 'like', 'dislike', 'favorite', ...['browser','tags','original','fullscreen','slideshow','history','profile','compare','why','note','sameAuthor','less'].map(i => 'm_' + i)];
 
 export function loadLayout() {
   try {

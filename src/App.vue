@@ -453,6 +453,7 @@
 <script>
 import { loadLayout, saveLayout, setPos, addCustom, removeCustom, resetLayout, pinStyle, CUSTOM_ACTIONS } from './services/feedButtons.js';
 import { GESTURE_ACTIONS, EVENT_FOR_ACTION } from './services/gestureActions.js';
+import { isTauri } from './services/DownloadService';
 import { getUiVersion } from './services/uiVersion.js';
 import { applyAnim } from './services/animMode.js';
 import { startQuietHours } from './services/quietHours.js';
@@ -1101,6 +1102,7 @@ export default {
       if (c.action === 'ai') { this.aiMode = 'chat'; return; }
       if (String(c.action).startsWith('m_')) {
         const map = {
+          browser: () => { const url = this.currentPost.post_url || `https://danbooru.donmai.us/posts/${this.currentPost.id}`; (async () => { try { if (isTauri()) { const { openUrl } = await import('@tauri-apps/plugin-opener'); await openUrl(url); return; } } catch { /* fall back */ } window.open(url, '_blank', 'noopener'); })(); },
           tags: () => { this.showPostDetails = true; }, original: () => { this.showOriginal = true; },
           fullscreen: () => { this.fullscreen = true; }, slideshow: () => this.toggleSlideshow(),
           history: () => { this.showTagHistory = true; }, profile: () => { this.showProfileStats = true; },
