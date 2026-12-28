@@ -161,3 +161,6 @@ html.ui-tt.tt-light, html.ui-tt.tt-light body { background: #f4f4f6; color: #111
 html.ui-tt.tt-light .tt-author, html.ui-tt.tt-light [data-feed-info] { color: #111; }
 html.ui-tt.tt-light [data-feed-info] { background: rgb(255 255 255 / .85) !important; }
 html.ui-tt.tt-light .bf-nav { background: #fff !important; }
+
+/* TikTok mode: no outline around action buttons (Profile > Settings > UI) */
+html.ui-tt.tt-noring .feed-actions > button { border: 0 !important; outline: none !important; box-shadow: none !important; }
