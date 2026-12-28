@@ -401,6 +401,9 @@
       <CompareSheet v-if="cmp" :a="cmp.a" :b="cmp.b" @close="cmp = null" />
       <WhySheet v-if="showWhy && currentPost" :key="'w' + currentPost.id" :post="currentPost" @close="showWhy = false" />
       <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
+      <div v-if="screenHint" class="fixed left-3 right-3 top-16 z-[55] rounded-xl bg-neutral-900/95 border border-sky-400/50 p-3 text-sm text-white shadow-xl" @click="screenHint = null">
+        {{ screenHint }} <span class="block text-xs text-neutral-400 mt-1">Нажмите, чтобы закрыть. Подсказки выключаются в настройках рекомендаций.</span>
+      </div>
       <DislikeReasonMenu v-if="dislikeMenuPost" :key="'dm' + dislikeMenuPost.id" :post="dislikeMenuPost" @close="dislikeMenuPost = null" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
       <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
@@ -492,6 +495,7 @@ import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import DislikeAskSheet from './components/DislikeAskSheet.vue';
 import DislikeReasonMenu from './components/DislikeReasonMenu.vue';
+import { hintFor } from './services/firstHints.js';
 import { profileKey as dislikeProfileKey } from './services/profileKey.js';
 import { runAutoBackup } from './services/autoBackup';
 import { syncAiTaste, readAiConfig } from './services/aiTaste';
@@ -591,6 +595,7 @@ export default {
       cmp: null,
       dislikeAskPost: null,
       dislikeMenuPost: null,
+      screenHint: null,
       lastDislikeAskAt: 0,
       showProfileStats: false,
       commentsSheetHeight: 0,
@@ -624,6 +629,11 @@ export default {
     };
   },
   watch: {
+    '$route.name'(name) {
+      // First time a screen opens, show its one-line hint (if hints are on)
+      const h = hintFor(name);
+      if (h) { this.screenHint = h; setTimeout(() => { if (this.screenHint === h) this.screenHint = null; }, 9000); }
+    },
     'deepDiveState.generation'() {
       // Split watch time at mode boundaries. A long dive must not become
       // normal-session learning just because End was clicked before swiping.

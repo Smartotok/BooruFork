@@ -220,6 +220,10 @@
           <span>Меню причин при дизлайке<span class="block text-xs text-gray-400">После «Не то» появляется мини-меню: похоже на другое, не мой стиль или плохое качество.</span></span>
           <input type="checkbox" :checked="dislikeMenu" @change="toggleDislikeMenu($event.target.checked)" />
         </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span>Подсказки при первом открытии экрана<span class="block text-xs text-gray-400">Одна короткая подсказка на каждый экран, только один раз.</span></span>
+          <input type="checkbox" :checked="hintsOn" @change="toggleHints($event.target.checked)" />
+        </label>
         <div class="bg-gray-800 rounded-xl p-3 text-sm">
           <div class="flex items-center justify-between mb-2"><span>Журнал причин дизлайков</span><button class="text-xs text-red-300" @click="clearDislikeLog">Очистить</button></div>
           <div v-if="!dislikeLog.length" class="text-xs text-gray-400">Пока пусто.</div>
@@ -291,6 +295,7 @@
 </template>
 
 <script>
+import { hintsOn, setHintsOn } from '../services/firstHints.js';
 import StorageService from '../services/StorageService';
 import RecommendationSystem from '../services/RecommendationSystem';
 import { nearDupesEnabled, setNearDupes } from '../services/nearDuplicates.js';
@@ -333,7 +338,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { dislikeLog: (() => { try { return (JSON.parse(localStorage.getItem(profileKey('booru-dislike-reasons')) || '[]') || []).slice(-20).reverse(); } catch { return []; } })(), dislikeMenu: (() => { try { return localStorage.getItem(profileKey('booru-dislike-menu')) !== 'off'; } catch { return true; } })(), tagsRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(), newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { hintsOn: hintsOn(), dislikeLog: (() => { try { return (JSON.parse(localStorage.getItem(profileKey('booru-dislike-reasons')) || '[]') || []).slice(-20).reverse(); } catch { return []; } })(), dislikeMenu: (() => { try { return localStorage.getItem(profileKey('booru-dislike-menu')) !== 'off'; } catch { return true; } })(), tagsRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(), newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -362,6 +367,7 @@ export default {
     openBookmark(tag) { this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } }); },
     reasonLabel(id) { return { 'other-style': 'Похоже на другое', 'not-my-style': 'Не мой стиль', 'bad-quality': 'Плохое качество' }[id] || id; },
     clearDislikeLog() { try { localStorage.removeItem(profileKey('booru-dislike-reasons')); } catch { /* ignore */ } this.dislikeLog = []; },
+    toggleHints(on) { setHintsOn(!!on); this.hintsOn = !!on; },
     toggleDislikeMenu(on) { try { localStorage.setItem(profileKey('booru-dislike-menu'), on ? 'on' : 'off'); } catch { /* ignore */ } this.dislikeMenu = !!on; },
     toggleTagsSide(on) { try { localStorage.setItem(profileKey('booru-tags-side'), on ? 'right' : 'left'); } catch { /* ignore */ } this.tagsRight = !!on; },
     async checkNewNow() {
