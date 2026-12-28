@@ -123,6 +123,7 @@
 </template>
 
 <script>
+import { sortFavorites } from '../services/favSort.js';
 import { mapState } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
@@ -260,10 +261,8 @@ export default {
           .map(i => i.metadata.post);
       } else if (this.source === 'favorites') {
         const favoritedInteractions = await StorageService.getInteractions('favorite');
-        // Same order as the favourites grid, so the index it opens at matches the viewer's list
-        postData = favoritedInteractions
-          .filter(i => i.value > 0)
-          .map(i => i.metadata.post);
+        // Same order as the favourites grid (sort chosen there), so the index it opens at matches
+        postData = sortFavorites(favoritedInteractions.filter(i => i.value > 0).map(i => ({ post: i.metadata.post, timestamp: i.timestamp })), this.$route.query.fsort || 'new');
       } else if (this.source === 'reported') {
         postData = await ReportService.getReportedPosts();
       } else if (this.source === 'search') {

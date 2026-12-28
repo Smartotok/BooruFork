@@ -12,13 +12,14 @@
       </router-link>
       <h1 class="text-2xl font-bold">Favorited Posts</h1>
     </div>
-    <div class="px-4 pt-3"><input v-model="q" class="w-full bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Поиск по тегам и авторам" /></div>
+    <div class="px-4 pt-3 flex gap-2"><input v-model="q" class="min-w-0 flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Поиск по тегам и авторам" /><select v-model="sort" class="bg-gray-800 rounded-xl px-2 py-2 text-sm"><option v-for="s in FAV_SORTS" :key="s.id" :value="s.id">{{ s.label }}</option></select></div>
     <PostGrid :posts="shown" @post-clicked="onPostClicked" />
   </div>
 </template>
 
 <script>
 import { setSearchSession } from '../services/searchSession.js';
+import { FAV_SORTS, sortFavorites } from '../services/favSort.js';
 import PostGrid from '../components/PostGrid.vue';
 import StorageService from '../services/StorageService';
 import { postFilterMixin } from '../mixins/postFilterMixin';
@@ -33,14 +34,18 @@ export default {
   data() {
     return {
       posts: [],
+      entries: [],
+      sort: 'new',
+      FAV_SORTS,
       q: '',
     };
   },
   computed: {
     shown() {
       const words = this.q.toLowerCase().split(/\s+/).filter(Boolean);
-      if (!words.length) return this.posts;
-      return this.posts.filter(p => { const hay = ` ${p.tag_string || ''} ${p.tag_string_artist || ''} ${p.tag_string_character || ''} ${p.tag_string_copyright || ''} ${p.tag_string_general || ''} `.toLowerCase(); return words.every(w => hay.includes(w)); });
+      const sorted = sortFavorites(this.entries, this.sort);
+      if (!words.length) return sorted;
+      return sorted.filter(p => { const hay = ` ${p.tag_string || ''} ${p.tag_string_artist || ''} ${p.tag_string_character || ''} ${p.tag_string_copyright || ''} ${p.tag_string_general || ''} `.toLowerCase(); return words.every(w => hay.includes(w)); });
     },
     settingsVersion() {
       return useSettingsStore().settingsVersion;
@@ -59,10 +64,11 @@ export default {
   methods: {
     async loadFavorites() {
       const favoritedInteractions = await StorageService.getInteractions('favorite');
-      const allPosts = favoritedInteractions
-        .filter(interaction => interaction.value > 0)
-        .map(interaction => interaction.metadata.post);
-      this.posts = await this.filterPostsBySettings(allPosts);
+      const kept = favoritedInteractions.filter(interaction => interaction.value > 0);
+      const allowed = await this.filterPostsBySettings(kept.map(i => i.metadata.post));
+      const ok = new Set(allowed.map(p => p && p.id));
+      this.entries = kept.filter(i => ok.has(i.metadata.post && i.metadata.post.id)).map(i => ({ post: i.metadata.post, timestamp: i.timestamp }));
+      this.posts = allowed;
     },
     onPostClicked({ index }) {
       const post = this.shown[index];
@@ -75,7 +81,7 @@ export default {
       this.$router.push({
         name: 'Viewer',
         params: { source: 'favorites' },
-        query: { start: index, postId: post?.id }
+        query: { start: index, postId: post?.id, fsort: this.sort }
       });
     },
   },
