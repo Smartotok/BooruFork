@@ -179,6 +179,7 @@ export const postGestureMixin = {
         if (typeof this.scrollToPostIndex === 'function') this.scrollToPostIndex(this.currentPostIndex + (action === 'next' ? 1 : -1));
         return;
       }
+      if (String(action).startsWith('m_')) { window.dispatchEvent(new CustomEvent('boorufork-custom-gesture', { detail: { action, post } })); return; }
       const name = EVENT_FOR_ACTION[action];
       if (name) this.$emit(name, post);
     },

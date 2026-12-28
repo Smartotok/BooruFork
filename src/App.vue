@@ -1665,10 +1665,14 @@ export default {
         if (fn) fn.call(this, post);
       };
       window.addEventListener('boorufork-post-action', this._gridAction);
+      // Gestures can run the custom buttons (m_ actions) too
+      this._customGesture = e => { if (e && e.detail && e.detail.action) this.runCustom({ action: e.detail.action }); };
+      window.addEventListener('boorufork-custom-gesture', this._customGesture);
   },
   beforeUnmount() {
       if (this._stopBreak) this._stopBreak();
       window.removeEventListener('boorufork-post-action', this._gridAction);
+      window.removeEventListener('boorufork-custom-gesture', this._customGesture);
       window.removeEventListener('boorufork-edit-buttons', this._editEvt);
       window.removeEventListener('boorufork-ui-version', this._uiEvt);
       window.removeEventListener('keydown', this.handleKeydown);
