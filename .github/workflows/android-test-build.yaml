@@ -59,3 +59,16 @@ jobs:
       version: ${{ needs.version.outputs.version }}
       build: ${{ needs.version.outputs.build }}
     secrets: inherit
+
+  build-notes:
+    # Puts this build's «Что нового» entry on the run's Summary page
+    runs-on: ubuntu-latest
+    needs: version
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write build notes to the run summary
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: node scripts/ci/build-notes.mjs "$BUILD" >> "$GITHUB_STEP_SUMMARY"
