@@ -6,6 +6,7 @@ export function setScoreFirst(on) { try { localStorage.setItem(KEY, on ? '1' : '
 // or show it only when the art has at most N tags. Saved per profile.
 import { profileKey } from './profileKey.js';
 import { mediaKind } from './mediaKinds.js';
+import { loadAdored, isAdoredPost } from './adored.js';
 const MEDIA_KEY = () => profileKey('booru-media-tag-rules');
 export function loadMediaTagRules() {
   try {
@@ -35,6 +36,12 @@ export function sortByScore(list) {
   const mediaRules = loadMediaTagRules();
   let kept = rules.length ? list.filter(p => passesScoreRules(p, rules)) : list;
   if (Object.keys(mediaRules).length) kept = kept.filter(p => passesMediaTagRules(p, mediaRules));
+  // Adored authors and tags go first in the batch
+  const adored = loadAdored();
+  if (adored.artists.length || adored.tags.length) {
+    const top = kept.filter(p => isAdoredPost(p, adored)); const rest = kept.filter(p => !isAdoredPost(p, adored));
+    kept = [...top, ...rest];
+  }
   if (!scoreFirst()) return kept;
   return [...kept].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
 }

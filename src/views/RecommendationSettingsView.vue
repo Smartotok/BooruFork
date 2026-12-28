@@ -153,6 +153,22 @@
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="ttNoRingOn" @change="toggleTtNoRing($event.target.checked)" /> Без обводки кнопок в TikTok</label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="ttLightOn" @change="toggleTtLight($event.target.checked)" /> Светлая тема в режиме TikTok</label>
         <div class="space-y-2 text-sm">
+          <p>❤️‍🔥 Обожаю: добавляется только вручную. Такие арты идут первыми в каждой порции и не ограничиваются процентом.</p>
+          <div class="flex gap-2">
+            <select v-model="adoredKind" class="bg-gray-800 rounded px-2 py-1 text-xs"><option value="artists">Автор</option><option value="tags">Тег</option></select>
+            <input v-model="adoredName" class="min-w-0 flex-1 bg-gray-800 rounded px-2 py-1 text-xs" placeholder="имя как в booru" @keyup.enter="addAdoredRow" />
+            <button class="px-3 py-1 rounded bg-pink-700 text-xs" @click="addAdoredRow">＋</button>
+          </div>
+          <div v-for="name in adored.artists" :key="'aa' + name" class="flex items-center gap-2 text-xs text-gray-300">
+            <span class="flex-1 truncate">Автор: {{ name.replace(/_/g, ' ') }}</span>
+            <button class="px-2 py-0.5 rounded bg-gray-800 text-red-300" @click="removeAdoredRow('artists', name)">убрать</button>
+          </div>
+          <div v-for="name in adored.tags" :key="'at' + name" class="flex items-center gap-2 text-xs text-gray-300">
+            <span class="flex-1 truncate">Тег: {{ name.replace(/_/g, ' ') }}</span>
+            <button class="px-2 py-0.5 rounded bg-gray-800 text-red-300" @click="removeAdoredRow('tags', name)">убрать</button>
+          </div>
+        </div>
+        <div class="space-y-2 text-sm">
           <p>Правила по типу арта (тегов в арте)</p>
           <div v-for="k in MEDIA_RULE_KINDS" :key="k.id" class="flex items-center gap-2 text-xs text-gray-300">
             <span class="w-16">{{ k.label }}</span>
@@ -249,6 +265,7 @@ import { findConflicts } from '../services/tagConflicts.js';
 import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
+import { loadAdored, addAdored, removeAdored } from '../services/adored.js';
 import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules, loadMediaTagRules, saveMediaTagRules } from '../services/scoreSort.js';
 const MEDIA_RULE_KINDS = [{ id: 'image', label: 'Арты' }, { id: 'gif', label: 'Гифки' }, { id: 'video', label: 'Видео' }];
 import { loadDownloads } from '../services/downloadLog.js';
@@ -274,7 +291,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -300,6 +317,8 @@ export default {
     addBookmark() { const t = this.newBookmark.trim().toLowerCase().replace(/\s+/g, '_'); if (!t || this.bookmarks.includes(t)) return; this.bookmarks = [...this.bookmarks, t]; saveBookmarks(this.bookmarks); this.newBookmark = ''; },
     removeBookmark(i) { this.bookmarks = this.bookmarks.filter((_, k) => k !== i); saveBookmarks(this.bookmarks); },
     openBookmark(tag) { this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } }); },
+    addAdoredRow() { if (!String(this.adoredName).trim()) return; this.adored = addAdored(this.adoredKind, this.adoredName); this.adoredName = ''; },
+    removeAdoredRow(kind, name) { this.adored = removeAdored(kind, name); },
     setMediaRule(kind, mode, n) {
       const next = { ...this.mediaRules };
       if (mode === 'off') delete next[kind]; else next[kind] = { mode, n: Math.max(0, Math.floor(Number(n) || 0)) };

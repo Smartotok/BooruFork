@@ -148,7 +148,12 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
   if (!chain.length) return callAiOnce(cfg, system, history, image, maxTokens);
   // Sleeping connections are skipped, unless every one of them sleeps
   const awake = chain.map((e, i) => ({ e, n: i + 1 })).filter(x => !sleepInfo(x.e));
-  const order = awake.length ? awake : chain.map((e, i) => ({ e, n: i + 1 }));
+  let order = awake.length ? awake : chain.map((e, i) => ({ e, n: i + 1 }));
+  // Rotation: each request starts with the next connection, the rest follow in order
+  if (rotateOn() && order.length > 1) {
+    const start = nextRotation(order.length);
+    order = [...order.slice(start), ...order.slice(0, start)];
+  }
   let firstError = null; const failures = [];
   for (let k = 0; k < order.length; k++) {
     const { e, n } = order[k];
@@ -166,6 +171,16 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
   throw firstError || new Error('ИИ не ответил');
 }
 
+/** Rotation of AI connections between requests (profile setting). */
+export function rotateOn() { try { return localStorage.getItem(profileKey('booru-ai-rotate')) === '1'; } catch { return false; } }
+function nextRotation(total) {
+  try {
+    const key = profileKey('booru-ai-rr');
+    const c = (Number(localStorage.getItem(key)) || 0) % total;
+    localStorage.setItem(key, String((c + 1) % total));
+    return c;
+  } catch { return 0; }
+}
 /** Internet search for arts: only OpenRouter supports it here, and it costs extra tokens, so it is off by default. */
 export function webSearchOn() { try { return localStorage.getItem(profileKey('booru-ai-web')) === '1'; } catch { return false; } }
 async function callAiOnce(cfg, system, history, image = '', maxTokens = 700, timeoutMs = 90000) {
