@@ -84,7 +84,7 @@ export default {
       const words = this.queryString().split(/\s+/).filter(Boolean);
       const meta = words.filter(w => /^(order|rating):/.test(w));
       const tags = words.filter(w => !/^(order|rating):/.test(w));
-      if (tags.filter(t => !/^[-~]/.test(t)).length <= 2 && words.length <= 2) return { server: words.join(' '), local: [] };
+      if (tags.filter(t => !/^[-~]/.test(t)).length <= 2 && words.filter(w => !/^order:/.test(w)).length <= 2) return { server: words.join(' '), local: [] };
       const { server, local } = splitSearchTags(tags);
       return { server: [...server, ...meta.filter(m => m.startsWith('order:'))].join(' '), local: [...local, ...meta.filter(m => m.startsWith('rating:'))] };
     },

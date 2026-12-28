@@ -129,6 +129,8 @@ const TITLES = {
   saved: 'Поисковые запросы', blacklist: 'Чёрный список тегов', favorites: 'Избранные',
 };
 
+const LIST_CACHE = new Map();
+
 export default {
   name: 'CollectionView',
   components: { BooruImage },
@@ -174,8 +176,9 @@ export default {
       this.userName = await resolveUserName();
       if (!this.userName) { this.needsName = true; return; }
     }
-    this.start();
+    this.start(false);
   },
+  beforeUnmount() { this.saveCache(); },
   methods: {
     starPool(item) { toggleFavPool(item); this.favPools = loadFavPools(); },
     isFav(id) { return this.favPools.some(p => String(p.id) === String(id)); },
@@ -188,7 +191,15 @@ export default {
       this.start();
     },
     search() { this.query = this.queryInput.trim(); this.start(); },
-    async start() {
+    cacheKey() { return `${this.kind}|${this.query}|${(useSettingsStore().ratings || []).join(',')}|${this.userName || ''}`; },
+    saveCache() { if (this.kind === 'pools' || this.kind === 'favgroups') LIST_CACHE.set(this.cacheKey(), { items: this.items, covers: this.covers, page: this.page, done: this.done, y: window.scrollY || 0 }); },
+    async start(fresh = true) {
+      const hit = !fresh && LIST_CACHE.get(this.cacheKey());
+      if (hit && hit.items.length) {
+        this.items = hit.items; this.covers = hit.covers; this.page = hit.page; this.done = hit.done; this.loaded = true; this.error = '';
+        this.$nextTick(() => window.scrollTo(0, hit.y || 0));
+        return;
+      }
       this.items = []; this.covers = {}; this.page = 1; this.done = false; this.error = ''; this.loaded = false;
       if (this.kind === 'favorites') {
         this.$router.replace({ name: 'Browse', query: { tags: `fav:${this.userName}`, title: 'Избранные', sub: this.userName, dan: '1' } });
@@ -225,6 +236,7 @@ export default {
       }
       this.loading = false;
       this.loaded = true;
+      this.saveCache();
     },
     add(list, pageSize) {
       if (list.length < pageSize) this.done = true;
@@ -235,20 +247,23 @@ export default {
     },
     // One request for the first post of every tile in the batch
     async loadCovers(list) {
-      const ids = list.map(i => Array.isArray(i.post_ids) ? i.post_ids[0] : null).filter(Boolean);
+      const ids = [...new Set(list.flatMap(i => (Array.isArray(i.post_ids) ? i.post_ids.slice(0, 3) : [])))];
       if (!ids.length) return;
       try {
         const posts = await this.adapter.getPosts({ tags: `id:${ids.join(',')}`, page: 1, limit: ids.length, skipSort: true });
-        const byId = new Map(posts.map(p => [Number(p.id), p.preview_file_url || p.file_url]));
+        // A cover must also fit the chosen ratings: take the first of the first three posts that does
+        const allowed = new Set((useSettingsStore().ratings || ['general']).map(r => ({ general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' })[r]).filter(Boolean));
+        const byId = new Map(posts.filter(p => !allowed.size || allowed.has(String(p.rating || '').charAt(0).toLowerCase())).map(p => [Number(p.id), p.preview_file_url || p.file_url]));
         const next = { ...this.covers };
         for (const item of list) {
-          const url = byId.get(Number(item.post_ids && item.post_ids[0]));
-          if (url) next[item.id] = url;
+          const first = (item.post_ids || []).slice(0, 3).map(Number).find(id => byId.has(id));
+          if (first) next[item.id] = byId.get(first);
         }
         this.covers = next;
       } catch { /* tiles without a cover are still usable */ }
     },
     openPosts(tags, title, sub) {
+      this.saveCache();
       const pm = /^pool:(\d+)$/.exec(String(tags)); if (pm) { this.poolViews = bumpPoolView(pm[1]); }
       this.$router.push({ name: 'Browse', query: { tags, title, sub, dan: '1', tabs: /^(pool|favgroup):/.test(tags) ? '0' : '1' } });
     },
