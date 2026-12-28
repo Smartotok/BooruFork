@@ -5,9 +5,9 @@
 -->
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-[65] flex flex-col justify-end" role="dialog" aria-modal="true">
-      <div class="sheet-backdrop absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
-      <div class="sheet-panel relative bg-gray-900 rounded-2xl border border-gray-700 shadow-2xl flex flex-col text-white mx-2" style="max-height: 78vh; max-height: 78dvh; margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px)" @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop>
+    <div class="fixed inset-0 z-[65] flex flex-col justify-end" :class="full ? 'bg-gray-950' : ''" role="dialog" aria-modal="true">
+      <div v-if="!full" class="sheet-backdrop absolute inset-0 bg-black opacity-70" @click="$emit('close')"></div>
+      <div class="sheet-panel relative bg-gray-900 flex flex-col text-white" :class="full ? 'w-full h-full rounded-none border-0 pt-[env(safe-area-inset-top,0px)]' : 'rounded-2xl border border-gray-700 shadow-2xl mx-2'" :style="full ? '' : 'max-height: 78vh; max-height: 78dvh; margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px)'" @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop>
         <div class="shrink-0 flex items-center justify-between px-4 pt-4 pb-2">
           <h2 class="text-lg font-semibold">{{ title }}</h2>
           <div class="flex gap-2">
@@ -246,7 +246,7 @@ const loadCfg = () => {
 export default {
   name: 'AiAssistantSheet',
   components: { AiTiles, AiChainEditor },
-  props: { post: { type: Object, default: null }, mode: { type: String, default: 'chat' }, preset: { type: String, default: '' } },
+  props: { post: { type: Object, default: null }, mode: { type: String, default: 'chat' }, preset: { type: String, default: '' }, full: { type: Boolean, default: false } },
   emits: ['close'],
   data() {
     const cfg = loadCfg();

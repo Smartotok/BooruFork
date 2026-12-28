@@ -9,6 +9,7 @@ import ProfileView from '../views/ProfileView.vue';
 import ProfileSettingsView from '../views/ProfileSettingsView.vue';
 import ProfileAnalyticsView from '../views/ProfileAnalyticsView.vue';
 import AiHubView from '../views/AiHubView.vue';
+import AiChatView from '../views/AiChatView.vue';
 import ExtrasView from '../views/ExtrasView.vue';
 import RecommendationSettingsView from '../views/RecommendationSettingsView.vue';
 import ForYouView from '../views/ForYouView.vue';
@@ -92,6 +93,11 @@ const routes = [
     path: '/profile/ai',
     name: 'AiHub',
     component: AiHubView,
+  },
+  {
+    path: '/profile/ai/chat',
+    name: 'AiChat',
+    component: AiChatView,
   },
   {
     path: '/profile/analytics',

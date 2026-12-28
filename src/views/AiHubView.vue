@@ -4,6 +4,7 @@
       <div class="flex items-center gap-2">
         <button class="p-2 -ml-2 text-gray-300" @click="$router.back()">‹</button>
         <h1 class="text-xl font-bold">🤖 ИИ</h1>
+        <button class="ml-auto px-3 py-1 rounded-lg bg-pink-700 text-sm" @click="$router.push('/profile/ai/chat')">💬 Полный чат (РП)</button>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
