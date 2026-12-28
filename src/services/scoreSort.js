@@ -3,6 +3,29 @@ const KEY = 'booru-score-first';
 export function scoreFirst() { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } }
 export function setScoreFirst(on) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* ignore */ } }
 export function sortByScore(list) {
-  if (!scoreFirst() || !Array.isArray(list)) return list;
-  return [...list].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+  if (!Array.isArray(list)) return list;
+  const rules = loadScoreRules();
+  const kept = rules.length ? list.filter(p => passesScoreRules(p, rules)) : list;
+  if (!scoreFirst()) return kept;
+  return [...kept].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+}
+
+// Per author / character / tag minimum score. Stored on this phone:
+// [{ kind: 'artist' | 'character' | 'general', name: 'tag_name', min: 20 }]
+const RULES_KEY = 'booru-score-rules';
+export function loadScoreRules() {
+  try { const v = JSON.parse(localStorage.getItem(RULES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+export function saveScoreRules(rules) {
+  try { localStorage.setItem(RULES_KEY, JSON.stringify(rules)); } catch { /* ignore */ }
+}
+const FIELD = { artist: 'tag_string_artist', character: 'tag_string_character', general: 'tag_string_general' };
+export function passesScoreRules(post, rules = loadScoreRules()) {
+  if (!rules.length) return true;
+  const score = Number(post.score) || 0;
+  for (const r of rules) {
+    const str = String(post[FIELD[r.kind]] || '').split(/\s+/);
+    if (str.includes(String(r.name).trim().replace(/\s+/g, '_')) && score < (Number(r.min) || 0)) return false;
+  }
+  return true;
 }

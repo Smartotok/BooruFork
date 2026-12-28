@@ -38,6 +38,25 @@ const MAX_PROFILE_NAME = 40;
 // part of "my setup": interface language and the Danbooru profile name.
 export const EXTRA_KEYS = ['booruramen.language', 'booruramen.danbooruProfileName'];
 
+// Per-profile localStorage data (AI connections and keys, feed buttons, lists...).
+// Stored under `${base}:${profileId}`, or plain `base` for the default profile.
+export const SCOPED_KEYS = [
+    'booru-ai-config', 'booru-ai-chars', 'booru-ai-chat', 'booru-ai-diary', 'booru-ai-loved', 'booru-ai-notes',
+    'booru-ai-presets', 'booru-ai-quick', 'booru-ai-rules', 'booru-ai-scene', 'booru-ai-sleep', 'booru-ai-usage',
+    'booru-ai-ui', 'booru-feed-buttons', 'booru-feed-novelty', 'booru-feed-novelty-custom', 'booru-favorite-share',
+    'booru-fav-pools', 'booru-post-notes', 'booru-pool-views', 'booru-tag-caps', 'booru-tag-groups', 'booru-download-log',
+    'booru-smart-collections', 'booru-loved-only',
+];
+const scopedKey = (base, id) => (!id || id === 'default' ? base : `${base}:${id}`);
+const collectScoped = (id) => {
+    const out = {};
+    if (!hasLocalStorage()) return out;
+    for (const base of SCOPED_KEYS) {
+        try { const v = localStorage.getItem(scopedKey(base, id)); if (v) out[base] = v; } catch { /* blocked */ }
+    }
+    return out;
+};
+
 export const collectExtras = () => {
     const extras = {};
     if (!hasLocalStorage()) return extras;
@@ -51,7 +70,7 @@ export const collectExtras = () => {
 };
 
 /** Restore extras without overwriting anything the user already chose here. */
-export const applyExtras = (extras) => {
+export const applyExtras = (extras, targetId = null) => {
     if (!extras || typeof extras !== 'object' || !hasLocalStorage()) return;
     for (const key of EXTRA_KEYS) {
         const value = extras[key];
@@ -59,6 +78,16 @@ export const applyExtras = (extras) => {
         try {
             if (!localStorage.getItem(key)) localStorage.setItem(key, value);
         } catch { /* storage may be blocked */ }
+    }
+    if (targetId) {
+        for (const base of SCOPED_KEYS) {
+            const value = extras[base];
+            if (typeof value !== 'string' || !value) continue;
+            try {
+                const k = scopedKey(base, targetId);
+                if (!localStorage.getItem(k)) localStorage.setItem(k, value);
+            } catch { /* storage may be blocked */ }
+        }
     }
 };
 
@@ -372,7 +401,7 @@ export const dumpProfile = async (profileId, { light = false } = {}) => {
         version: EXPORT_VERSION,
         exportedAt: Date.now(),
         profile: { name: profile.name, createdAt: profile.createdAt },
-        extras: collectExtras(),
+        extras: { ...collectExtras(), ...collectScoped(profileId) },
         data
     };
 };
@@ -382,7 +411,7 @@ export const dumpAllProfiles = async ({ light = false } = {}) => {
     const profiles = [];
     for (const profile of getProfiles()) {
         const dumped = await dumpProfile(profile.id, { light });
-        if (dumped) profiles.push({ profile: dumped.profile, data: dumped.data });
+        if (dumped) profiles.push({ profile: dumped.profile, data: dumped.data, extras: dumped.extras });
     }
     return {
         format: EXPORT_FORMAT,
@@ -431,12 +460,13 @@ export const importProfilesFromJson = async (text) => {
         throw new Error('That file is not valid JSON.');
     }
     const entries = normalizeExport(payload);
-    applyExtras(payload.extras);
+    // Scoped keys go to each imported profile below (applyExtras with its id)
     const imported = [];
     for (const entry of entries) {
         const wanted = String(entry.profile.name || '').trim().slice(0, MAX_PROFILE_NAME)
             || 'Imported profile';
         const created = createProfile(uniqueProfileName(wanted));
+        applyExtras(entry.extras || payload.extras, created.id);
         if (entry.profile.createdAt) {
             const registry = getRegistry();
             const stored = registry.profiles.find(p => p.id === created.id);
