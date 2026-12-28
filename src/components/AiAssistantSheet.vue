@@ -166,9 +166,9 @@
               <label v-for="tg in tagSuggest" :key="tg.tag" class="inline-flex items-center gap-1 mr-2 mb-1"><input v-model="tg.on" type="checkbox" /> {{ tg.tag }}</label>
               <div><button class="px-3 py-1 rounded-lg bg-pink-600" @click="saveSuggestedTags">Сохранить в заметку к арту</button></div>
             </div>
-            <div v-if="searchQ || hints.length" class="flex flex-wrap gap-2 mb-2">
+            <div v-if="searchQ || (hints.length && !replaceHints())" class="flex flex-wrap gap-2 mb-2">
               <button v-if="searchQ" class="px-3 py-1 rounded-full text-xs bg-sky-800" @click="openSearch">🔎 Искать: {{ searchQ }}</button>
-              <button v-for="(h, hi) in hints" :key="'h' + hi" class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send(h)">{{ h }}</button>
+              <button v-for="(h, hi) in (replaceHints() ? [] : hints)" :key="'h' + hi" class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send(h)">{{ h }}</button>
             </div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="pickOption(o)">➡ {{ o }}</button>
@@ -232,7 +232,7 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
-import { loadUi, isHidden, buildRole, saveScene } from '../services/aiUi';
+import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
@@ -456,6 +456,7 @@ export default {
     },
     toggleEco(e) { this.eco = e.target.checked; setEco(this.eco); },
     // Tapping a suggested reply puts it into the text box, so it can be edited before sending
+    replaceHints() { try { return localStorage.getItem(profileKey('booru-ai-replace-hints')) === '1'; } catch { return false; } },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     showScene() { return this.send('Покажи картинкой текущий момент сцены: выбери подходящий арт по тегам.', '', '🖼 Показать сцену', { talk: true }); },
     sceneTimeline() { return this.send('Коротко перечисли основные события сцены по порядку (3-6 пунктов, по одной строке).', '', '📜 Что было', { talk: true }); },
@@ -605,6 +606,7 @@ export default {
         const prefsNow = (await StorageService.getPreferences()) || {};
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: (opts.talk || !NEEDS_APP.test(t)) ? '' : describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
+        const prevScene = loadScene();
         this.hints = r.next || []; this.searchQ = r.search || '';
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
@@ -618,6 +620,10 @@ export default {
         if (!(r.show && r.show.length) && /(арт|картин|изображ|фото|пикч)/i.test(t) && /(отправ|покаж|пришл|скин|дай|держи)/i.test(t)) {
           const loved = loadLoved().filter(l => l.thumb);
           if (loved.length) { const pick = loved[Math.floor(Math.random() * loved.length)]; media = [{ file_url: pick.thumb, tag_string: pick.tags || '' }]; }
+        }
+        // Roleplay: when the scene moved on and no art was picked, the AI's own search tags find one
+        if (buildRole(this.ui) && !(r.show && r.show.length) && r.search && r.scene && r.scene !== prevScene) {
+          r.show = [{ tags: r.search, n: 1 }];
         }
         if (r.show && r.show.length) {
           try { const st = useSettingsStore(); const allowBlocked = (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })();

@@ -41,6 +41,10 @@
           <input type="checkbox" :checked="showBlocked" @change="toggleShowBlocked($event.target.checked)" />
         </label>
         <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span><b>Вместо подсказок показывать варианты ответа</b><span class="block text-xs text-gray-400">Подсказки-рекомендации во время ответа ИИ не показываются. Варианты ответа ИИ остаются.</span></span>
+          <input type="checkbox" :checked="replaceHints" @change="toggleReplaceHints($event.target.checked)" />
+        </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
           <span><b>Печатать ответ по буквам</b><span class="block text-xs text-gray-400">Выключите, если ответ «останавливается» посреди слова.</span></span>
           <input type="checkbox" :checked="typingOn" @change="toggleTyping($event.target.checked)" />
         </label>
@@ -181,6 +185,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard, AiChainEditor },
   data() {
     return {
+      replaceHints: (() => { try { return localStorage.getItem(profileKey('booru-ai-replace-hints')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
@@ -195,6 +200,7 @@ export default {
     };
   },
   methods: {
+    toggleReplaceHints(on) { try { localStorage.setItem(profileKey('booru-ai-replace-hints'), on ? '1' : '0'); } catch { /* ignore */ } this.replaceHints = !!on; },
     toggleTyping(on) { try { localStorage.setItem(profileKey('booru-ai-typing'), on ? '1' : '0'); } catch { /* ignore */ } this.typingOn = !!on; },
     toggleShowBlocked(on) { try { localStorage.setItem(profileKey('booru-ai-show-blocked'), on ? '1' : '0'); } catch { /* ignore */ } this.showBlocked = !!on; },
     open(c) {
