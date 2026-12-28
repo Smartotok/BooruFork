@@ -137,7 +137,7 @@
         {{ tagPop.text }}
       </div>
     </Teleport>
-    <TagRadialMenu v-if="tagMenu" :tag="tagMenu.tag" :x="tagMenu.x" :y="tagMenu.y" :artist="tagMenu.artist" @pick="onTagAction" @close="tagMenu = null" />
+    <TagRadialMenu v-if="tagMenu" :tag="tagMenu.tag" :x="tagMenu.x" :y="tagMenu.y" :artist="tagMenu.artist" @pick="onTagAction" @share="onTagShare" @close="tagMenu = null" />
   </div>
 </template>
 
@@ -145,6 +145,8 @@
 import TagSection from './TagSection.vue';
 import { normalizeMedia } from '../services/mediaKinds';
 import TagRadialMenu from './TagRadialMenu.vue';
+import { setShare } from '../services/favoriteShare.js';
+import { refreshFavMarks } from '../services/favMarks.js';
 import StorageService from '../services/StorageService';
 import { setChangeSource } from '../services/changeLog';
 import RecommendationSystem from '../services/RecommendationSystem';
@@ -265,6 +267,10 @@ export default {
       const e = event || {};
       const artist = String((this.tagGroups && this.tagGroups.artist) || '').split(/\s+/).includes(tag);
       this.tagMenu = { tag, artist, x: Number.isFinite(e.clientX) ? e.clientX : window.innerWidth / 2, y: Number.isFinite(e.clientY) ? e.clientY : window.innerHeight / 2 };
+    },
+    onTagShare({ kind, name, pct }) {
+      setShare(kind, name, pct);
+      refreshFavMarks(true);
     },
     async onTagAction(action) {
       const menu = this.tagMenu;

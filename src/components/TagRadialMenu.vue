@@ -21,12 +21,21 @@
           <span class="text-[10px] mt-0.5 leading-none">{{ item.label }}</span>
         </button>
       </div>
+      <div class="absolute left-4 right-4 bottom-24 bg-gray-900/95 border border-gray-700 rounded-2xl p-3 text-sm" @click.stop>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-gray-300">{{ artist ? 'Автор' : 'Тег' }} · % в ленте</span>
+          <span class="font-medium text-amber-300">{{ shareText }}</span>
+        </div>
+        <input type="range" min="0.1" max="100" step="0.1" :value="pct" class="w-full" @input="pct = Number($event.target.value)" @change="$emit('share', { kind: artist ? 'artists' : 'tags', name: tag, pct })" />
+        <p class="text-[11px] text-gray-500 mt-1">Не больше этой доли арта в одной порции ленты. Меньше 1% — не чаще одного арта на порцию.</p>
+      </div>
     </div>
   </Teleport>
 </template>
 
 <script>
 import { TAG_ACTIONS, ARTIST_ACTION, FAVORITE_TAG_ACTION, CAP_ACTION } from '../services/tagActions';
+import { loadShare } from '../services/favoriteShare.js';
 
 const RADIUS = 104;
 const EDGE = RADIUS + 44;
@@ -39,8 +48,14 @@ export default {
     y: { type: Number, default: 0 },
     artist: { type: Boolean, default: false },
   },
-  emits: ['pick', 'close'],
+  emits: ['pick', 'close', 'share'],
+  data() {
+    const kind = this.artist ? 'artists' : 'tags';
+    const cur = loadShare()[kind][String(this.tag).trim().toLowerCase()];
+    return { pct: cur || 10 };
+  },
   computed: {
+    shareText() { return this.pct >= 100 ? 'без ограничения' : `${Math.round(this.pct * 10) / 10}%`; },
     items() { return [...TAG_ACTIONS, this.artist ? ARTIST_ACTION : FAVORITE_TAG_ACTION, CAP_ACTION]; },
     // Keep the whole circle on the screen
     cx() { return Math.min(Math.max(this.x, EDGE), Math.max(EDGE, window.innerWidth - EDGE)); },

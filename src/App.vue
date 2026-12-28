@@ -278,7 +278,7 @@
         <button class="pointer-events-auto text-white/60" @click="openSubscriptions">Подписки</button>
         <span class="relative text-white">Для вас<span class="absolute left-1/2 -translate-x-1/2 -bottom-1 w-6 h-0.5 bg-white rounded"></span></span>
       </div>
-      <div v-if="editBtn" class="fixed top-0 left-0 right-0 z-[60] bg-gray-900/95 border-b border-gray-700 p-3 text-sm flex flex-wrap items-center gap-2">
+      <div v-if="editBtn" class="fixed top-0 left-0 right-0 z-[60] bg-gray-900/95 border-b border-gray-700 p-3 text-sm flex flex-wrap items-center gap-2" style="padding-top: calc(0.75rem + env(safe-area-inset-top, 0px))">
         <span class="flex-1 min-w-[10rem]">Перетаскивайте кнопки куда нужно</span>
         <button class="px-3 py-1 rounded-lg bg-gray-700" @click="newBtn.show = true">＋ Своя кнопка</button>
         <button class="px-3 py-1 rounded-lg bg-gray-700" @click="resetButtons">Сбросить</button>

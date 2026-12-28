@@ -9,7 +9,7 @@ export function loadShare() {
 export function saveShare(share) { try { localStorage.setItem(KEY(), JSON.stringify(share)); } catch { /* ignore */ } }
 export function setShare(kind, name, pct) {
   const s = loadShare(); const k = norm(name); if (!k) return s;
-  if (pct == null || pct === '' || Number(pct) <= 0) delete s[kind][k]; else s[kind][k] = Math.min(100, Math.round(Number(pct)));
+  if (pct == null || pct === '' || Number(pct) <= 0) delete s[kind][k]; else s[kind][k] = Math.min(100, Math.max(0.1, Math.round(Number(pct) * 10) / 10));
   saveShare(s); return s;
 }
 

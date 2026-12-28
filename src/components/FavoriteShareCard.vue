@@ -10,11 +10,20 @@
       <input v-model.number="pct" type="number" min="1" max="100" class="w-20 bg-gray-800 rounded-lg px-2 py-2 text-sm" placeholder="%" />
       <button class="px-3 py-2 rounded-lg bg-amber-600 text-sm" @click="add">＋</button>
     </div>
-    <p v-if="!rows.length" class="text-xs text-gray-500">Пока никого. Без записи доля не ограничена.</p>
-    <div v-for="r in rows" :key="r[0]" class="flex items-center gap-2 text-sm">
-      <span class="flex-1 truncate">⭐ {{ r[0] }}</span>
-      <input :value="r[1]" type="number" min="1" max="100" class="w-16 bg-gray-800 rounded-lg px-2 py-1 text-sm" @change="edit(r[0], $event.target.value)" /> %
-      <button class="px-2 py-1 rounded-lg bg-gray-800 text-red-300" @click="remove(r[0])">✕</button>
+    <p v-if="!rows.length" class="text-xs text-gray-500">Пока никого. Любимые авторы и теги появятся здесь сами.</p>
+    <div v-for="name in rows" :key="name" class="bg-gray-900/60 rounded-xl p-2">
+      <button class="w-full flex items-center gap-2 text-sm text-left" @click="toggle(name)">
+        <span class="flex-1 truncate">⭐ {{ name.replace(/_/g, ' ') }}</span>
+        <span class="text-amber-300">{{ label(name) }}</span>
+      </button>
+      <div v-if="opened === name" class="mt-2 space-y-1">
+        <input type="range" min="0.1" max="100" step="0.1" :value="pctOf(name)" class="w-full" @input="draft = Number($event.target.value)" @change="edit(name, draft)" />
+        <div class="flex items-center gap-2 text-xs">
+          <span class="flex-1 text-gray-400">не больше {{ Math.round(pctOf(name) * 10) / 10 }}% арта в порции ленты</span>
+          <button class="px-2 py-1 rounded-lg bg-gray-800 text-gray-300" @click="edit(name, 100)">без ограничения</button>
+          <button class="px-2 py-1 rounded-lg bg-gray-800 text-red-300" @click="remove(name)">убрать</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -22,15 +31,35 @@
 <script>
 import { loadShare, setShare } from '../services/favoriteShare.js';
 import { refreshFavMarks } from '../services/favMarks.js';
+import StorageService from '../services/StorageService.js';
 export default {
   name: 'FavoriteShareCard',
-  data() { return { kind: 'artists', kinds: [['artists', 'Авторы'], ['tags', 'Теги']], name: '', pct: 10, share: loadShare() }; },
-  computed: { rows() { return Object.entries(this.share[this.kind] || {}); } },
+  data() { return { kind: 'artists', kinds: [['artists', 'Авторы'], ['tags', 'Теги']], name: '', pct: 10, share: loadShare(), favs: { artists: [], tags: [] }, opened: '', draft: 10 }; },
+  async mounted() {
+    try {
+      const prefs = (await StorageService.getPreferences()) || {};
+      this.favs = {
+        artists: [...(prefs.favoriteArtists || [])],
+        tags: [...new Set([...(prefs.likedTags || []), ...(prefs.boostedTags || [])])],
+      };
+    } catch { /* show what is saved */ }
+  },
+  computed: {
+    // Every favourite shows up straight away, with or without a limit; saved limits come first
+    rows() {
+      const saved = Object.keys(this.share[this.kind] || {});
+      const all = [...saved, ...(this.favs[this.kind] || []).map(n => String(n).trim().toLowerCase())];
+      return [...new Set(all)].filter(Boolean);
+    },
+  },
   methods: {
     sync() { this.share = loadShare(); refreshFavMarks(true); },
     add() { if (!this.name.trim()) return; setShare(this.kind, this.name, this.pct || 10); this.name = ''; this.sync(); },
-    edit(k, v) { setShare(this.kind, k, v); this.sync(); },
-    remove(k) { setShare(this.kind, k, 0); this.sync(); },
+    edit(k, v) { setShare(this.kind, k, Number(v) >= 100 ? 0 : v); this.sync(); },
+    remove(k) { setShare(this.kind, k, 0); this.opened = ''; this.sync(); },
+    toggle(name) { this.opened = this.opened === name ? '' : name; this.draft = this.pctOf(name); },
+    pctOf(name) { return (this.share[this.kind] || {})[name] || 100; },
+    label(name) { const v = (this.share[this.kind] || {})[name]; return v ? `${Math.round(v * 10) / 10}%` : 'без ограничения'; },
   },
 };
 </script>
