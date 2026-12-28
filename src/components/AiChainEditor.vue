@@ -51,7 +51,7 @@ export default {
     if (!Array.isArray(this.cfg.extras)) this.cfg.extras = [];
     // the old single "backup" becomes the first extra
     if (this.cfg.backup && this.cfg.backup.key) { this.cfg.extras.unshift({ provider: 'custom', ...this.cfg.backup, resetHours: 24 }); this.cfg.backup = null; }
-    return { now: Date.now(), models: {}, msg: {}, busy: -1, filter: '', timer: null, sites: [['TokenHarbor', 'https://tokenharbor.ai/v1'], ['BazaarLink', 'https://bazaarlink.ai/api/v1'], ['OpenRouter', 'https://openrouter.ai/api/v1']] };
+    return { now: Date.now(), models: {}, msg: {}, busy: -1, filter: '', timer: null, sites: [['TokenHarbor', 'https://tokenharbor.ai/v1'], ['BazaarLink', 'https://bazaarlink.ai/api/v1'], ['OpenRouter', 'https://openrouter.ai/api/v1'], ['Groq (бесплатно)', 'https://api.groq.com/openai/v1'], ['Cerebras (бесплатно)', 'https://api.cerebras.ai/v1'], ['Gemini (бесплатно)', 'https://generativelanguage.googleapis.com/v1beta/openai']] };
   },
   computed: { list() { return this.cfg.extras; } },
   mounted() { this.timer = setInterval(() => { this.now = Date.now(); }, 30000); },
