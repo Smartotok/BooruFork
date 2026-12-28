@@ -11,7 +11,7 @@
         :title="`Actions for '${tag}'`"
         @click="$emit('tag-click', tag, $event)"
       >
-        {{ tag }}<span v-if="ru[tag]" class="opacity-70"> · {{ ru[tag] }}</span>
+        {{ tag }}<span v-if="isFavTag(tag)" class="text-amber-300"> ⭐</span><span v-if="ru[tag]" class="opacity-70"> · {{ ru[tag] }}</span>
       </span>
       <button 
         v-if="tags.length > limit && !expanded" 
@@ -32,6 +32,7 @@
 </template>
 
 <script>
+import { isFavTag, refreshFavMarks } from '../services/favMarks.js';
 import { translateMany, translateEnabled } from '../services/tagTranslate.js';
 
 export default {
@@ -60,7 +61,9 @@ export default {
     visibleTags: { immediate: true, handler() { this.loadTranslations(); } },
     translate() { this.loadTranslations(); }
   },
+  mounted() { refreshFavMarks(); },
   methods: {
+    isFavTag,
     async loadTranslations() {
       if (!this.translate || !translateEnabled()) return;
       const wanted = this.visibleTags.filter(t => !this.ru[t]);

@@ -164,6 +164,7 @@ const storePreferences = async (preferences) => {
     await db.preferences.put(toPlainObject({ ...current, ...preferences }));
     mirrorSources(preferences);
     try { recordPrefsChange(current, preferences); } catch { /* the journal is best-effort */ }
+    try { if (typeof window !== 'undefined' && ['favoriteArtists', 'favoriteTags', 'likedTags', 'boostedTags'].some(k => k in preferences)) window.dispatchEvent(new Event('boorufork-favs')); } catch { /* optional */ }
     return true;
   } catch (error) {
     console.error('Error storing preferences:', error);

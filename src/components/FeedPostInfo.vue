@@ -18,6 +18,7 @@
     </div>
     <button v-if="artist && !favArtist" type="button" class="tt-follow" @click.stop="follow">+ Подписаться</button>
     <div v-if="character" class="text-xs text-gray-300 truncate mt-0.5">{{ character }}<span v-if="favChar" class="text-amber-300"> ⭐</span></div>
+    <div v-if="copyrightLine" class="text-[11px] text-gray-400 truncate">{{ copyrightLine }}<span v-if="favCopy" class="text-amber-300"> ⭐</span></div>
     <div class="flex items-center gap-3 text-xs text-gray-400 mt-1">
       <span>★ {{ post.score ?? 0 }}</span>
       <span v-if="post.fav_count != null">♥ {{ post.fav_count }}</span>
@@ -47,6 +48,8 @@ export default {
   },
   computed: {
     favArtist() { void this.tick; return !!this.artist && isFavArtist(this.tagGroups.artist.split(/\s+/)[0]); },
+    copyrightLine() { return String(this.tagGroups.copyright || '').split(/\s+/).filter(Boolean).slice(0, 2).map(t => t.replace(/_/g, ' ')).join(', '); },
+    favCopy() { void this.tick; return anyFavTag(this.tagGroups.copyright); },
     favChar() { void this.tick; return anyFavTag(this.tagGroups.character); },
     artist() { return artistName({ tag_string_artist: this.tagGroups.artist }); },
     character() { return characterLine({ tag_string_character: this.tagGroups.character }); },

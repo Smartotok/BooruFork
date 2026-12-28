@@ -139,7 +139,7 @@ function diskLoad(key) {
 function diskSave(key, entry) {
   try {
     const all = JSON.parse(localStorage.getItem(DISK_KEY()) || '{}') || {};
-    const slim = { at: Date.now(), page: entry.page, done: entry.done, y: entry.y, covers: entry.covers,
+    const slim = { at: Date.now(), page: entry.page, done: entry.done, y: entry.y, covers: entry.covers, empty: entry.empty,
       items: entry.items.slice(0, 400).map(i => ({ id: i.id, name: i.name, post_count: i.post_count, post_ids: Array.isArray(i.post_ids) ? i.post_ids.slice(0, 3) : [], category: i.category })) };
     all[key] = slim;
     const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(0, 4); // keep the latest four lists
@@ -155,14 +155,14 @@ export default {
     return {
       favPools: loadFavPools(), sortBy: '', minPosts: null, poolViews: loadPoolViews(),
       titles: TITLES, adapter: null, noDanbooru: false, needsName: false, nameInput: '', userName: '',
-      items: [], covers: {}, page: 1, done: false, loading: false, loaded: false, error: '',
+      items: [], covers: {}, empty: {}, page: 1, done: false, loading: false, loaded: false, error: '',
       queryInput: '', query: '', topic: null, topicPosts: [], blacklistLines: [], imported: '',
       switchedOff: ['ai_generated', 'guro', 'coprophagia'],
     };
   },
   computed: {
     shownItems() {
-      let list = (this.items || []).filter(x => !(this.minPosts > 0) || Number(x.post_count || 0) >= this.minPosts);
+      let list = (this.items || []).filter(x => !this.empty[x.id]).filter(x => !(this.minPosts > 0) || Number(x.post_count || 0) >= this.minPosts);
       const n = x => Number(x.post_count || 0);
       if (this.sortBy === 'most') list = [...list].sort((a, b) => n(b) - n(a));
       else if (this.sortBy === 'least') list = [...list].sort((a, b) => n(a) - n(b));
@@ -209,15 +209,15 @@ export default {
     },
     search() { this.query = this.queryInput.trim(); this.start(); },
     cacheKey() { return `${this.kind}|${this.query}|${(useSettingsStore().ratings || []).join(',')}|${this.userName || ''}`; },
-    saveCache() { if (this.kind === 'pools' || this.kind === 'favgroups') { const e = { items: this.items, covers: this.covers, page: this.page, done: this.done, y: window.scrollY || 0 }; LIST_CACHE.set(this.cacheKey(), e); diskSave(this.cacheKey(), e); } },
+    saveCache() { if (this.kind === 'pools' || this.kind === 'favgroups') { const e = { items: this.items, covers: this.covers, empty: this.empty, page: this.page, done: this.done, y: window.scrollY || 0 }; LIST_CACHE.set(this.cacheKey(), e); diskSave(this.cacheKey(), e); } },
     async start(fresh = true) {
       const hit = !fresh && (LIST_CACHE.get(this.cacheKey()) || diskLoad(this.cacheKey()));
       if (hit && hit.items.length) {
-        this.items = hit.items; this.covers = hit.covers; this.page = hit.page; this.done = hit.done; this.loaded = true; this.error = '';
+        this.items = hit.items; this.covers = hit.covers; this.empty = hit.empty || {}; this.page = hit.page; this.done = hit.done; this.loaded = true; this.error = '';
         this.$nextTick(() => window.scrollTo(0, hit.y || 0));
         return;
       }
-      this.items = []; this.covers = {}; this.page = 1; this.done = false; this.error = ''; this.loaded = false;
+      this.items = []; this.covers = {}; this.empty = {}; this.page = 1; this.done = false; this.error = ''; this.loaded = false;
       if (this.kind === 'favorites') {
         this.$router.replace({ name: 'Browse', query: { tags: `fav:${this.userName}`, title: 'Избранные', sub: this.userName, dan: '1' } });
         return;
@@ -264,19 +264,24 @@ export default {
     },
     // One request for the first post of every tile in the batch
     async loadCovers(list) {
-      const ids = [...new Set(list.flatMap(i => (Array.isArray(i.post_ids) ? i.post_ids.slice(0, 3) : [])))];
+      const ids = [...new Set(list.flatMap(i => (Array.isArray(i.post_ids) ? i.post_ids.slice(0, 10) : [])))];
       if (!ids.length) return;
       try {
-        const posts = await this.adapter.getPosts({ tags: `id:${ids.join(',')}`, page: 1, limit: ids.length, skipSort: true });
-        // A cover must also fit the chosen ratings: take the first of the first three posts that does
         const allowed = new Set((useSettingsStore().ratings || ['general']).map(r => ({ general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' })[r]).filter(Boolean));
-        const byId = new Map(posts.filter(p => !allowed.size || allowed.has(String(p.rating || '').charAt(0).toLowerCase())).map(p => [Number(p.id), p.preview_file_url || p.file_url]));
-        const next = { ...this.covers };
-        for (const item of list) {
-          const first = (item.post_ids || []).slice(0, 3).map(Number).find(id => byId.has(id));
-          if (first) next[item.id] = byId.get(first);
+        const byId = new Map();
+        for (let i = 0; i < ids.length; i += 100) {
+          const chunk = ids.slice(i, i + 100);
+          const posts = await this.adapter.getPosts({ tags: `id:${chunk.join(',')}`, page: 1, limit: chunk.length, skipSort: true });
+          for (const p of posts) if (!allowed.size || allowed.has(String(p.rating || '').charAt(0).toLowerCase())) byId.set(Number(p.id), p.preview_file_url || p.file_url);
         }
-        this.covers = next;
+        const next = { ...this.covers }; const emp = { ...this.empty };
+        for (const item of list) {
+          if (!Array.isArray(item.post_ids) || !item.post_ids.length) continue;
+          const first = item.post_ids.slice(0, 10).map(Number).find(id => byId.has(id));
+          if (first) next[item.id] = byId.get(first);
+          else if (item.post_ids.length <= 10) emp[item.id] = true; // every art is already counted: none fits
+        }
+        this.covers = next; this.empty = emp;
       } catch { /* tiles without a cover are still usable */ }
     },
     openPosts(tags, title, sub) {
