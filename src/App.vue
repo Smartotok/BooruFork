@@ -275,6 +275,7 @@
       
       <div v-if="ttTabs" class="tt-tabs fixed top-0 left-0 right-0 z-[14] flex justify-center gap-6 pt-3 text-base font-semibold pointer-events-none" :class="focusChromeClass" style="padding-top: calc(0.75rem + env(safe-area-inset-top, 0))">
         <button class="pointer-events-auto text-white/60" @click="$router.push('/favorites')">Избранное</button>
+        <button class="pointer-events-auto text-white/60" @click="openSubscriptions">Подписки</button>
         <span class="relative text-white">Для вас<span class="absolute left-1/2 -translate-x-1/2 -bottom-1 w-6 h-0.5 bg-white rounded"></span></span>
       </div>
       <div v-if="editBtn" class="fixed top-0 left-0 right-0 z-[60] bg-gray-900/95 border-b border-gray-700 p-3 text-sm flex flex-wrap items-center gap-2">
@@ -1039,6 +1040,16 @@ export default {
       if (!post) return;
       const text = window.prompt('Заметка к арту (пусто — удалить):', getPostNote(post));
       if (text !== null) setPostNote(post, text);
+    },
+    // Subscriptions = the authors you followed (the "+ Подписаться" button). Shows their arts as a grid.
+    async openSubscriptions() {
+      try {
+        const prefs = (await StorageService.getPreferences()) || {};
+        const authors = (prefs.favoriteArtists || []).slice(0, 20);
+        if (!authors.length) { window.alert('Пока нет подписок. Нажмите «+ Подписаться» у автора в ленте.'); return; }
+        const tags = authors.length === 1 ? authors[0] : authors.map(a => `~${a}`).join(' ');
+        this.$router.push({ name: 'Browse', query: { tags, title: 'Подписки', dan: '1', tabs: '1' } });
+      } catch { /* ignore */ }
     },
     openSameAuthor() {
       const post = this.currentPost;
