@@ -29,6 +29,10 @@ startErrorLog()
 cleanupPendingDeletes()
 
 const pinia = createPinia()
+// Chrome's "ResizeObserver loop completed with undelivered notifications" is harmless noise: hide it from the error log.
+const isResizeNoise = m => /ResizeObserver loop (completed|limit exceeded)/.test(String((m && m.message) || m || ''));
+window.addEventListener('error', e => { if (isResizeNoise(e)) { e.stopImmediatePropagation(); e.preventDefault(); } });
+window.addEventListener('unhandledrejection', e => { if (isResizeNoise(e.reason)) e.preventDefault(); });
 const app = createApp(App)
 
 app.use(pinia)
