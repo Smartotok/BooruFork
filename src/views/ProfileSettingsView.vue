@@ -39,7 +39,14 @@
       <transition :name="slideDirection" mode="out-in">
         <!-- Root: Category List -->
         <div v-if="currentPage === 'root'" key="root">
-          <div class="space-y-2">
+          <input v-model="settingsQuery" type="search" placeholder="🔎 Найти настройку (например: ИИ, ленту, экспорт)" class="w-full mb-3 bg-gray-800 rounded-lg px-3 py-2 text-sm" />
+          <div v-if="settingsQuery.trim()" class="space-y-2 mb-4">
+            <button v-for="h in settingsHits" :key="h.page + h.label" class="w-full text-left px-4 py-2 rounded-lg bg-gray-800 text-sm" @click="settingsQuery = ''; navigateTo(h.page)">
+              {{ h.label }} <span class="text-gray-400 text-xs">— {{ h.hint }}</span>
+            </button>
+            <p v-if="!settingsHits.length" class="text-sm text-gray-400">Ничего не нашлось. Попробуйте другое слово.</p>
+          </div>
+          <div v-else class="space-y-2">
             <button
               @click="navigateTo('ui')"
               class="w-full flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-750 rounded-lg transition-colors group"
@@ -1171,6 +1178,16 @@
 </template>
 
 <script>
+// Searchable index: where each setting lives (page) and what it is about.
+const SETTINGS_INDEX = [
+  { page: 'ui', label: 'UI и вид', hint: 'кнопки, TikTok, анимации, тема', words: 'интерфейс анимации тиктик кнопки тема' },
+  { page: 'content', label: 'Контент', hint: 'рейтинги, чёрный список, теги', words: 'рейтинг чёрный список блок теги' },
+  { page: 'download', label: 'Загрузки', hint: 'папка сохранения, автозагрузка', words: 'скачивание папка сохранения' },
+  { page: 'sources', label: 'Источники', hint: 'Danbooru, Gelbooru, Pixiv', words: 'danbooru gelbooru pixiv сайты' },
+  { page: 'reported', label: 'Жалобы и блокировки', hint: 'отчёты и заблокированные', words: 'блокировка скрыто' },
+  { page: 'advanced', label: 'Дополнительно', hint: 'язык, экономный режим, перевод тегов', words: 'экономия батарея трафик язык перевод' },
+  { page: 'whatsnew', label: 'Что нового', hint: 'список сборок', words: 'обновления версии сборка' },
+];
 const DEFAULT_SOURCES = [
   { name: 'Danbooru', type: 'danbooru', url: 'https://danbooru.donmai.us' },
   { name: 'Safebooru', type: 'gelbooru', url: 'https://safebooru.org' },
@@ -1218,6 +1235,7 @@ export default {
   },
   data() {
     return {
+      settingsQuery: '',
       ecoEnabled: ecoOn(),
       language: getLanguage(),
       languages: [{ id: 'en', label: 'English' }, { id: 'ru', label: 'Русский' }],
@@ -1353,6 +1371,11 @@ export default {
       return this.navigationStack.length > 0
         ? this.navigationStack[this.navigationStack.length - 1]
         : 'root';
+    },
+    settingsHits() {
+      const q = this.settingsQuery.trim().toLowerCase();
+      if (!q) return [];
+      return SETTINGS_INDEX.filter(h => (h.label + ' ' + h.hint + ' ' + (h.words || '')).toLowerCase().includes(q));
     },
     currentTitle() {
       const titles = {

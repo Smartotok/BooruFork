@@ -131,6 +131,7 @@
             </span>
           </div>
         </div>
+        <button class="w-full py-2 rounded-xl text-sm border border-gray-700 text-gray-300" @click="resetFeedRules">Сбросить правила ленты (пороги score, закладки, сортировку)</button>
         <div class="text-sm bg-gray-900 rounded-xl p-3 space-y-1">
           <p class="font-medium text-purple-300">📊 Статистика</p>
           <p class="text-gray-300">Сохранено на телефон: сегодня {{ dlStats.today }}, за 7 дней {{ dlStats.week }}, всего {{ dlStats.total }}</p>
@@ -278,6 +279,11 @@ export default {
     keepLiked(tag) { this.disliked = this.disliked.filter(t => t !== tag); this.persist(); },
     keepDisliked(tag) { this.liked = this.liked.filter(t => t !== tag); this.boosted = this.boosted.filter(t => t !== tag); this.persist(); },
     saveNearDupes() { setNearDupes(this.nearDupes); },
+    resetFeedRules() {
+      if (!window.confirm('Сбросить пороги score по авторам/тегам, закладки и сортировку по score? Остальные настройки не изменятся.')) return;
+      saveScoreRules([]); setScoreFirst(false); saveBookmarks([]);
+      this.scoreRules = []; this.bookmarks = []; this.scoreFirstOn = false;
+    },
     addBookmark() { const t = this.newBookmark.trim().toLowerCase().replace(/\s+/g, '_'); if (!t || this.bookmarks.includes(t)) return; this.bookmarks = [...this.bookmarks, t]; saveBookmarks(this.bookmarks); this.newBookmark = ''; },
     removeBookmark(i) { this.bookmarks = this.bookmarks.filter((_, k) => k !== i); saveBookmarks(this.bookmarks); },
     openBookmark(tag) { this.$router.push({ name: 'Browse', query: { tags: tag, title: tag.replace(/_/g, ' '), dan: '1', tabs: '1' } }); },
