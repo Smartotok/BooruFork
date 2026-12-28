@@ -23,6 +23,7 @@ export const GESTURE_ACTIONS = [
   { id: 'm_note', label: 'Заметка к арту' },
   { id: 'm_sameAuthor', label: 'Ещё арты этого автора' },
   { id: 'm_less', label: 'Меньше такого…' },
+  { id: 'm_dbfav', label: 'Danbooru ⭐ (любимое на сайте)' },
 ];
 
 // Long press on a grid tile: "select" keeps the old multi-select behaviour.

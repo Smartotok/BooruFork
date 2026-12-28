@@ -1124,10 +1124,20 @@ export default {
           history: () => { this.showTagHistory = true; }, profile: () => { this.showProfileStats = true; },
           compare: () => this.startCompare(), why: () => { this.showWhy = true; }, note: () => this.editPostNote(),
           sameAuthor: () => this.openSameAuthor(), less: () => { this.showLess = true; },
+          dbfav: () => this.toggleDanbooruFavorite(post),
         };
         const fn = map[String(c.action).slice(2)]; if (fn) fn(); return;
       }
       window.dispatchEvent(new CustomEvent('boorufork-post-action', { detail: { name: EVENT_FOR_ACTION[c.action], post } }));
+    },
+    async toggleDanbooruFavorite(post) {
+      try {
+        const adapter = await BooruService.danbooru();
+        if (!adapter || !adapter.isSignedIn) { alert('Чтобы добавлять в любимое на Danbooru, войдите в Danbooru: Профиль → Источники.'); return; }
+        const fav = await adapter.isFavorited(post.id);
+        if (fav) { await adapter.removeFavorite(post.id); alert('Убрано из любимого на Danbooru.'); }
+        else { await adapter.addFavorite(post.id); alert('Добавлено в любимое на Danbooru.'); }
+      } catch (e) { alert('Не получилось: ' + (e && e.message ? e.message : 'ошибка сети')); }
     },
     likePressStart() { this._likeLong = false; clearTimeout(this._likeTimer); this._likeTimer = setTimeout(() => { this._likeLong = true; if (this.currentPost) this.showCollectionPick = true; }, 550); },
     likePressEnd() { clearTimeout(this._likeTimer); },
