@@ -15,6 +15,7 @@
     <div class="px-4 pt-2 text-center">
       <h1 class="text-2xl font-bold break-words">{{ title }}</h1>
       <p v-if="sub" class="text-sm text-pink-400">{{ sub }}</p>
+      <p v-if="postCount != null" class="text-xs text-gray-400 mt-1">Всего артов с этим запросом: {{ postCount.toLocaleString('ru-RU') }}</p>
     </div>
 
     <div v-if="showTabs" class="flex justify-center my-4">
@@ -50,7 +51,7 @@ export default {
   components: { PostGrid, SourceChips },
   data() {
     return {
-      tab: 'new', posts: [], page: 1, done: false, loading: false, loaded: false, error: '',
+      postCount: null, tab: 'new', posts: [], page: 1, done: false, loading: false, loaded: false, error: '',
       selectedSources: [], danbooruUrl: '',
       tabs: [{ id: 'new', label: 'Новое' }, { id: 'popular', label: 'Популярное' }],
     };
@@ -63,6 +64,7 @@ export default {
     danOnly() { return this.q.dan === '1'; },
   },
   async mounted() {
+    this.loadCount();
     if (this.danOnly) {
       const adapter = await BooruService.danbooru();
       if (!adapter) { this.error = 'Для этого нужен Danbooru в списке источников (Настройки → Sources).'; this.loaded = true; return; }
@@ -80,6 +82,15 @@ export default {
       return `${this.q.tags || ''}${order}${ratingTag}`.trim();
     },
     /** At most 2 tags go to a free Danbooru account; the rest is checked on the phone. */
+    async loadCount() {
+      try {
+        const tags = this.queryString().split(/\s+/).filter(w => w && !/^(order|rating):/.test(w)).join(' ');
+        if (!tags) { this.postCount = null; return; }
+        const adapter = await BooruService.danbooru();
+        if (!adapter || typeof adapter.countPosts !== 'function') return;
+        this.postCount = await adapter.countPosts(tags);
+      } catch { this.postCount = null; }
+    },
     searchParts() {
       const words = this.queryString().split(/\s+/).filter(Boolean);
       const meta = words.filter(w => /^(order|rating):/.test(w));
