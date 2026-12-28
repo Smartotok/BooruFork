@@ -79,7 +79,8 @@
         <p class="text-xs text-gray-400">Арты этих художников поднимаются в ленте заметно выше и попадают на страницу «Для вас». Вводите имя так, как оно записано в теге (например kantoku).</p>
         <TagInput placeholder="Добавить автора…" category="artist" :exclude="artists" @submit="addArtist" />
         <div class="flex flex-wrap gap-2">
-          <button v-for="tag in artists" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-200 text-sm" @click="removeArtist(tag)">{{ tag }} ✕</button>
+          <button v-for="tag in shownArtists" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-200 text-sm" @click="removeArtist(tag)">{{ tag }} ✕</button>
+          <button v-if="artists.length > PREVIEW" class="px-3 py-1 rounded-full bg-gray-800 text-gray-300 text-sm" @click="showAllArtists = !showAllArtists">{{ showAllArtists ? 'Свернуть' : 'Показать всех (' + artists.length + ')' }}</button>
           <span v-if="!artists.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
         <p v-if="similarArtists.length" class="text-xs text-gray-400">Похожие на них: {{ similarArtists.slice(0, 12).join(', ') }}. Включить «только любимые авторы и похожие» можно в настройках ленты (свайп вправо).</p>
@@ -227,6 +228,7 @@
         <TagInput placeholder="Добавить тег…" :exclude="liked" @submit="add('liked', $event)" />
         <div class="flex flex-wrap gap-2">
           <button v-for="tag in shownLiked" :key="tag" class="px-3 py-1 rounded-full bg-green-600/20 text-green-300 text-sm" @click="remove('liked', tag)">{{ tag }} ✕</button>
+          <button v-if="liked.length > PREVIEW" class="px-3 py-1 rounded-full bg-gray-800 text-gray-300 text-sm" @click="showAllLiked = !showAllLiked">{{ showAllLiked ? 'Свернуть' : 'Показать всех (' + liked.length + ')' }}</button>
           <button v-if="liked.length > CAP && !all" class="px-3 py-1 rounded-full bg-gray-700 text-sm" @click="all = true">Показать все ({{ liked.length }})</button>
           <span v-if="!liked.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
@@ -266,6 +268,7 @@ import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from 
 import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
 import { loadAdored, addAdored, removeAdored } from '../services/adored.js';
+const PREVIEW = 6;
 import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules, loadMediaTagRules, saveMediaTagRules } from '../services/scoreSort.js';
 const MEDIA_RULE_KINDS = [{ id: 'image', label: 'Арты' }, { id: 'gif', label: 'Гифки' }, { id: 'video', label: 'Видео' }];
 import { loadDownloads } from '../services/downloadLog.js';
@@ -291,7 +294,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -299,7 +302,8 @@ export default {
       set(v) { const st = useSettingsStore(); st.minScore = Number(v) || 0; st.saveSettings(); },
     },
     conflicts() { return findConflicts(this.liked, this.disliked); },
-    shownLiked() { return this.all ? this.liked : this.liked.slice(0, this.CAP); },
+    shownLiked() { return this.showAllLiked ? this.liked : this.liked.slice(0, PREVIEW); },
+    shownArtists() { return this.showAllArtists ? this.artists : this.artists.slice(0, PREVIEW); },
     shownDisliked() { return this.all ? this.disliked : this.disliked.slice(0, this.CAP); },
   },
   mounted() { return this.loadPrefs(); },

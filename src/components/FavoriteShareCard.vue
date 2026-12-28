@@ -11,8 +11,9 @@
       <button class="px-3 py-2 rounded-lg bg-amber-600 text-sm" @click="add">＋</button>
     </div>
     <div class="space-y-1">
+    <button v-if="rows.length > 6" class="w-full py-1 rounded-lg bg-gray-800 text-gray-300 text-xs" @click="showAll = !showAll">{{ showAll ? 'Свернуть' : 'Показать все (' + rows.length + ')' }}</button>
     <p v-if="!rows.length" class="text-xs text-gray-500">Пока никого. Любимые авторы и теги появятся здесь сами.</p>
-    <div v-for="name in rows" :key="name" class="bg-gray-900/60 rounded-lg px-2 py-1">
+    <div v-for="name in shownRows" :key="name" class="bg-gray-900/60 rounded-lg px-2 py-1">
       <button class="w-full flex items-center gap-2 text-xs text-left py-0.5" @click="toggle(name)">
         <span class="flex-1 truncate">⭐ {{ name.replace(/_/g, ' ') }}</span>
         <span class="text-amber-300">{{ label(name) }}</span>
@@ -36,7 +37,7 @@ import { refreshFavMarks } from '../services/favMarks.js';
 import StorageService from '../services/StorageService.js';
 export default {
   name: 'FavoriteShareCard',
-  data() { return { kind: 'artists', kinds: [['artists', 'Авторы'], ['tags', 'Теги']], name: '', pct: 10, share: loadShare(), favs: { artists: [], tags: [] }, opened: '', draft: 10 }; },
+  data() { return { showAll: false, kind: 'artists', kinds: [['artists', 'Авторы'], ['tags', 'Теги']], name: '', pct: 10, share: loadShare(), favs: { artists: [], tags: [] }, opened: '', draft: 10 }; },
   async mounted() {
     try {
       const prefs = (await StorageService.getPreferences()) || {};
@@ -47,6 +48,7 @@ export default {
     } catch { /* show what is saved */ }
   },
   computed: {
+    shownRows() { return this.showAll ? this.rows : this.rows.slice(0, 6); },
     // Every favourite shows up straight away, with or without a limit; saved limits come first
     rows() {
       const saved = Object.keys(this.share[this.kind] || {});
