@@ -602,7 +602,8 @@ export default {
         { const have = new Set(String((this.post && (this.post.tag_string || this.post.tag_string_general)) || '').split(/\s+/)); this.tagSuggest = (r.addTags || []).filter(x => !have.has(x)).map(tag => ({ tag, on: true })); }
         let media = [];
         if (r.show && r.show.length) {
-          try { const st = useSettingsStore(); media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: st.activeBlacklist }); } catch { media = []; }
+          try { const st = useSettingsStore(); const allowBlocked = (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })();
+          media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: allowBlocked ? [] : st.activeBlacklist }); } catch { media = []; }
         }
         if (r.actions.length && opts.suggestOnly) {
           this.pending = r.actions.filter(a => a.type !== 'ratePost' && a.type !== 'lovePost').map(a => ({ ...a, on: true }));

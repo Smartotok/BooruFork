@@ -36,6 +36,10 @@
             <input type="checkbox" :checked="!ui.hidden.includes(it.id)" @change="toggleItem(it.id)" /> {{ it.label }}
           </label>
         </div>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span><b>Показывать арты из чёрного списка</b><span class="block text-xs text-gray-400">ИИ может присылать арты с заблокированными тегами. Рейтинги всё равно учитываются. По умолчанию выключено.</span></span>
+          <input type="checkbox" :checked="showBlocked" @change="toggleShowBlocked($event.target.checked)" />
+        </label>
         <label class="flex items-center justify-between gap-3 text-sm bg-amber-900/30 rounded-xl p-3">
           <span><b>Режим РП</b><span class="block text-xs text-gray-400">ИИ только играет роль: без настроек приложения, тегов и действий, все лишние кнопки скрыты</span></span>
           <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
@@ -160,12 +164,14 @@ import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
+import { profileKey } from '../services/profileKey.js';
 
 export default {
   name: 'AiHub',
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard, AiChainEditor },
   data() {
     return {
+      showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(),
       cards: [
@@ -178,6 +184,7 @@ export default {
     };
   },
   methods: {
+    toggleShowBlocked(on) { try { localStorage.setItem(profileKey('booru-ai-show-blocked'), on ? '1' : '0'); } catch { /* ignore */ } this.showBlocked = !!on; },
     open(c) {
       if (c.id === 'tiles') { this.tiles = true; return; }
       this.preset = c.id === 'tags'
