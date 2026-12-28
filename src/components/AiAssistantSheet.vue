@@ -100,7 +100,7 @@
             <p v-if="!messages.length" class="text-sm text-gray-400">Можно просто поболтать или попросить: «что происходит на арте?». Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
             <div v-for="(m, i) in messages" :key="i" class="chat-pop flex items-end gap-2" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
               <img v-if="m.role !== 'user' && ui.card.avatar" :src="ui.card.avatar" class="w-8 h-8 rounded-full object-cover shrink-0" />
-              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1 cursor-zoom-in" @click="fullArt = m.art" />{{ typing && typing.i === i ? (m.shown || m.text).slice(0, typing.n) : (m.shown || m.text) }}<div v-if="m.via && m.role !== 'user'" class="text-[10px] text-gray-500 text-right mt-1">{{ m.via }}</div>
+              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1 cursor-zoom-in" @click="openFull(m.art)" />{{ typing && typing.i === i ? (m.shown || m.text).slice(0, typing.n) : (m.shown || m.text) }}<div v-if="m.via && m.role !== 'user'" class="text-[10px] text-gray-500 text-right mt-1">{{ m.via }}</div>
                 <template v-if="m.media && m.media.length">
                   <template v-for="(a, k) in m.media" :key="k">
                     <video v-if="isVideoArt(a)" :src="a.file_url" class="w-full rounded-xl mt-2" autoplay loop muted playsinline controls />
@@ -471,6 +471,11 @@ export default {
       } catch { this.error = 'Не удалось прочитать фото.'; }
     },
     wipeChat() { this.messages = []; this.asks = []; this.pending = []; clearChat(); },
+    openFull(thumb) {
+      const p = this.post;
+      const src = p && mediaKind(p) === 'image' ? (p.sample_url || p.large_file_url || p.file_url) : '';
+      this.fullArt = src || thumb;
+    },
     async locateTags() {
       const p = this.post; if (!p || this.busy) return;
       this.locateErr = ''; this.boxes = [];
