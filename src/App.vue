@@ -1047,8 +1047,7 @@ export default {
         const prefs = (await StorageService.getPreferences()) || {};
         const authors = (prefs.favoriteArtists || []).slice(0, 20);
         if (!authors.length) { window.alert('Пока нет подписок. Нажмите «+ Подписаться» у автора в ленте.'); return; }
-        const tags = authors.length === 1 ? authors[0] : authors.map(a => `~${a}`).join(' ');
-        this.$router.push({ name: 'Browse', query: { tags, title: 'Подписки', dan: '1', tabs: '1' } });
+        this.$router.push({ name: 'Subscriptions' });
       } catch { /* ignore */ }
     },
     openSameAuthor() {
@@ -1112,7 +1111,7 @@ export default {
     },
     createButton() { this.bl = addCustom(this.bl, this.newBtn); saveLayout(this.bl); this.newBtn = { show: false, icon: '⚡', label: '', action: 'download' }; },
     dropCustom(id) { this.bl = removeCustom(this.bl, id); saveLayout(this.bl); },
-    resetButtons() { this.bl = resetLayout(); saveLayout(this.bl); },
+    resetButtons() { if (!window.confirm('Вернуть кнопки ленты к исходному расположению? Ваши свои кнопки будут удалены.')) return; this.bl = resetLayout(); saveLayout(this.bl); },
     runCustom(c) {
       const post = this.currentPost; if (!post) return;
       if (c.action === 'menu') { this.showMoreMenu = true; return; }

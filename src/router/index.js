@@ -38,6 +38,11 @@ const routes = [
     component: LikesView,
   },
   {
+    path: '/subscriptions',
+    name: 'Subscriptions',
+    component: () => import('../views/SubscriptionsView.vue'),
+  },
+  {
     path: '/favorites',
     name: 'Favorites',
     component: FavoritesView,
