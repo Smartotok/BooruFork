@@ -194,7 +194,7 @@
             <template v-if="show('taste')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="analyzeTaste">🧭 Разбери мой вкус</button></template>
             <template v-if="show('marks')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openMarks">🖍️ Отметить на арте</button></template>
             <template v-if="show('tagsAsk')"><button class="mb-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="askAboutTags">❓ Спросить про теги</button></template>
-            <div class="flex gap-2">
+            <div class="flex gap-2" :style="full ? 'margin-bottom: 28px' : ''">
               <button v-if="show('attach')" class="px-3 rounded-xl bg-gray-800" title="Прикрепить фото" @click="$refs.photo.click()">📎</button>
               <input ref="photo" type="file" accept="image/*" class="hidden" @change="attachPhoto" />
               <input v-model="draft" class="flex-1 bg-gray-800 rounded-xl px-3 py-2 text-sm" :placeholder="talk ? 'Поговорим…' : 'Скажите ИИ…'" @keyup.enter="send(draft)" />
