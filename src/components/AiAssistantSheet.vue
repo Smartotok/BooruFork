@@ -151,6 +151,11 @@
             <div v-if="hasRole && post" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="continueByArt">🎬 Продолжить по арту</button>
             </div>
+            <div v-if="hasRole" class="flex flex-wrap gap-2 mb-2">
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="showScene">🖼 Показать сцену</button>
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
+            </div>
             <div v-if="hasRole && lastAssistant >= 0" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="redoLast">↩︎ Переделать</button>
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="editLast">✎ Править ответ</button>
@@ -166,7 +171,7 @@
               <button v-for="(h, hi) in hints" :key="'h' + hi" class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send(h)">{{ h }}</button>
             </div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
-              <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="send(o)">➡ {{ o }}</button>
+              <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="pickOption(o)">➡ {{ o }}</button>
             </div>
             <template v-if="show('tiles')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="tiles = true">🎴 Подборка</button></template>
             <template v-if="show('compare')"><button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="openCompare">⚖️ Сравнить с…</button></template>
@@ -449,6 +454,11 @@ export default {
       }, 30);
     },
     toggleEco(e) { this.eco = e.target.checked; setEco(this.eco); },
+    // Tapping a suggested reply puts it into the text box, so it can be edited before sending
+    pickOption(o) { this.draft = String(o || ''); this.options = []; },
+    showScene() { return this.send('Покажи картинкой текущий момент сцены: выбери подходящий арт по тегам.', '', '🖼 Показать сцену', { talk: true }); },
+    sceneTimeline() { return this.send('Коротко перечисли основные события сцены по порядку (3-6 пунктов, по одной строке).', '', '📜 Что было', { talk: true }); },
+    anotherVariant() { return this.send('Ответь иначе: другим вариантом того же момента, с другой реакцией персонажа.', '', '🔁 Другой вариант', { talk: true }); },
     continueByArt() { this.send('Продолжи сцену, используя этот арт как иллюстрацию к происходящему: что на нём, как это вписывается в историю.', '', '🎬 Продолжить по арту', { forceImage: true }); },
     suggestTags() { this.send('Посмотри на арт и предложи до 10 английских booru-тегов, которых не хватает в его списке тегов. Верни их в поле "addTags", а в "say" напиши одну короткую фразу.', '', '🏷 Предложи недостающие теги', { forceImage: true, talk: true }); },
     saveSuggestedTags() {

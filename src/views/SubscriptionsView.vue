@@ -55,14 +55,15 @@ export default {
         const st = useSettingsStore();
         const codes = (st.ratings || ['general']).map(r => RATING_CODES[r]).filter(Boolean);
         const rating = codes.length && codes.length < 4 ? ` rating:${codes.join(',')}` : '';
-        const tags = (this.authors.length === 1 ? this.authors[0] : this.authors.map(a => `~${a}`).join(' ')) + rating;
         const adapter = await BooruService.danbooru();
         if (!adapter) { this.error = 'Нужен Danbooru в списке источников.'; this.done = true; return; }
-        const batch = await adapter.getPosts({ tags, page: this.page, limit: PAGE, skipSort: true });
+        // Danbooru allows only a few tags per search: one request per author (plus rating), merged by newest id.
+        const lists = await Promise.all(this.authors.map(a => adapter.getPosts({ tags: a + rating, page: this.page, limit: PAGE, skipSort: true }).catch(() => [])));
+        const batch = lists.flat().sort((x, y) => (Number(y.id) || 0) - (Number(x.id) || 0)).slice(0, PAGE);
         const known = new Set(this.posts.map(p => p.id));
-        this.posts = [...this.posts, ...(batch || []).filter(p => !known.has(p.id))];
+        this.posts = [...this.posts, ...batch.filter(p => !known.has(p.id))];
         this.page += 1;
-        if (!batch || batch.length < PAGE) this.done = true;
+        if (!batch.length) this.done = true;
       } catch (e) {
         this.error = 'Не удалось загрузить подписки: ' + (e && e.message ? e.message : 'ошибка');
         this.done = true;

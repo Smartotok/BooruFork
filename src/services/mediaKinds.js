@@ -17,7 +17,13 @@ export function normalizeMedia(media) {
 
 /** 'video' | 'gif' | 'image' for a post. */
 export function mediaKind(post) {
-  const ext = String((post && post.file_ext) || '').toLowerCase();
+  // Some sites send no file_ext: take the extension from the file link instead
+  let ext = String((post && post.file_ext) || '').toLowerCase();
+  if (!ext) {
+    const url = String((post && (post.file_url || post.large_file_url)) || '').split(/[?#]/)[0];
+    ext = (url.match(/\.([a-z0-9]+)$/i) || [])[1] || '';
+    ext = ext.toLowerCase();
+  }
   if (VIDEO_EXT.includes(ext)) return 'video';
   if (ext === 'gif') return 'gif';
   return 'image';
