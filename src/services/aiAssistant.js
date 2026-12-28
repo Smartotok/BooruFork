@@ -4,6 +4,7 @@
 // tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
 import { loadUi, buildRole, loadScene } from './aiUi.js';
 import { profileKey } from './profileKey.js';
+import { getActiveProfile } from './ProfileService.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
 import { httpFetch } from './httpClient.js';
 import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl, vendorOf } from './aiChain.js';
@@ -298,10 +299,22 @@ function readKeyMap() { try { return JSON.parse(localStorage.getItem(KEYS_GLOBAL
 const CONN_GLOBAL = 'booru-ai-connections-global';
 const CONN_FIELDS = ['provider', 'key', 'model', 'url', 'backup', 'extras'];
 function pickConnections(cfg) { const out = {}; for (const f of CONN_FIELDS) if (cfg && cfg[f] !== undefined) out[f] = cfg[f]; return out; }
-function readConnections() { try { return JSON.parse(localStorage.getItem(CONN_GLOBAL) || 'null'); } catch { return null; } }
+function readConnectionsRecord() { try { return JSON.parse(localStorage.getItem(CONN_GLOBAL) || 'null'); } catch { return null; } }
+// The "original" is the profile with the most connections. Other profiles only replace it
+// when they have more connections, or when they are the original themselves.
+function connCount(c) { return c ? [c, c.backup, ...((c.extras) || [])].filter(e => e && e.key).length : 0; }
+function currentProfileId() { try { return getActiveProfile().id || 'default'; } catch { return 'default'; } }
 function rememberKeys(cfg) {
   try {
-    if (cfg && cfg.key) localStorage.setItem(CONN_GLOBAL, JSON.stringify(pickConnections(cfg)));
+    if (cfg && cfg.key) {
+      const picked = pickConnections(cfg);
+      const stored = readConnectionsRecord();
+      const me = currentProfileId();
+      const count = connCount(picked);
+      if (!stored || stored.from === me || count > (stored.count || 0)) {
+        localStorage.setItem(CONN_GLOBAL, JSON.stringify({ from: me, count, conn: picked }));
+      }
+    }
   } catch { /* ignore */ }
   try {
     const map = readKeyMap();
@@ -316,7 +329,7 @@ export function loadAiConfig() {
   try {
     const cfg = { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(profileKey('booru-ai-config')) || '{}') };
     // A profile without its own connections takes the shared ones
-    if (!cfg.key) { const shared = readConnections(); if (shared && shared.key) Object.assign(cfg, shared); }
+    if (!cfg.key) { const rec = readConnectionsRecord(); if (rec && rec.conn && rec.conn.key) Object.assign(cfg, rec.conn); }
     const map = readKeyMap();
     fillKeys(cfg, map);
     if (cfg.backup) fillKeys(cfg.backup, map);
