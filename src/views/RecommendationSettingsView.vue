@@ -204,7 +204,13 @@
         <input v-model="paused" type="checkbox" @change="savePaused" />
       </label>
 
-      <label class="bf-card p-4 flex items-center justify-between gap-3 text-sm">
+              <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span>Сколько артов грузить при открытии<span class="block text-xs text-gray-400">Первая порция ленты при запуске приложения.</span></span>
+          <select v-model.number="startCount" class="bg-gray-900 rounded-lg px-2 py-1" @change="saveStartCount(startCount)">
+            <option v-for="n in START_COUNTS" :key="n" :value="n">{{ n }} артов</option>
+          </select>
+        </label>
+<label class="bf-card p-4 flex items-center justify-between gap-3 text-sm">
         <span>Размер офлайн-кэша<span class="block text-xs text-gray-400">Сколько артов держать для работы без сети</span></span>
         <select v-model="cacheMax" class="bg-gray-800 rounded-lg px-2 py-1" @change="saveCacheMax">
           <option v-for="n in cacheLimits" :key="n" :value="n">{{ n }} артов</option>
@@ -272,6 +278,7 @@ import TagInput from '../components/TagInput.vue';
 import { useSettingsStore } from '../stores/settings';
 import { loadAdored, addAdored, removeAdored } from '../services/adored.js';
 import { loadGifShare, saveGifShare } from '../services/scoreSort.js';
+import { START_COUNTS, loadStartCount, saveStartCount } from '../services/startCount.js';
 const PREVIEW = 6;
 import { scoreFirst, setScoreFirst, loadScoreRules, saveScoreRules, loadMediaTagRules, saveMediaTagRules } from '../services/scoreSort.js';
 const MEDIA_RULE_KINDS = [{ id: 'image', label: 'Арты' }, { id: 'gif', label: 'Гифки' }, { id: 'video', label: 'Видео' }];
@@ -298,7 +305,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
