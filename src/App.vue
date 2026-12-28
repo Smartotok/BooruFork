@@ -426,6 +426,10 @@
       />
     </div>
     <BottomNavBar @navigate-feed="navigateToFeed" :class="focusChromeClass" />
+    <div v-if="newFavCount > 0" class="fixed left-4 right-4 z-50 bg-gray-900 border border-pink-700 rounded-2xl p-3 text-sm flex items-center gap-2" style="top: calc(4rem + env(safe-area-inset-top,0px))">
+      <span class="flex-1">⭐ Новых артов от избранных авторов за сутки: {{ newFavCount }}</span>
+      <button class="px-3 py-1 rounded-lg bg-pink-600" @click="newFavCount = 0">Ок</button>
+    </div>
     <div v-if="breakDue" class="fixed left-4 right-4 z-50 bg-gray-900 border border-gray-700 rounded-2xl p-3 text-sm flex items-center gap-2" style="bottom: calc(5rem + env(safe-area-inset-bottom, 0))">
       <span class="flex-1">Вы в ленте уже {{ breakMinutes }} мин. Пора сделать перерыв.</span>
       <button class="px-3 py-1 rounded-lg bg-gray-700" @click="breakDue = false; snoozeBreak(10)">+10 мин</button>
@@ -455,6 +459,7 @@ import { loadLayout, saveLayout, setPos, addCustom, removeCustom, resetLayout, p
 import { GESTURE_ACTIONS, EVENT_FOR_ACTION } from './services/gestureActions.js';
 import { isTauri } from './services/DownloadService';
 import { applyTtTheme } from './services/ttTheme.js';
+import { checkNewFromFavorites } from './services/newFromFavs.js';
 import { getUiVersion } from './services/uiVersion.js';
 import { applyAnim } from './services/animMode.js';
 import { startQuietHours } from './services/quietHours.js';
@@ -554,7 +559,7 @@ export default {
   },
   data() {
     return {
-      ttFlag: getUiVersion() === 'tt', bl: loadLayout(), editBtn: false, newBtn: { show: false, icon: '⚡', label: '', action: 'download' }, customActions: GESTURE_ACTIONS.filter(a => CUSTOM_ACTIONS.includes(a.id)), deadSources: [], breakDue: false, breakMinutes: 0, snoozeBreak,
+      ttFlag: getUiVersion() === 'tt', bl: loadLayout(), editBtn: false, newBtn: { show: false, icon: '⚡', label: '', action: 'download' }, customActions: GESTURE_ACTIONS.filter(a => CUSTOM_ACTIONS.includes(a.id)), deadSources: [], newFavCount: 0, breakDue: false, breakMinutes: 0, snoozeBreak,
       currentPost: null,
       currentVideoElement: null,
       showPostDetails: false,
@@ -1536,6 +1541,7 @@ export default {
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushJournal(); });
     applyAnim();
     applyTtTheme();
+    checkNewFromFavorites().then(n => { this.newFavCount = n; }).catch(() => {});
     startQuietHours(() => { const st = useSettingsStore(); return { enabled: st.quietHours, from: st.quietFrom, to: st.quietTo }; });
       // Time-of-day feed modes: applied when the scheduled mode changes, so a manual pick stays until the next slot
       const runSchedule = () => {
