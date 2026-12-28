@@ -100,13 +100,23 @@
             <p v-if="!messages.length" class="text-sm text-gray-400">Можно просто поболтать или попросить: «что происходит на арте?». Напишите, например: «мне понравился этот арт из-за позы и цвета волос», «не нравится тег X», «добавь автора в любимые». Или нажмите «Спросить про теги».</p>
             <div v-for="(m, i) in messages" :key="i" class="chat-pop flex items-end gap-2" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
               <img v-if="m.role !== 'user' && ui.card.avatar" :src="ui.card.avatar" class="w-8 h-8 rounded-full object-cover shrink-0" />
-              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1" />{{ typing && typing.i === i ? (m.shown || m.text).slice(0, typing.n) : (m.shown || m.text) }}<div v-if="m.via && m.role !== 'user'" class="text-[10px] text-gray-500 text-right mt-1">{{ m.via }}</div>
+              <div class="max-w-[88%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap" :class="m.role === 'user' ? 'bg-blue-700' : 'bg-gray-800'"><img v-if="m.art" :src="m.art" class="w-24 h-24 object-cover rounded-lg mb-1 cursor-zoom-in" @click="fullArt = m.art" />{{ typing && typing.i === i ? (m.shown || m.text).slice(0, typing.n) : (m.shown || m.text) }}<div v-if="m.via && m.role !== 'user'" class="text-[10px] text-gray-500 text-right mt-1">{{ m.via }}</div>
                 <template v-if="m.media && m.media.length">
                   <template v-for="(a, k) in m.media" :key="k">
                     <video v-if="isVideoArt(a)" :src="a.file_url" class="w-full rounded-xl mt-2" autoplay loop muted playsinline controls />
                     <img v-else :src="a.file_url || a.large_file_url" class="w-full rounded-xl mt-2" loading="lazy" />
                   </template>
                 </template></div>
+            </div>
+            <div v-if="fullArt" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-3 gap-2" @click="fullArt = null">
+              <div class="relative inline-block max-w-full max-h-[80vh]" @click.stop>
+                <img :src="fullArt" class="max-w-full max-h-[80vh] object-contain block" />
+                <div v-for="(b, bi) in boxes" :key="bi" class="absolute border-2 border-yellow-300 rounded pointer-events-none" :style="{ left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%' }">
+                  <span class="absolute -top-5 left-0 whitespace-nowrap text-[11px] bg-black/80 text-yellow-200 px-1 rounded">{{ b.tag }}</span>
+                </div>
+              </div>
+              <button class="px-3 py-1 rounded-full text-xs bg-gray-800 text-white" :disabled="busy" @click.stop="locateTags">📍 Где теги?</button>
+              <p v-if="locateErr" class="text-xs text-amber-300">{{ locateErr }}</p>
             </div>
             <div v-if="comparing" class="chat-pop bg-gray-800 rounded-xl p-3">
               <p class="text-sm font-semibold mb-2">С каким артом сравнить? <button class="float-right text-gray-400" @click="comparing = false">✕</button></p>
@@ -230,7 +240,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { fullArt: null, boxes: [], locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     hasRole() { return !!buildRole(this.ui); },
@@ -444,7 +454,6 @@ export default {
       if (picked.length && this.post) { const old = getPostNote(this.post); setPostNote(this.post, `${old ? old + '\n' : ''}ИИ-теги: ${picked.join(' ')}`); this.notice = 'Сохранено в заметку к арту.'; }
       this.tagSuggest = [];
     },
-    describeArt() { this.send('Что тут нарисовано? Ответь в 1-2 предложения.', '', '👁 Что тут нарисовано?', { forceImage: true, talk: true }); },
     toggleTalk(e) { this.talk = e.target.checked; try { localStorage.setItem('booru-ai-talk', this.talk ? 'on' : 'off'); } catch { /* ignore */ } },
     async attachPhoto(e) {
       const file = e.target.files && e.target.files[0];
@@ -462,7 +471,41 @@ export default {
       } catch { this.error = 'Не удалось прочитать фото.'; }
     },
     wipeChat() { this.messages = []; this.asks = []; this.pending = []; clearChat(); },
-    describeArt() { return this.send('Опиши простыми словами, что происходит на этом арте и какое от него настроение.', '', '👁 Что на арте?', { forceImage: true }); },
+    async locateTags() {
+      const p = this.post; if (!p || this.busy) return;
+      this.locateErr = ''; this.boxes = [];
+      const tags = [p.tag_string_artist, p.tag_string_character, p.tag_string_copyright, p.tag_string_general].join(' ').split(/\s+/).filter(Boolean).slice(0, 15);
+      if (!tags.length) { this.locateErr = 'У арта нет тегов'; return; }
+      this.busy = true;
+      try {
+        const img = await this.loadPostImage();
+        const prompt = `Для каждого тега укажи, где он находится на картинке. Теги: ${tags.join(', ')}. Ответь ТОЛЬКО JSON вида {"items":[{"tag":"тег","x":0,"y":0,"w":10,"h":10}]} где x,y,w,h — проценты (0-100) от размера картинки. Пропусти теги, которые не видно на картинке.`;
+        const raw = await askAi(this.cfg, [{ role: 'user', text: prompt }], p, img, { forceImage: true, talk: true });
+        const m = /\{[\s\S]*\}/.exec(String(raw || ''));
+        const items = m ? (JSON.parse(m[0]).items || []) : [];
+        const clamp = v => Math.max(0, Math.min(100, Number(v) || 0));
+        this.boxes = items.filter(b => b && b.tag && Number(b.w) > 0 && Number(b.h) > 0).map(b => ({ tag: String(b.tag).replace(/_/g, ' '), x: clamp(b.x), y: clamp(b.y), w: clamp(b.w), h: clamp(b.h) }));
+        if (!this.boxes.length) this.locateErr = 'Не удалось найти теги на картинке';
+      } catch (e) {
+        this.locateErr = 'Не вышло определить места тегов: ' + (e && e.message ? e.message : 'ошибка');
+      } finally { this.busy = false; }
+    },
+    async describeArt() {
+      const p = this.post;
+      const r = await this.send('Опиши простыми словами, что происходит на этом арте и какое от него настроение.', '', '👁 Что на арте?', { forceImage: true });
+      if (p) {
+        const { isFavTag, isFavArtist, refreshFavMarks } = await import('../services/favMarks.js');
+        await refreshFavMarks(true);
+        const groups = [['Автор', p.tag_string_artist, t => isFavArtist(t)], ['Персонаж', p.tag_string_character, isFavTag], ['Франшиза', p.tag_string_copyright, isFavTag], ['Теги', p.tag_string_general, isFavTag]];
+        const lines = groups.map(([name, str, has]) => {
+          const list = String(str || '').split(/\s+/).filter(Boolean);
+          if (!list.length) return '';
+          return `${name}: ` + list.map(t => `${has(t) ? '✓' : '✗'} ${t.replace(/_/g, ' ')}`).join(', ');
+        }).filter(Boolean);
+        if (lines.length) this.messages.push({ role: 'assistant', text: `🏷 Теги арта (✓ — в ваших любимых, ✗ — нет):\n${lines.join('\n')}`, via: '' });
+      }
+      return r;
+    },
     pt(e) {
       const r = e.currentTarget.getBoundingClientRect();
       return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
