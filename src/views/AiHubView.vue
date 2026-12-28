@@ -41,6 +41,10 @@
           <input type="checkbox" :checked="showBlocked" @change="toggleShowBlocked($event.target.checked)" />
         </label>
         <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span><b>Искать арт в интернете (РП)</b><span class="block text-xs text-gray-400">ИИ сравнивает теги из интернета с тегами Danbooru и выбирает лучшее. Работает только через OpenRouter и тратит больше токенов. Выключено по умолчанию.</span></span>
+          <input type="checkbox" :checked="webOn" @change="toggleWeb($event.target.checked)" />
+        </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
           <span><b>Вместо подсказок показывать варианты ответа</b><span class="block text-xs text-gray-400">Подсказки-рекомендации во время ответа ИИ не показываются. Варианты ответа ИИ остаются.</span></span>
           <input type="checkbox" :checked="replaceHints" @change="toggleReplaceHints($event.target.checked)" />
         </label>
@@ -185,6 +189,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard, AiChainEditor },
   data() {
     return {
+      webOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-web')) === '1'; } catch { return false; } })(),
       replaceHints: (() => { try { return localStorage.getItem(profileKey('booru-ai-replace-hints')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
@@ -200,6 +205,7 @@ export default {
     };
   },
   methods: {
+    toggleWeb(on) { try { localStorage.setItem(profileKey('booru-ai-web'), on ? '1' : '0'); } catch { /* ignore */ } this.webOn = !!on; },
     toggleReplaceHints(on) { try { localStorage.setItem(profileKey('booru-ai-replace-hints'), on ? '1' : '0'); } catch { /* ignore */ } this.replaceHints = !!on; },
     toggleTyping(on) { try { localStorage.setItem(profileKey('booru-ai-typing'), on ? '1' : '0'); } catch { /* ignore */ } this.typingOn = !!on; },
     toggleShowBlocked(on) { try { localStorage.setItem(profileKey('booru-ai-show-blocked'), on ? '1' : '0'); } catch { /* ignore */ } this.showBlocked = !!on; },

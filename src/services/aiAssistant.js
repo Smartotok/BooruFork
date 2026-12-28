@@ -165,6 +165,8 @@ export async function callAi(cfg, system, history, image = '', maxTokens = 700) 
   throw firstError || new Error('ИИ не ответил');
 }
 
+/** Internet search for arts: only OpenRouter supports it here, and it costs extra tokens, so it is off by default. */
+export function webSearchOn() { try { return localStorage.getItem(profileKey('booru-ai-web')) === '1'; } catch { return false; } }
 async function callAiOnce(cfg, system, history, image = '', maxTokens = 700, timeoutMs = 90000) {
   const images = (Array.isArray(image) ? image : [image]).filter(Boolean);
   const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.openai;
@@ -198,7 +200,7 @@ async function callAiOnce(cfg, system, history, image = '', maxTokens = 700, tim
     return httpFetch(url, {
       method: 'POST', timeoutMs,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(url.includes('deepseek') && !/reason|r1/i.test(model) ? { response_format: { type: 'json_object' } } : {}), ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
+      body: JSON.stringify({ model, max_tokens: tokens, temperature: 0.4, ...(url.includes('deepseek') && !/reason|r1/i.test(model) ? { response_format: { type: 'json_object' } } : {}), ...(url.includes('openrouter.ai') ? { reasoning: { effort: 'low' } } : {}), ...(url.includes('openrouter.ai') && webSearchOn() ? { plugins: [{ id: 'web', max_results: 3 }] } : {}), messages: [{ role: 'system', content: system }, ...msgs] }),
     });
   };
   let response = await send(maxTokens);
@@ -482,7 +484,7 @@ async function askRp(cfg, messages, image, ui) {
   const rules = loadRules();
   const role = buildRole(ui);
   const scene = loadScene();
-  const system = `${rulesFirst(rules)}${RP_SYSTEM}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
+  const system = `${rulesFirst(rules)}${RP_SYSTEM}${webSearchOn() ? '\n\nЕсли можешь, поищи в интернете картинку под сцену, сравни найденные теги с тегами booru и верни в "search" лучшие booru-теги.' : ''}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);
 }
