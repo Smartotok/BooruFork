@@ -11,6 +11,17 @@ export const GESTURE_ACTIONS = [
   { id: 'hideAuthor', label: 'Скрыть автора' },
   { id: 'next', label: 'Следующий арт' },
   { id: 'previous', label: 'Предыдущий арт' },
+  { id: 'm_tags', label: 'Просмотр тегов' },
+  { id: 'm_original', label: 'Оригинальное изображение' },
+  { id: 'm_fullscreen', label: 'Полный экран' },
+  { id: 'm_slideshow', label: 'Слайд-шоу' },
+  { id: 'm_history', label: 'История тегов' },
+  { id: 'm_profile', label: 'Профиль Danbooru' },
+  { id: 'm_compare', label: 'Сравнить / отметить' },
+  { id: 'm_why', label: 'Почему этот арт?' },
+  { id: 'm_note', label: 'Заметка к арту' },
+  { id: 'm_sameAuthor', label: 'Ещё арты этого автора' },
+  { id: 'm_less', label: 'Меньше такого…' },
 ];
 
 // Long press on a grid tile: "select" keeps the old multi-select behaviour.

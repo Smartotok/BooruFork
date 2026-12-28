@@ -118,6 +118,9 @@
           <button v-for="m in noveltyModes" :key="m.id" class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === m.id ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty(m.id)">{{ m.label }}</button>
           <button class="flex-1 py-2 rounded-xl text-sm border" :class="novelty === 'custom' ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-900 border-gray-700 text-gray-300'" @click="pickNovelty('custom')">Свои %</button>
         </div>
+        <label class="block text-sm">Минимальный score арта: {{ scoreMin || 'выкл.' }}
+          <input v-model.number="scoreMin" type="range" min="0" max="200" step="5" class="w-full" />
+        </label>
         <div v-if="novelty === 'custom'" class="space-y-3 pt-1">
           <label class="block text-sm">Соседние темы и новые авторы: {{ custom.explore }}%
             <input v-model.number="custom.explore" type="range" min="0" max="60" class="w-full" @change="saveCustom" />
@@ -198,6 +201,7 @@ import { CACHE_LIMITS, cacheLimit, setCacheLimit } from '../services/offlineCach
 import { findConflicts } from '../services/tagConflicts.js';
 import { NOVELTY_MODES, getNoveltyId, setNoveltyId, getCustom, setCustom } from '../services/feedNovelty.js';
 import TagInput from '../components/TagInput.vue';
+import { useSettingsStore } from '../stores/settings';
 import { syncFavoriteTags } from '../services/favoriteTaste.js';
 import TagOverridesCard from '../components/TagOverridesCard.vue';
 import TasteReportCard from '../components/TasteReportCard.vue';
@@ -213,6 +217,10 @@ export default {
     return { paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
+    scoreMin: {
+      get() { return useSettingsStore().minScore || 0; },
+      set(v) { const st = useSettingsStore(); st.minScore = Number(v) || 0; st.saveSettings(); },
+    },
     conflicts() { return findConflicts(this.liked, this.disliked); },
     shownLiked() { return this.all ? this.liked : this.liked.slice(0, this.CAP); },
     shownDisliked() { return this.all ? this.disliked : this.disliked.slice(0, this.CAP); },

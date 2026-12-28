@@ -151,3 +151,7 @@ html[data-anim="full"] .bf-nav .bf-item.bf-active { animation: tab-pop .28s ease
 html[data-anim="full"] .sheet-backdrop { backdrop-filter: blur(3px); }
 html[data-anim="simple"] .tile-in, html[data-anim="simple"] .tile-in img { animation: tile-fade .2s ease-out both; }
 @keyframes tile-fade { from { opacity: 0; } }
+
+/* TikTok mode: the artist/tags card can run wider, up to the right edge */
+html.ui-tt [data-feed-info] { max-width: 88% !important; }
+html.ui-tt [data-feed-info] .truncate { white-space: normal; }

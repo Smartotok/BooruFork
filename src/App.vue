@@ -1099,6 +1099,16 @@ export default {
       const post = this.currentPost; if (!post) return;
       if (c.action === 'menu') { this.showMoreMenu = true; return; }
       if (c.action === 'ai') { this.aiMode = 'chat'; return; }
+      if (String(c.action).startsWith('m_')) {
+        const map = {
+          tags: () => { this.showPostDetails = true; }, original: () => { this.showOriginal = true; },
+          fullscreen: () => { this.fullscreen = true; }, slideshow: () => this.toggleSlideshow(),
+          history: () => { this.showTagHistory = true; }, profile: () => { this.showProfileStats = true; },
+          compare: () => this.startCompare(), why: () => { this.showWhy = true; }, note: () => this.editPostNote(),
+          sameAuthor: () => this.openSameAuthor(), less: () => { this.showLess = true; },
+        };
+        const fn = map[String(c.action).slice(2)]; if (fn) fn(); return;
+      }
       window.dispatchEvent(new CustomEvent('boorufork-post-action', { detail: { name: EVENT_FOR_ACTION[c.action], post } }));
     },
     likePressStart() { this._likeLong = false; clearTimeout(this._likeTimer); this._likeTimer = setTimeout(() => { this._likeLong = true; if (this.currentPost) this.showCollectionPick = true; }, 550); },
