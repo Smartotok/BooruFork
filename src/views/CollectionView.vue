@@ -121,6 +121,7 @@ import { poolRatingCodes } from '../services/BooruAdapters';
 import BooruImage from '../components/BooruImage.vue';
 import { useSettingsStore } from '../stores/settings';
 import { resolveUserName, setSavedName } from '../services/danbooruUser.js';
+import { profileKey } from '../services/profileKey.js';
 import { loadPoolViews, bumpPoolView } from '../services/poolViews.js';
 import { loadFavPools, toggleFavPool } from '../services/favoritePools.js';
 
@@ -130,6 +131,22 @@ const TITLES = {
 };
 
 const LIST_CACHE = new Map();
+const DISK_KEY = () => profileKey('booru-list-cache');
+const DISK_TTL = 7 * 24 * 3600 * 1000;
+function diskLoad(key) {
+  try { const all = JSON.parse(localStorage.getItem(DISK_KEY()) || '{}') || {}; const e = all[key]; return e && Date.now() - e.at < DISK_TTL ? e : null; } catch { return null; }
+}
+function diskSave(key, entry) {
+  try {
+    const all = JSON.parse(localStorage.getItem(DISK_KEY()) || '{}') || {};
+    const slim = { at: Date.now(), page: entry.page, done: entry.done, y: entry.y, covers: entry.covers,
+      items: entry.items.slice(0, 400).map(i => ({ id: i.id, name: i.name, post_count: i.post_count, post_ids: Array.isArray(i.post_ids) ? i.post_ids.slice(0, 3) : [], category: i.category })) };
+    all[key] = slim;
+    const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(0, 4); // keep the latest four lists
+    const kept = {}; keys.forEach(k => { kept[k] = all[k]; });
+    localStorage.setItem(DISK_KEY(), JSON.stringify(kept));
+  } catch { /* full or blocked: the in-memory copy still works */ }
+}
 
 export default {
   name: 'CollectionView',
@@ -192,9 +209,9 @@ export default {
     },
     search() { this.query = this.queryInput.trim(); this.start(); },
     cacheKey() { return `${this.kind}|${this.query}|${(useSettingsStore().ratings || []).join(',')}|${this.userName || ''}`; },
-    saveCache() { if (this.kind === 'pools' || this.kind === 'favgroups') LIST_CACHE.set(this.cacheKey(), { items: this.items, covers: this.covers, page: this.page, done: this.done, y: window.scrollY || 0 }); },
+    saveCache() { if (this.kind === 'pools' || this.kind === 'favgroups') { const e = { items: this.items, covers: this.covers, page: this.page, done: this.done, y: window.scrollY || 0 }; LIST_CACHE.set(this.cacheKey(), e); diskSave(this.cacheKey(), e); } },
     async start(fresh = true) {
-      const hit = !fresh && LIST_CACHE.get(this.cacheKey());
+      const hit = !fresh && (LIST_CACHE.get(this.cacheKey()) || diskLoad(this.cacheKey()));
       if (hit && hit.items.length) {
         this.items = hit.items; this.covers = hit.covers; this.page = hit.page; this.done = hit.done; this.loaded = true; this.error = '';
         this.$nextTick(() => window.scrollTo(0, hit.y || 0));
