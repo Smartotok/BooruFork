@@ -87,9 +87,12 @@ export function parseAiReply(text) {
     .slice(0, 3);
   const remember = (Array.isArray(obj.remember) ? obj.remember : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 160)).slice(0, 3);
   const rules = (Array.isArray(obj.rules) ? obj.rules : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 300)).slice(0, 3);
+  // Models send the tags as a string, an array, or a bare string: accept all three
+  const showTags = x => (typeof x === 'string' ? x : Array.isArray(x && x.tags) ? x.tags.join(' ') : (x && x.tags)) || '';
   const show = (Array.isArray(obj.show) ? obj.show : [])
-    .filter(x => x && typeof x.tags === 'string' && x.tags.trim())
-    .map(x => ({ tags: x.tags.trim().toLowerCase().split(/\s+/).slice(0, 3).join(' '), n: Math.min(3, Math.max(1, Number(x.n) || 1)) }))
+    .map(x => ({ raw: x, tags: String(showTags(x)).trim() }))
+    .filter(x => x.tags)
+    .map(x => ({ tags: x.tags.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 3).join(' '), n: Math.min(3, Math.max(1, Number((x.raw && x.raw.n) || 1))) }))
     .slice(0, 2);
   const scene = typeof obj.scene === 'string' ? clip(obj.scene.trim(), 1200) : '';
   const options = (Array.isArray(obj.options) ? obj.options : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 80)).slice(0, 3);
@@ -461,7 +464,9 @@ export async function fetchShowArts(items, { ratings = [], blacklist = [] } = {}
   for (const item of items || []) {
     try {
       const tags = `${item.tags}${rc.length && rc.length < 4 ? ` rating:${rc.join(',')}` : ''}`;
-      const rows = await BooruService.getPosts({ tags, page: 1 + Math.floor(Math.random() * 3), limit: 30, skipSort: true });
+      let rows = await BooruService.getPosts({ tags, page: 1 + Math.floor(Math.random() * 3), limit: 30, skipSort: true });
+      // Nothing with all the tags: try the first tag alone
+      if (!(rows || []).length && item.tags.includes(' ')) rows = await BooruService.getPosts({ tags: `${item.tags.split(' ')[0]}${rc.length && rc.length < 4 ? ` rating:${rc.join(',')}` : ''}`, page: 1, limit: 30, skipSort: true });
       const ok = (rows || []).filter(p => (p.file_url || p.large_file_url) && !String(p.tag_string || '').split(' ').some(t => black.has(t)));
       ok.sort(() => Math.random() - 0.5);
       for (const p of ok.slice(0, item.n || 1)) out.push(p);

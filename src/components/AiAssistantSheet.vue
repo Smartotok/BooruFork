@@ -633,6 +633,7 @@ export default {
           }
           if (cfgNow.length) this.pending = cfgNow.map(a => ({ ...a, on: true }));
         }
+        if (r.show && r.show.length && !media.length) text2 += `\n\n🖼 Не нашёл арт по тегам: ${r.show.map(x => x.tags).join(' | ')}. Попробуйте другие слова или 🖼 «Показать сцену».`;
         const savedRules = addRules(r.rules);
         if (savedRules.length) text2 += `\n\n📌 Правило запомнил навсегда: ${savedRules.join('; ')}`;
         const saved = addNotes(r.remember);
