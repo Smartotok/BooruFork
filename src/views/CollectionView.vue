@@ -267,12 +267,17 @@ export default {
       const ids = [...new Set(list.flatMap(i => (Array.isArray(i.post_ids) ? i.post_ids.slice(0, 10) : [])))];
       if (!ids.length) return;
       try {
-        const allowed = new Set((useSettingsStore().ratings || ['general']).map(r => ({ general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' })[r]).filter(Boolean));
+        const settings = useSettingsStore();
+        const allowed = new Set((settings.ratings || ['general']).map(r => ({ general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' })[r]).filter(Boolean));
+        // Blocked tags count as "no art": a post with any blacklisted tag does not fit the pool
+        const blocked = new Set((settings.activeBlacklist || []).map(t => String(t).trim().toLowerCase()).filter(Boolean));
+        const fits = p => (!allowed.size || allowed.has(String(p.rating || '').charAt(0).toLowerCase()))
+          && !String(p.tag_string || '').split(/\s+/).some(t => blocked.has(t.toLowerCase()));
         const byId = new Map();
         for (let i = 0; i < ids.length; i += 100) {
           const chunk = ids.slice(i, i + 100);
           const posts = await this.adapter.getPosts({ tags: `id:${chunk.join(',')}`, page: 1, limit: chunk.length, skipSort: true });
-          for (const p of posts) if (!allowed.size || allowed.has(String(p.rating || '').charAt(0).toLowerCase())) byId.set(Number(p.id), p.preview_file_url || p.file_url);
+          for (const p of posts) if (fits(p)) byId.set(Number(p.id), p.preview_file_url || p.file_url);
         }
         const next = { ...this.covers }; const emp = { ...this.empty };
         for (const item of list) {
