@@ -231,12 +231,12 @@ import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
-import { AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
+import { loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadUi, isHidden, buildRole, saveScene } from '../services/aiUi';
 
 const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
-  try { return { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(CFG_KEY()) || '{}') }; } catch { return { provider: 'openai', key: '', model: '', url: '' }; }
+  try { return { provider: 'openai', key: '', model: '', url: '', ...(loadAiConfig() || {}) }; } catch { return { provider: 'openai', key: '', model: '', url: '' }; }
 };
 
 export default {
@@ -275,7 +275,7 @@ export default {
     refreshUsage() { this.usage = usageTotals(readUsage()); },
     onProvider() { this.cfg.model = ''; this.cfg.url = ''; },
     saveCfg() {
-      try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
+      try { saveAiConfig(this.cfg); } catch { /* ignore */ }
       this.setup = !this.cfg.key;
       this.refreshUsage();
       this.notice = this.cfg.key ? 'Сохранено.' : '';
@@ -412,7 +412,7 @@ export default {
     },
     toggleVision(e) {
       this.cfg.vision = e.target.checked;
-      try { localStorage.setItem(CFG_KEY(), JSON.stringify(this.cfg)); } catch { /* ignore */ }
+      try { saveAiConfig(this.cfg); } catch { /* ignore */ }
     },
     show(id) { if (this.ui.rpOnly && id !== 'quick' && id !== 'attach') return false; return !isHidden(this.ui, id); },
     redoLast() {
@@ -441,6 +441,7 @@ export default {
     typeLast() {
       clearInterval(this._typeTimer); this.typing = null;
       if (!animFull()) return;
+      try { if (localStorage.getItem(profileKey('booru-ai-typing')) === '0') return; } catch { /* ignore */ }
       const i = this.messages.length - 1; const m = this.messages[i];
       const full = String((m && (m.shown || m.text)) || '');
       if (full.length < 20) return;
@@ -611,6 +612,11 @@ export default {
         if (opts.diary && r.say) addDiary(r.say);
         { const have = new Set(String((this.post && (this.post.tag_string || this.post.tag_string_general)) || '').split(/\s+/)); this.tagSuggest = (r.addTags || []).filter(x => !have.has(x)).map(tag => ({ tag, on: true })); }
         let media = [];
+        // Asked to send a remembered art: take one from the loved list when the model did not pick one
+        if (!(r.show && r.show.length) && /(арт|картин|изображ|фото|пикч)/i.test(t) && /(отправ|покаж|пришл|скин|дай|держи)/i.test(t)) {
+          const loved = loadLoved().filter(l => l.thumb);
+          if (loved.length) { const pick = loved[Math.floor(Math.random() * loved.length)]; media = [{ file_url: pick.thumb, tag_string: pick.tags || '' }]; }
+        }
         if (r.show && r.show.length) {
           try { const st = useSettingsStore(); const allowBlocked = (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })();
           media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: allowBlocked ? [] : st.activeBlacklist }); } catch { media = []; }

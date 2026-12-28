@@ -40,6 +40,10 @@
           <span><b>Показывать арты из чёрного списка</b><span class="block text-xs text-gray-400">ИИ может присылать арты с заблокированными тегами. Рейтинги всё равно учитываются. По умолчанию выключено.</span></span>
           <input type="checkbox" :checked="showBlocked" @change="toggleShowBlocked($event.target.checked)" />
         </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span><b>Печатать ответ по буквам</b><span class="block text-xs text-gray-400">Выключите, если ответ «останавливается» посреди слова.</span></span>
+          <input type="checkbox" :checked="typingOn" @change="toggleTyping($event.target.checked)" />
+        </label>
         <label class="flex items-center justify-between gap-3 text-sm bg-amber-900/30 rounded-xl p-3">
           <span><b>Режим РП</b><span class="block text-xs text-gray-400">ИИ только играет роль: без настроек приложения, тегов и действий, все лишние кнопки скрыты</span></span>
           <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
@@ -177,6 +181,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard, AiChainEditor },
   data() {
     return {
+      typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null,
@@ -190,6 +195,7 @@ export default {
     };
   },
   methods: {
+    toggleTyping(on) { try { localStorage.setItem(profileKey('booru-ai-typing'), on ? '1' : '0'); } catch { /* ignore */ } this.typingOn = !!on; },
     toggleShowBlocked(on) { try { localStorage.setItem(profileKey('booru-ai-show-blocked'), on ? '1' : '0'); } catch { /* ignore */ } this.showBlocked = !!on; },
     open(c) {
       if (c.id === 'tiles') { this.tiles = true; return; }

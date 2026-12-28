@@ -289,8 +289,29 @@ export function describeMarks(marks) {
 
 // Standing rules the user gave ("if I ask whether I like an art and you think so, remember it...")
 /** The saved AI provider settings of the current profile (key, model, ...). */
+// API keys are kept once for the whole app, so a new or smaller profile does not need them typed again.
+const KEYS_GLOBAL = 'booru-ai-keys-global';
+const keyId = e => `${String(e.provider || '')}|${String(e.url || '').trim().replace(/\/+$/, '')}`;
+function readKeyMap() { try { return JSON.parse(localStorage.getItem(KEYS_GLOBAL) || '{}') || {}; } catch { return {}; } }
+function rememberKeys(cfg) {
+  try {
+    const map = readKeyMap();
+    for (const e of [cfg, cfg && cfg.backup, ...((cfg && cfg.extras) || [])]) {
+      if (e && e.key) map[keyId(e)] = e.key;
+    }
+    localStorage.setItem(KEYS_GLOBAL, JSON.stringify(map));
+  } catch { /* ignore */ }
+}
+function fillKeys(e, map) { if (e && !e.key && map[keyId(e)]) e.key = map[keyId(e)]; return e; }
 export function loadAiConfig() {
-  try { return { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(profileKey('booru-ai-config')) || '{}') }; } catch { return null; }
+  try {
+    const cfg = { provider: 'openai', key: '', model: '', url: '', ...JSON.parse(localStorage.getItem(profileKey('booru-ai-config')) || '{}') };
+    const map = readKeyMap();
+    fillKeys(cfg, map);
+    if (cfg.backup) fillKeys(cfg.backup, map);
+    if (Array.isArray(cfg.extras)) cfg.extras.forEach(e => fillKeys(e, map));
+    return cfg;
+  } catch { return null; }
 }
 
 const RULES_KEY = () => profileKey('booru-ai-rules');
@@ -438,5 +459,6 @@ async function askRp(cfg, messages, image, ui) {
 }
 
 export function saveAiConfig(cfg) {
+  rememberKeys(cfg);
   try { localStorage.setItem(profileKey('booru-ai-config'), JSON.stringify(cfg)); } catch { /* ignore */ }
 }
