@@ -527,7 +527,7 @@ class RecommendationSystem {
     // it so the feed can drop any that outlive a change.
     const filterSignature = feedFilterSignature(useSettingsStore(), pluginHost.state.plugins);
     const {
-      postsPerFetch = 20,
+      postsPerFetch = 40,
       maxTotal = 10,
       selectedRatings: defaultRatings = FEED_RATINGS,
       whitelist = [],
