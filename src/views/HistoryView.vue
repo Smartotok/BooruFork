@@ -11,6 +11,11 @@
         <span class="text-sm">Back</span>
       </router-link>
       <h1 class="text-2xl font-bold">History</h1>
+      <button
+        v-if="posts.length"
+        class="absolute right-0 text-pink-500 hover:text-pink-400 text-sm"
+        @click="onPostClicked({ index: 0 })"
+      >↩ Последний</button>
     </div>
     <PostGrid :posts="posts" @post-clicked="onPostClicked" />
   </div>
