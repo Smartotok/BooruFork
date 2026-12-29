@@ -111,6 +111,12 @@
             <button class="px-3 py-2 rounded-lg bg-indigo-700 text-sm" :disabled="cardBusy || !cardName.trim()" @click="generateCard">{{ cardBusy ? 'Создаю…' : '✨ Создать' }}</button>
           </div>
           <p v-if="cardNote" class="text-xs text-yellow-300 mb-2">{{ cardNote }}</p>
+          <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
+            <select v-if="cardTemplates.length" v-model="cardTplId" class="bg-black/30 rounded-lg px-2 py-1"><option value="">Из шаблона…</option><option v-for="t in cardTemplates" :key="t.id" :value="t.id">{{ t.name }}</option></select>
+            <button v-if="cardTplId" class="px-2 py-1 rounded bg-indigo-800" @click="useTemplate">Применить</button>
+            <button v-if="cardTplId" class="px-2 py-1 rounded bg-red-900" @click="removeTemplate">Удалить шаблон</button>
+            <button class="px-2 py-1 rounded bg-gray-800" @click="saveTemplate">💾 Сохранить карточку как шаблон</button>
+          </div>
           <input v-for="f in cardFields" :key="f.id" v-model="ui.card[f.id]" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm mb-1" :placeholder="f.label" @change="saveUiNow" />
           <div class="text-xs text-gray-400 mt-2 mb-1">Конспект сцены (ИИ ведёт его сам, можно править)</div>
           <textarea v-model="scene" rows="3" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Пока пусто — появится после первых реплик в роли" @change="saveSceneNow"></textarea>
@@ -209,6 +215,7 @@ import { loadDiary, removeDiary } from '../services/aiDiary.js';
 import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
 import { loadArchive, saveAndStartNew, openArchived, deleteArchived } from '../services/aiArchive';
+import { loadCardTemplates, saveCardTemplate, deleteCardTemplate, applyCardTemplate } from '../services/cardTemplates';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 import { profileKey } from '../services/profileKey.js';
@@ -225,7 +232,7 @@ export default {
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
-      archive: loadArchive(), sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
+      archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '',
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -301,6 +308,22 @@ export default {
     mood(m) { const t = String(m || '').trim(); if (!t) return; this.preset = `Хочу арты под настроение: ${t}. Подбери 3-6 английских booru-тегов под это настроение с учётом моих вкусов и правил, верни их в поле "search", а в "say" одной фразой скажи, что ищешь. Действий не делай.`; this.moodText = ''; this.sheet = true; },
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
+    refreshTemplates() { this.cardTemplates = loadCardTemplates(); this.cardTplId = ''; },
+    saveTemplate() {
+      const name = window.prompt('Название шаблона (например, «Тсундере»):', this.ui.card.name || '');
+      if (!name || !name.trim()) return;
+      if (saveCardTemplate(name, this.ui.card)) { this.refreshTemplates(); this.cardNote = 'Шаблон сохранён.'; }
+    },
+    useTemplate() {
+      this.ui.card = applyCardTemplate(this.cardTplId, this.ui.card);
+      saveUi(this.ui);
+      this.cardNote = 'Поля взяты из шаблона. Имя персонажа осталось прежним.';
+      this.cardTplId = '';
+    },
+    removeTemplate() {
+      if (!this.cardTplId || !window.confirm('Удалить шаблон?')) return;
+      deleteCardTemplate(this.cardTplId); this.refreshTemplates();
+    },
     refreshArchive() { this.archive = loadArchive(); },
     archiveNew() { if (saveAndStartNew()) this.refreshArchive(); },
     openSaved(id) { if (openArchived(id)) this.refreshArchive(); },
