@@ -823,7 +823,7 @@ export default {
       const t = String(text || '').trim();
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
-      { const la = this.messages[this.lastAssistant()]; if (this.ui.rpOnly && la && Array.isArray(la.options) && la.options.includes(t)) addChoice(t); }
+      { const la = this.messages[this.lastAssistant]; if (this.ui.rpOnly && la && Array.isArray(la.options) && la.options.includes(t)) addChoice(t); }
       this.lastUserAt = Date.now();
       const msg = { role: 'user', text: t, shown };
       if (opts.thumb) msg.art = opts.thumb;
@@ -854,7 +854,7 @@ export default {
         const prevScene = loadScene();
         this.hints = r.next || []; this.searchQ = r.search || ''; this.authorSuggest = (r.authors || []).filter(a => !(this.post && String(this.post.tag_string_artist || '').split(/\s+/).includes(a)));
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
-        if (this.ui.rpOnly && r.say) { const prevA = this.messages[this.lastAssistant()]; if (prevA && similar(prevA.text, r.say)) text2 = '⚠ Похоже на предыдущий ответ.\n\n' + text2; }
+        if (this.ui.rpOnly && r.say) { const prevA = this.messages[this.lastAssistant]; if (prevA && similar(prevA.text, r.say)) text2 = '⚠ Похоже на предыдущий ответ.\n\n' + text2; }
         if (savedScen) text2 += `\n\nСценарий «${savedScen.title}» добавлен в список.`;
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
         // Reply options (quick answers) everywhere, except in eco mode
