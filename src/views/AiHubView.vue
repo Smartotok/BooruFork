@@ -237,7 +237,7 @@ export default {
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
-      rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false, lovedNote: '',
+      rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false,
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
         { id: 'tiles', icon: '✨', title: 'ИИ подборка', sub: 'Арты по вашим вкусам' },

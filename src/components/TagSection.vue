@@ -60,7 +60,11 @@ export default {
   },
   watch: {
     visibleTags: { immediate: true, handler() { this.loadTranslations(); } },
-    translate() { this.loadTranslations(); }
+    translate() { this.loadTranslations(); },
+    tagString() {
+      // Collapse when post changes
+      this.expanded = false;
+    }
   },
   mounted() { refreshFavMarks(); },
   methods: {
@@ -87,11 +91,5 @@ export default {
       return this.tags.slice(0, this.limit);
     }
   },
-  watch: {
-    tagString() {
-      // Collapse when post changes
-      this.expanded = false;
-    }
-  }
 }
 </script>

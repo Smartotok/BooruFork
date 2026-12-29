@@ -109,7 +109,7 @@
         </div>
 
         <p v-if="loading" class="text-center text-gray-400 py-4">Загрузка…</p>
-        <p v-else-if="loaded && !error && empty" class="text-center text-gray-400 py-8">Здесь пока пусто</p>
+        <p v-else-if="loaded && !error && isEmpty" class="text-center text-gray-400 py-8">Здесь пока пусто</p>
       </template>
     </div>
   </div>
@@ -175,7 +175,7 @@ export default {
       return codes ? `Показаны пулы с рейтингами: ${codes.toUpperCase().replace(/,/g, ', ')}. Меняется в настройках рейтингов.` : '';
     },
     kind() { return this.$route.params.kind; },
-    empty() {
+    isEmpty() {
       if (this.kind === 'blacklist') return !this.blacklistLines.length;
       if (this.kind === 'forum' && this.topic) return !this.topicPosts.length;
       return !this.items.length;

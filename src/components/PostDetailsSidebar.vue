@@ -158,7 +158,6 @@ import { nextTagLists, toggleFavoriteArtist, toggleFavoriteTag, TAG_ACTION_MESSA
 import { liveCategoriesMixin } from '../mixins/liveCategoriesMixin';
 import { artistName, characterLine, ratingInfo } from '../services/feedInfo';
 import PluginSlot from './plugins/PluginSlot.vue';
-import { Share2 } from 'lucide-vue-next';
 import { isTauri } from '../services/DownloadService';
 import { copyToClipboard, isMobilePlatform } from '../services/ShareService';
 import { useSettingsStore } from '../stores/settings';
@@ -167,7 +166,7 @@ import { useInteractionsStore } from '../stores/interactions';
 export default {
   name: 'PostDetailsSidebar',
   mixins: [liveCategoriesMixin],
-  components: { TagSection, Share2, PluginSlot, TagRadialMenu },
+  components: { TagSection, PluginSlot, TagRadialMenu },
   props: {
     show: Boolean,
     post: Object,

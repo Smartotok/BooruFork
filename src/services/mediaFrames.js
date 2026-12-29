@@ -38,6 +38,7 @@ async function videoFrames(blob, max) {
 
 async function gifFrames(blob, max) {
   if (typeof ImageDecoder === 'undefined') return firstFrame(blob, max);
+  // eslint-disable-next-line no-undef -- ImageDecoder is a browser API, missing from the lint globals
   const dec = new ImageDecoder({ data: await blob.arrayBuffer(), type: blob.type || 'image/gif' });
   await dec.tracks.ready;
   const total = dec.tracks.selectedTrack.frameCount || 1;

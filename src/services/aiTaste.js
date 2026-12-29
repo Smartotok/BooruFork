@@ -51,7 +51,7 @@ export function pickMixed(likes, favorites, n = 6) {
 
 export const sigOf = posts => posts.map(p => postKey(p)).join('|');
 
-const TAG_OK = /^[a-z0-9_()'.:\-]+$/;
+const TAG_OK = /^[a-z0-9_()'.:-]+$/;
 
 /** Reads the model's JSON: { summary, style, queries, artists }. Queries are cleaned to <=2 tags each; artists are single tags merged in as queries. */
 export function parseTasteReply(text) {

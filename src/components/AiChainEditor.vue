@@ -40,6 +40,7 @@
 </template>
 
 <script>
+/* eslint-disable vue/no-mutating-props -- cfg is the AI settings object the user edits on purpose */
 import { httpFetch } from '../services/httpClient.js';
 import { baseOf, sleepInfo, wake } from '../services/aiChain.js';
 import { saveAiConfig } from '../services/aiAssistant.js';
@@ -48,6 +49,8 @@ export default {
   name: 'AiChainEditor',
   props: { cfg: { type: Object, required: true }, autosave: { type: Boolean, default: false } },
   data() {
+    // cfg is the AI settings object the user edits on purpose
+    // eslint-disable-next-line vue/no-mutating-props
     if (!Array.isArray(this.cfg.extras)) this.cfg.extras = [];
     // the old single "backup" becomes the first extra
     if (this.cfg.backup && this.cfg.backup.key) { this.cfg.extras.unshift({ provider: 'custom', ...this.cfg.backup, resetHours: 24 }); this.cfg.backup = null; }

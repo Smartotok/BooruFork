@@ -1,3 +1,4 @@
+/* eslint-disable no-control-regex -- regexes below match control codes on purpose */
 // Tag translation: foreign-language tags (Pixiv's Japanese, Chinese, Korean ones)
 // become English so they read and search like the other boorus. Results are
 // cached on the device; one request covers a whole batch of tags.

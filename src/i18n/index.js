@@ -1,3 +1,4 @@
+/* eslint-disable no-control-regex -- regexes below match control codes on purpose */
 /*
  * Interface language (English or Russian). The app's text lives in the
  * templates, so instead of wrapping every string this watches the page and
@@ -78,6 +79,7 @@ function tText(text) {
   }
   const shown = result === undefined ? key : result;
   if (customNames.has(key) || customNames.has(shown)) { const own0 = customNames.get(key) ?? customNames.get(shown); return String(text).match(/^\s*/)[0] + own0 + String(text).match(/\s*$/)[0]; }
+  // eslint-disable-next-line no-constant-condition -- kept switched off on purpose
   if (false) { const own = customNames.get(shown); return String(text).match(/^\s*/)[0] + own + String(text).match(/\s*$/)[0]; }
   if (result === undefined || result === key) return text;
   // Keep the surrounding whitespace of the original
@@ -152,3 +154,5 @@ export function setLanguage(lang) {
     translateTree(document.body);
   }
 }
+
+// eslint-disable-next-line no-control-regex -- matches any non-ASCII character; the control codes are intended

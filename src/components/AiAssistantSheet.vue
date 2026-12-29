@@ -16,14 +16,18 @@
             <button v-if="mode === 'chat' && !setup && !tiles && messages.length" class="px-2 py-1 text-sm text-gray-300" title="Очистить историю" @click="wipeChat">🗑</button>
             <button v-if="mode === 'chat' && !setup" class="px-2 py-1 text-sm text-gray-300" @click="setup = true; refreshUsage()">⚙️</button>
             <button class="px-2 py-1 text-gray-300" @click="$emit('close')">✕</button>
+          </div>
+        </div>
+        <div v-if="mode === 'chat' && !setup && !tiles && archived.length" class="flex gap-2 overflow-x-auto px-3 py-2 text-xs border-b border-gray-800">
+          <span class="shrink-0 px-3 py-1 rounded-full bg-pink-700 text-white">Текущий</span>
+          <button v-for="a in archived" :key="a.id" class="shrink-0 max-w-[10rem] truncate px-3 py-1 rounded-full bg-gray-800 text-gray-200" :title="a.title" @click="openChat(a.id)">{{ a.title }}</button>
+        </div>
         <div v-if="chatMenu" class="absolute right-2 top-14 z-[70] w-64 max-h-[60vh] overflow-y-auto rounded-xl bg-gray-900 border border-gray-700 p-2 shadow-xl text-sm">
           <button class="w-full text-left px-2 py-2 rounded bg-gray-800 mb-2" @click="archiveNow">💾 Сохранить этот и начать новый</button>
           <p v-if="!archived.length" class="text-xs text-gray-500 px-1">Сохранённых разговоров пока нет.</p>
           <div v-for="a in archived" :key="a.id" class="flex items-center gap-2 px-1 py-1">
             <span class="flex-1 min-w-0 truncate">{{ a.title }}</span>
             <button class="px-2 py-1 rounded bg-indigo-800 text-xs" @click="openChat(a.id)">Открыть</button>
-          </div>
-        </div>
           </div>
         </div>
         <p v-if="notice" class="fade-in shrink-0 mx-4 mb-2 px-3 py-2 rounded-lg text-sm bg-green-900/60 text-green-200">{{ notice }}</p>
@@ -283,6 +287,7 @@ export default {
     setup() { this.toBottom(); },
   },
   mounted() {
+    this.archived = loadArchive();
     // Quick reply options survive leaving and reopening the chat, while they are still the last thing said
     { const li = this.lastAssistant; if (li >= 0 && li === this.messages.length - 1 && !this.eco && Array.isArray(this.messages[li].options)) this.options = this.messages[li].options; }
     this.toBottom(); setTimeout(() => this.toBottom(), 350); if (this.preset && this.cfg.key) this.send(this.preset, '', '', /^Сделай отчёт за неделю/.test(this.preset) ? { diary: true } : {}); },
@@ -322,12 +327,15 @@ export default {
         this.loved = loadLoved();
         const store = useInteractionsStore();
         store.logInteraction({ postId: this.post.id, type: 'like', value: 1, metadata: { post: this.post } });
+        // The post object is shared with the feed on purpose, so the heart shows there too
+        // eslint-disable-next-line vue/no-mutating-props
         this.post.liked = true;
       }
       if (res.ratePost && this.post) {
         const store = useInteractionsStore();
         const type = res.ratePost > 0 ? 'like' : 'dislike';
         store.logInteraction({ postId: this.post.id, type, value: 1, metadata: { post: this.post } });
+        // eslint-disable-next-line vue/no-mutating-props -- same shared post object as above
         this.post[type === 'like' ? 'liked' : 'disliked'] = true;
         if (type === 'dislike' && settings.dislikeAutoAdvance) setTimeout(() => window.dispatchEvent(new CustomEvent('booru-advance')), 220);
       }
@@ -580,7 +588,9 @@ export default {
       this.drawing = null;
     },
     addMark(e) {
-      if (this.tool === 'pen' || true) return; // dots are gone: only the pencil marks the art
+      // dots are gone: only the pencil marks the art
+      // eslint-disable-next-line no-constant-condition
+      if (true) return;
       const r = e.currentTarget.getBoundingClientRect();
       this.marks.push({ x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), v: this.markVal });
     },

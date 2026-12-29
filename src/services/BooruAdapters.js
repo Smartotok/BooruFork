@@ -1,4 +1,5 @@
-﻿/*
+﻿/* eslint-disable no-control-regex -- regexes below match control codes on purpose */
+/*
  * BooruRamen - A personalized booru browser
  * Copyright (C) 2025 SoupDevs
  *
