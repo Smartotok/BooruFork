@@ -195,8 +195,8 @@
     </div>
   </div>
             <div v-if="lovedOpen" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-2 gap-2" @click.self="lovedOpen = null">
-              <!-- Fills the screen as much as possible, aspect kept; the original is shown when it was saved -->
-              <img :src="lovedOpen.full || lovedOpen.thumb" @error="fallbackThumb($event)" @click.stop="lovedOpen = null" class="rounded-lg" style="width: 96vw; height: 82vh; object-fit: contain" />
+              <!-- 1.2x the size of the original viewer (70vh tall, screen wide), aspect kept -->
+              <img :src="lovedOpen.full || lovedOpen.thumb" @error="fallbackThumb($event)" @click.stop="lovedOpen = null" class="rounded-lg" style="max-height: 84vh; max-width: 115vw; width: auto; height: auto" />
               <p class="text-xs text-gray-300 text-center max-w-md">{{ lovedOpen.artist ? 'Автор: ' + lovedOpen.artist : '' }}{{ lovedOpen.character ? ' · Персонаж: ' + lovedOpen.character : '' }}</p>
               <p v-if="lovedOpen.tags" class="text-[11px] text-gray-400 text-center max-w-md break-words">{{ lovedOpen.tags }}</p>
               <p v-if="lovedOpen.note" class="text-xs text-amber-200 text-center max-w-md">Заметка ИИ: {{ lovedOpen.note }}</p>
