@@ -63,7 +63,9 @@ export default {
       if (this.disposed || !this.src || this.attempts >= 2) { this.$emit('error', payload); return; }
       this.attempts += 1;
       clearTimeout(this.retryTimer);
-      this.retryTimer = setTimeout(() => { if (!this.disposed) this.resolveSrc(); }, 1200 * this.attempts);
+      // Gelbooru answers quickly or not at all: retry sooner there
+      const gelbooru = /gelbooru\.com/i.test(String(this.src));
+      this.retryTimer = setTimeout(() => { if (!this.disposed) this.resolveSrc(); }, (gelbooru ? 300 : 1200) * this.attempts);
     },
     onImgLoad(event) { clearTimeout(this.watchdog); this.$emit('load', event); },
     onImgError(event) { clearTimeout(this.watchdog); this.retryOrFail(event); },
@@ -86,7 +88,8 @@ export default {
         // A direct load that neither finishes nor fails is retried through the native route
         clearTimeout(this.watchdog);
         if (this.attempts === 0 && resolvedSrc === requestedSrc && /gelbooru\.com/i.test(requestedSrc)) {
-          this.watchdog = setTimeout(() => { if (!this.disposed && generation === this.resolveGeneration) this.retryOrFail(new Error('direct load stalled')); }, 25000);
+          // Gelbooru: a stalled direct load moves to the other route after 6 s (was 25 s), so the picture is not left waiting
+          this.watchdog = setTimeout(() => { if (!this.disposed && generation === this.resolveGeneration) this.retryOrFail(new Error('direct load stalled')); }, 6000);
         }
       } catch (error) {
         if (this.disposed || generation !== this.resolveGeneration) return;
