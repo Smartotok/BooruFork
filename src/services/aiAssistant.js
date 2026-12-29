@@ -454,7 +454,7 @@ export function saveChat(messages) {
   const slim = messages.slice(-MAX_CHAT).map(m => ({ role: m.role, text: String(m.text).slice(0, 4000), shown: m.shown || '', art: /^https?:/.test(m.art || '') ? m.art : '',
     // Pictures the AI sent stay visible after reopening the chat (only web links, at most 4)
     options: (Array.isArray(m.options) ? m.options : []).slice(0, 6).map(o => String(o).slice(0, 80)),
-    media: (Array.isArray(m.media) ? m.media : []).filter(a => a && /^https?:/.test(a.file_url || a.large_file_url || '')).slice(0, 4).map(a => ({ file_url: a.file_url || a.large_file_url, tag_string: a.tag_string || '' })) }));
+    media: (Array.isArray(m.media) ? m.media : []).filter(a => a && /^https?:/.test(a.file_url || a.large_file_url || '')).slice(0, 4).map(a => ({ file_url: a.file_url || a.large_file_url, fallback_url: a.fallback_url || '', tag_string: a.tag_string || '' })) }));
   try { localStorage.setItem(CHAT_KEY(), JSON.stringify(slim)); } catch { /* ignore */ }
 }
 export function clearChat() { try { localStorage.removeItem(CHAT_KEY()); } catch { /* ignore */ } }
