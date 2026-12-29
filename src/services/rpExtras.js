@@ -37,7 +37,10 @@ export function rollD20() {
   const n = 1 + Math.floor(Math.random() * 20);
   return { n, text: `🎲 Бросок d20: ${n}` };
 }
-export const D20_LINE = 'Если пользователь пишет «Бросок d20: N», учти результат честно: 1-5 — провал с последствием, 6-10 — частичный успех с осложнением, 11-15 — успех, 16-19 — хороший успех, 20 — отличный успех с бонусом. Опиши исход в сцене.';
+export const D20_LINE = 'Если пользователь пишет «Бросок d20: N», это его проверка. Сам реши, что она проверяет (бой, скрытность, переговоры, поиск и т.д.) по происходящему в сцене, и учти характер, навыки и инвентарь персонажа из состояния: опытный боец на том же броске выигрывает там, где новичок проваливается. Итог честно: 1-5 — провал с последствием, 6-10 — частичный успех с осложнением, 11-15 — успех, 16-19 — хороший успех, 20 — отличный успех с бонусом. Опиши исход в сцене.';
+// Every choice changes the story: the options are real branches, not decoration
+export const CONSEQUENCE_LINE = 'Каждый вариант в options — настоящая развилка: за ним стоит своё последствие. Если важная опасность рядом (например, монстры почти победили героя и он прячется), предложи варианты вида «спрятаться дальше» / «выйти и отвлечь» и покажи, что будет дальше при каждом выборе — но не раскрывай исход заранее, пусть он вытекает из следующей сцены. Помни выборы и последствия в сюжете и состоянии.';
+export const GUILD_LINE = 'Режим «Гильдия приключений»: персонаж состоит в гильдии, берёт задания (квесты) с наградами и опасностями, ходит в подземелья и встречает монстров, торгует, находит и тратит предметы. Веди квесты, награды и инвентарь в поле state (inv), состояние здоровья и опасности — в status.';
 
 // Inventory and character state (kept per chat, updated by the AI)
 const STATE_KEY = () => profileKey('booru-ai-rp-state');
@@ -93,7 +96,7 @@ export const GAME_PROMPTS = {
 
 // RP settings from the AI settings: genre, tone, endings, saved locations
 const PREFS_KEY = () => profileKey('booru-ai-rp-prefs');
-export const RP_GENRES = ['', 'хоррор', 'романтика', 'приключения', 'комедия', 'детектив'];
+export const RP_GENRES = ['', 'хоррор', 'романтика', 'приключения', 'комедия', 'детектив', 'гильдия'];
 export const RP_TONES = ['очень мягкий', 'мягкий', 'нейтральный', 'резкий', 'очень резкий'];
 export const RP_SPEECH = [
   { id: '', label: 'обычная' },
@@ -127,6 +130,7 @@ export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.st
 export function rpPrefsLines(p) {
   const out = [];
   if (p.genre) out.push(`Жанр истории: ${p.genre}.`);
+  if (p.genre === 'гильдия') out.push(GUILD_LINE);
   out.push(`Тон ответов: ${RP_TONES[p.tone - 1]}.`);
   const sp = RP_SPEECH.find(x => x.id === p.speech);
   if (sp && sp.line) out.push(sp.line);

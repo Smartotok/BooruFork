@@ -902,7 +902,7 @@ export default {
           const autoOk = every > 0 && this.artTurns % every === 0;
           if (!explicitArt && !askRemembered && !autoOk) r.show = [];
         }
-        if (buildRole(this.ui) && !askRemembered && !(r.show && r.show.length) && r.search && r.scene && r.scene !== prevScene) {
+        if (buildRole(this.ui) && !askRemembered && !explicitArt && this.rpPrefs.artEvery > 0 && this.artTurns % this.rpPrefs.artEvery === 0 && !(r.show && r.show.length) && r.search && r.scene && r.scene !== prevScene) {
           r.show = [{ tags: r.search, n: 1 }];
         }
         if (r.show && r.show.length && !askRemembered) {
