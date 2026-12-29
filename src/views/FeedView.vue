@@ -175,6 +175,7 @@
 </template>
 
 <script>
+import { spreadOn, spreadAuthors } from '../services/feedSpread';
 import { mapState } from 'pinia';
 import { normalizeMedia } from '../services/mediaKinds';
 import { useSettingsStore } from '../stores/settings';
@@ -578,7 +579,8 @@ export default {
     passesContentFilters(posts, contentFilters) {
       if (!contentFilters) return posts;
       if (contentFilters.empty) return [];
-      return this.recommendationSystem.applyContentFilters(posts, contentFilters);
+      const kept = this.recommendationSystem.applyContentFilters(posts, contentFilters);
+      return spreadOn() ? spreadAuthors(kept) : kept;
     },
     currentFilterSignature() {
       return feedFilterSignature(useSettingsStore(), pluginHost.state.plugins);
