@@ -553,6 +553,7 @@ export default {
     AiAssistantSheet,
     CollectionPickSheet,
     DislikeAskSheet,
+    DislikeReasonMenu,
     TagHistorySheet,
     OriginalImageSheet,
     ProfileStatsSheet,
