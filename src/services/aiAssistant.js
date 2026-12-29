@@ -487,15 +487,7 @@ export function loadQuick() {
 export function saveQuick(list) { try { localStorage.setItem(QUICK_KEY(), JSON.stringify(list.slice(0, 20))); } catch { /* ignore */ } }
 
 /** Finds arts the AI asked to show: full-size file, in the user's ratings, without blacklisted tags. */
-// Roleplay art is picked automatically, so it never comes from explicit or questionable ratings
-const SAFE_RATINGS = new Set(['g', 's', 'general', 'sensitive']);
-const SEXUAL_TAGS = new Set(['sex', 'penis', 'vaginal', 'anal', 'oral', 'nude', 'nipples', 'pussy', 'cum', 'fellatio', 'sex_from_behind', 'missionary', 'straddling', 'paizuri', 'masturbation']);
-export function isSafeArt(p) {
-  const r = String(p.rating || '').toLowerCase();
-  if (r && !SAFE_RATINGS.has(r)) return false;
-  return !String(p.tag_string || '').split(' ').some(t => SEXUAL_TAGS.has(t));
-}
-export async function fetchShowArts(items, { ratings = [], blacklist = [], safe = false } = {}) {
+export async function fetchShowArts(items, { ratings = [], blacklist = [] } = {}) {
   const { default: BooruService } = await import('./BooruService.js');
   const codes = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
   const rc = ratings.map(r => codes[r] || r).filter(Boolean);
@@ -509,7 +501,7 @@ export async function fetchShowArts(items, { ratings = [], blacklist = [], safe 
       // Still nothing: drop the rarest (last) tags one by one, down to the first one
       const parts = item.tags.split(' ').filter(Boolean);
       for (let k = parts.length - 1; k >= 1 && !(rows || []).length; k--) rows = await BooruService.getPosts({ tags: `${parts.slice(0, k).join(' ')}${rc.length && rc.length < 4 ? ` rating:${rc.join(',')}` : ''}`, page: 1, limit: 30, skipSort: true }).catch(() => []);
-      const ok = (rows || []).filter(p => (p.file_url || p.large_file_url) && !String(p.tag_string || '').split(' ').some(t => black.has(t)) && (!safe || isSafeArt(p)));
+      const ok = (rows || []).filter(p => (p.file_url || p.large_file_url) && !String(p.tag_string || '').split(' ').some(t => black.has(t)));
       ok.sort(() => Math.random() - 0.5);
       for (const p of ok.slice(0, item.n || 1)) out.push(p);
     } catch { /* nothing for this one */ }
@@ -526,7 +518,7 @@ async function askRp(cfg, messages, image, ui) {
   const rules = loadRules();
   const role = buildRole(ui);
   const scene = loadScene();
-  const extra = `\n\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nДля арта сцены не подбирай откровенные или сексуальные теги: только то, что соответствует спокойной или лёгкой обстановке.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
+  const extra = `\n\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
   const system = `${rulesFirst(rules)}${RP_SYSTEM}${extra}${webSearchOn() ? '\n\nЕсли можешь, поищи в интернете картинку под сцену, сравни найденные теги с тегами booru и верни в "search" лучшие booru-теги.' : ''}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);
