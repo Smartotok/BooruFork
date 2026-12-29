@@ -96,6 +96,7 @@
           <label class="flex items-center justify-between text-sm"><span>Тон ответов: {{ tones[rpPrefs.tone - 1] }}</span><input v-model.number="rpPrefs.tone" type="range" min="1" max="5" class="w-32" @change="savePrefsNow" /></label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.endings" type="checkbox" @change="savePrefsNow" /> Предлагать концовки, когда сцена подходит к развязке</label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.dialogOnly" type="checkbox" @change="savePrefsNow" /> Только реплики, без описаний обстановки</label>
+          <div><div class="text-xs text-gray-400 mb-1">Кнопки в чате РП (снимите галочку, чтобы скрыть)</div><div class="grid grid-cols-1 gap-1"><label v-for="g in btnGroups" :key="g.id" class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="!rpHidden.includes(g.id)" @change="toggleGroup(g.id, $event.target.checked)" /> {{ g.label }}</label></div></div>
           <div><div class="text-xs text-gray-400 mb-1">Словарь имён и мест (ИИ дописывает сам, можно править)</div><textarea v-model="dict" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Ханна — подруга героя
 Таверна «Серый кот» — место встреч" @change="saveDictNow"></textarea></div>
           <div class="grid grid-cols-1 gap-2 text-sm">
@@ -257,7 +258,7 @@ import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../s
 import { loadArchive, saveAndStartNew, openArchived, deleteArchived } from '../services/aiArchive';
 import { loadCardTemplates, saveCardTemplate, deleteCardTemplate, applyCardTemplate } from '../services/cardTemplates';
 import { checkRules } from '../services/aiChecks';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, allScenarios, deleteScenario, loadRpPrefs, saveRpPrefs, RP_GENRES, RP_TONES, RP_SPEECH, loadDict, saveDict } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, allScenarios, deleteScenario, loadRpPrefs, saveRpPrefs, RP_GENRES, RP_TONES, RP_SPEECH, loadDict, saveDict, RP_BUTTON_GROUPS, loadRpHidden, saveRpHidden } from '../services/rpExtras';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 import { profileKey } from '../services/profileKey.js';
@@ -273,7 +274,7 @@ export default {
       quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
-      shortOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } })(), rpPrefs: loadRpPrefs(), dict: loadDict(), locDraft: '', speeches: RP_SPEECH, genres: RP_GENRES, tones: RP_TONES, rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
+      shortOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } })(), rpPrefs: loadRpPrefs(), dict: loadDict(), btnGroups: RP_BUTTON_GROUPS, rpHidden: loadRpHidden(), locDraft: '', speeches: RP_SPEECH, genres: RP_GENRES, tones: RP_TONES, rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false,
@@ -356,6 +357,7 @@ export default {
     saveRelNow() { saveRel(this.rel); },
     savePrefsNow() { saveRpPrefs(this.rpPrefs); },
     saveDictNow() { saveDict(this.dict); },
+    toggleGroup(id, on) { this.rpHidden = on ? this.rpHidden.filter(x => x !== id) : [...this.rpHidden, id]; saveRpHidden(this.rpHidden); },
     addLoc() { const t = this.locDraft.trim().slice(0, 40); if (!t || this.rpPrefs.locations.length >= 12) return; this.rpPrefs.locations.push(t); this.locDraft = ''; this.savePrefsNow(); },
     dropLoc(i) { this.rpPrefs.locations.splice(i, 1); this.savePrefsNow(); },
     async runRulesCheck() { this.rulesBusy = true; this.rulesNote = ''; const r = await checkRules(this.aiCfg, this.rules); this.rulesNote = r.ok ? r.text : r.error; this.rulesBusy = false; },

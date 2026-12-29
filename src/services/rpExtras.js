@@ -171,6 +171,29 @@ const CARDCHECK_KEY = () => profileKey('booru-ai-card-check-at');
 export function cardCheckAt() { try { return Number(localStorage.getItem(CARDCHECK_KEY())) || 0; } catch { return 0; } }
 export function setCardCheckAt(t) { try { localStorage.setItem(CARDCHECK_KEY(), String(t)); } catch { /* ignore */ } }
 
+// Which RP chat button groups the user hid
+export const RP_BUTTON_GROUPS = [
+  { id: 'd20', label: 'Кубик d20' },
+  { id: 'scen', label: 'Сценарии' },
+  { id: 'chron', label: 'Глава и дневник, летопись' },
+  { id: 'dict', label: 'Словарь' },
+  { id: 'recap', label: 'Перескажи' },
+  { id: 'turn', label: 'Поворот' },
+  { id: 'stuck', label: 'Тупик' },
+  { id: 'hook', label: 'Крючок' },
+  { id: 'tone', label: 'Мрачнее / светлее' },
+  { id: 'react', label: 'Реакции (смех, злость…)' },
+  { id: 'sound', label: 'Звуковые метки ([шёпот]…)' },
+  { id: 'game', label: 'Загадка и угадай персонажа' },
+  { id: 'time', label: 'Время: +час, +день, +неделя' },
+  { id: 'scene', label: 'Смена сцены: ночь, дождь…' },
+  { id: 'save', label: 'Точка сохранения и откат' },
+  { id: 'art', label: 'Вид персонажа' },
+];
+const HIDDEN_KEY = () => profileKey('booru-ai-rp-hidden');
+export function loadRpHidden() { try { const l = JSON.parse(localStorage.getItem(HIDDEN_KEY()) || '[]'); return Array.isArray(l) ? l.map(String) : []; } catch { return []; } }
+export function saveRpHidden(list) { try { localStorage.setItem(HIDDEN_KEY(), JSON.stringify(list)); } catch { /* ignore */ } }
+
 // Scene change chips
 export const SCENE_CHIPS = [
   { id: 'night', label: '🌙 ночь', text: 'ночь' },

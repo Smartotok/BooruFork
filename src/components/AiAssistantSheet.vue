@@ -197,26 +197,26 @@
                 <select :value="rpLen" class="bg-gray-800 rounded px-2 py-1" @change="setLen($event.target.value)">
                   <option v-for="l in rpLens" :key="l.id" :value="l.id">{{ l.label }}</option>
                 </select>
-                <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy" @click="rollDice">🎲 d20</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" @click="scenOpen = !scenOpen">🎬 Сценарии</button>
+                <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy" v-show="rpShown('d20')" @click="rollDice">🎲 d20</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" v-show="rpShown('scen')" @click="scenOpen = !scenOpen">🎬 Сценарии</button>
               </div>
               <div v-if="rpPrefs.locations.length" class="flex flex-wrap gap-2 text-xs"><button v-for="l in rpPrefs.locations" :key="l" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="goLocation(l)">📍 {{ l }}</button></div>
               <div class="flex flex-wrap gap-2 text-xs items-center">
                 <span class="text-gray-400">В сцене реплик: {{ sceneReplies }}</span>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('chapter')">{{ chronBusy ? 'Пишу…' : '📖 Глава летописи' }}</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('diary')">📔 Запись в дневник</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy || dictBusy" @click="updateDict">📚 Словарь</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="recap">📜 Перескажи</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="turningPoint">⚑ Поворот</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="stuck">🧭 Тупик</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="hook">🪝 Крючок</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="tone('мрачнее')">🌑 мрачнее</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="tone('светлее')">🌤 светлее</button>
-                <button v-for="r in reactions" :key="r" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" @click="react(r)">{{ r }}</button>
-                <button v-for="s in sounds" :key="s" class="px-2 py-1 rounded-full bg-gray-900" @click="addSound(s)">{{ s }}</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('riddle')">🧩 Загадка</button>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('guess')">🕵 Угадай персонажа</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" v-show="rpShown('chron')" @click="writeChapter('chapter')">{{ chronBusy ? 'Пишу…' : '📖 Глава летописи' }}</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" v-show="rpShown('chron')" @click="writeChapter('diary')">📔 Запись в дневник</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" v-show="rpShown('chron')" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy || dictBusy" v-show="rpShown('dict')" @click="updateDict">📚 Словарь</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('recap')" @click="recap">📜 Перескажи</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" v-show="rpShown('turn')" @click="turningPoint">⚑ Поворот</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('stuck')" @click="stuck">🧭 Тупик</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('hook')" @click="hook">🪝 Крючок</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('tone')" @click="tone('мрачнее')">🌑 мрачнее</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('tone')" @click="tone('светлее')">🌤 светлее</button>
+                <button v-for="r in reactions" :key="r" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('react')" @click="react(r)">{{ r }}</button>
+                <button v-for="s in sounds" :key="s" class="px-2 py-1 rounded-full bg-gray-900" v-show="rpShown('sound')" @click="addSound(s)">{{ s }}</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('game')" @click="game('riddle')">🧩 Загадка</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('game')" @click="game('guess')">🕵 Угадай персонажа</button>
               </div>
               <div v-if="chronOpen" class="space-y-2">
                 <div v-for="c in sortedChronicle" :key="c.id" class="text-xs bg-gray-900 rounded p-2 whitespace-pre-wrap"><div class="flex justify-between text-gray-400"><span>{{ c.kind === 'diary' ? '📔 Дневник' : '📖 Глава' }}</span><span class="flex gap-2"><button @click="starChapter(c)">{{ c.star ? '★' : '☆' }}</button><button class="text-red-400" @click="dropChapter(c)">✕</button></span></div>{{ c.text }}</div>
@@ -224,16 +224,16 @@
               </div>
               <div v-if="rpNote" class="text-xs bg-amber-900 rounded p-2 flex items-start gap-2"><span class="flex-1">📜 {{ rpNote }}</span><button class="px-1" @click="dismissNote">✕</button></div>
               <div class="flex flex-wrap gap-2 text-xs items-center">
-                <button class="px-3 py-1 rounded-full bg-gray-800" @click="savePoint">💾 Точка</button>
-                <button v-for="p in savePoints" :key="p.id" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" @click="restorePoint(p)">↩ {{ p.label }}</button>
-                <button v-if="savePoints.length" class="px-2 py-1 rounded-full bg-gray-900 text-red-400" @click="dropPoint(savePoints[savePoints.length - 1])">✕ последнюю точку</button>
-                <button v-if="post" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="seeArt">👁 Вид персонажа</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" v-show="rpShown('save')" @click="savePoint">💾 Точка</button>
+                <button v-for="p in savePoints" :key="p.id" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('save')" @click="restorePoint(p)">↩ {{ p.label }}</button>
+                <button v-if="savePoints.length" class="px-2 py-1 rounded-full bg-gray-900 text-red-400" v-show="rpShown('save')" @click="dropPoint(savePoints[savePoints.length - 1])">✕ последнюю точку</button>
+                <button v-if="post" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('art')" @click="seeArt">👁 Вид персонажа</button>
               </div>
               <div class="flex flex-wrap gap-2 text-xs">
-                <button v-for="c in timeChips" :key="c.id" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="timeTap(c)">{{ c.label }}</button>
+                <button v-for="c in timeChips" :key="c.id" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('time')" @click="timeTap(c)">{{ c.label }}</button>
               </div>
               <div class="flex flex-wrap gap-2 text-xs">
-                <button v-for="c in sceneChips" :key="c.id" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTap(c)">{{ c.label }}</button>
+                <button v-for="c in sceneChips" :key="c.id" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" v-show="rpShown('scene')" @click="sceneTap(c)">{{ c.label }}</button>
               </div>
               <div v-if="scenOpen" class="space-y-1">
                 <div v-for="s in scenList" :key="s.id" class="flex items-center gap-2 text-xs bg-gray-900 rounded p-2">
@@ -312,7 +312,7 @@ const NEEDS_APP = /настро|включи|выключи|отключи|пр�
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
@@ -338,7 +338,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
@@ -582,6 +582,7 @@ export default {
     },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
+    rpShown(id) { return !this.rpHidden.includes(id); },
     retryFailed() { const t = this.failedText; this.failedText = ''; if (this.messages.length && this.messages[this.messages.length - 1].role === 'user') this.messages.pop(); this.send(t); },
     idleTick() {
       const p = this.rpPrefs;
