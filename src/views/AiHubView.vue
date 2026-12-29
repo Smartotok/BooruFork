@@ -66,6 +66,17 @@
           <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
         </label>
         <div>
+          <div class="text-xs text-gray-400 mb-1">Сохранённые разговоры</div>
+          <button class="mb-2 px-3 py-1.5 rounded-lg bg-gray-800 text-sm" @click="archiveNew">💾 Сохранить текущий и начать новый</button>
+          <p v-if="!archive.length" class="text-xs text-gray-500">Пока пусто. Здесь появятся разговоры, которые вы сохранили.</p>
+          <div v-for="a in archive" :key="a.id" class="flex items-center gap-2 text-sm bg-gray-800 rounded-lg px-3 py-2 mb-1">
+            <span class="flex-1 min-w-0 truncate">{{ a.title }}</span>
+            <span class="text-[11px] text-gray-400 shrink-0">{{ new Date(a.at).toLocaleDateString('ru-RU') }}</span>
+            <button class="px-2 py-1 rounded bg-indigo-800 text-xs" @click="openSaved(a.id)">Открыть</button>
+            <button class="px-2 py-1 rounded bg-red-900 text-xs" @click="removeSaved(a.id)">✕</button>
+          </div>
+        </div>
+        <div>
           <div class="text-xs text-gray-400 mb-1">Персонажи (у каждого своя карточка, сцена и чат)</div>
           <div class="flex flex-wrap gap-2">
             <span v-for="c in chars.list" :key="c.id" class="inline-flex items-center rounded-full text-sm" :class="c.id === chars.active ? 'bg-pink-700' : 'bg-gray-800'">
@@ -197,6 +208,7 @@ import AiChainEditor from '../components/AiChainEditor.vue';
 import { loadDiary, removeDiary } from '../services/aiDiary.js';
 import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
+import { loadArchive, saveAndStartNew, openArchived, deleteArchived } from '../services/aiArchive';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 import { profileKey } from '../services/profileKey.js';
@@ -213,7 +225,7 @@ export default {
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
-      sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
+      archive: loadArchive(), sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '',
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
@@ -289,6 +301,10 @@ export default {
     mood(m) { const t = String(m || '').trim(); if (!t) return; this.preset = `Хочу арты под настроение: ${t}. Подбери 3-6 английских booru-тегов под это настроение с учётом моих вкусов и правил, верни их в поле "search", а в "say" одной фразой скажи, что ищешь. Действий не делай.`; this.moodText = ''; this.sheet = true; },
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
+    refreshArchive() { this.archive = loadArchive(); },
+    archiveNew() { if (saveAndStartNew()) this.refreshArchive(); },
+    openSaved(id) { if (openArchived(id)) this.refreshArchive(); },
+    removeSaved(id) { if (window.confirm('Удалить сохранённый разговор?')) { deleteArchived(id); this.refreshArchive(); } },
     refreshChars() { this.chars = loadChars(); this.ui = loadUi(); this.scene = loadScene(); },
     newChar() { if (addChar(this.charName)) { this.charName = ''; this.refreshChars(); } },
     pickChar(id) { if (switchChar(id)) this.refreshChars(); },
