@@ -153,6 +153,17 @@ export function choicesLine() { const c = loadChoices(); return c.length ? `Пр
 const DICT_KEY = () => profileKey('booru-ai-rp-dict');
 export function loadDict() { try { return localStorage.getItem(DICT_KEY()) || ''; } catch { return ''; } }
 export function saveDict(t) { try { localStorage.setItem(DICT_KEY(), String(t || '').slice(0, 1500)); } catch { /* ignore */ } }
+/** Adds new «Имя — кто» lines to the dictionary; an existing name is replaced, not duplicated. */
+export function addDictLines(lines) {
+  if (!lines || !lines.length) return;
+  const key = l => l.split('—')[0].trim().toLowerCase();
+  const rows = loadDict().split('\n').map(x => x.trim()).filter(Boolean);
+  for (const line of lines) {
+    const i = rows.findIndex(r => key(r) === key(line));
+    if (i >= 0) rows[i] = line; else rows.push(line);
+  }
+  saveDict(rows.slice(-40).join('\n'));
+}
 export const DICT_SYSTEM = 'Выпиши из переписки имена персонажей и названия мест, которые в ней встречаются. По одной строке: «Имя — кто или что». Только то, что есть в тексте, ничего не выдумывай. Не больше 20 строк.';
 
 // When the card was last checked against the replies
@@ -201,11 +212,12 @@ export function parseRpExtras(raw) {
   const e = text.lastIndexOf('}');
   let obj = null;
   if (s >= 0 && e > s) { try { obj = JSON.parse(text.slice(s, e + 1)); } catch { obj = null; } }
-  if (!obj || typeof obj !== 'object') return { rel: 0, scenario: null, state: null, note: '' };
+  if (!obj || typeof obj !== 'object') return { rel: 0, scenario: null, state: null, note: '', dict: [] };
   const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
   const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
   const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
   const state = obj.state && typeof obj.state === 'object' ? { status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [], clock: String(obj.state.clock || ''), goals: String(obj.state.goals || '') } : null;
   const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '';
-  return { rel, scenario, state, note };
+  const dict = Array.isArray(obj.dict) ? obj.dict.filter(x => typeof x === 'string' && x.includes('—')).map(x => x.trim().slice(0, 120)).slice(0, 5) : [];
+  return { rel, scenario, state, note, dict };
 }

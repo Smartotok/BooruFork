@@ -159,7 +159,7 @@
               </div>
             </div>
             <p v-if="busy" class="text-sm text-gray-400">Думаю…</p>
-            <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
+            <div v-if="error" class="text-sm text-red-300 flex items-center gap-2"><span class="flex-1">⚠ {{ error }}</span><button v-if="failedText" class="px-3 py-1 rounded-lg bg-gray-700 text-white" @click="retryFailed">Повторить</button></div>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
             <div v-if="hasRole && post" class="flex flex-wrap gap-2 mb-2">
@@ -311,7 +311,7 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
-import { loadDict, saveDict, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
+import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
 import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
@@ -338,7 +338,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
@@ -582,6 +582,7 @@ export default {
     },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
+    retryFailed() { const t = this.failedText; this.failedText = ''; if (this.messages.length && this.messages[this.messages.length - 1].role === 'user') this.messages.pop(); this.send(t); },
     idleTick() {
       const p = this.rpPrefs;
       if (!this.ui.rpOnly || !p.idleMin || this.busy || this.chronBusy || !this.messages.length) return;
@@ -839,7 +840,8 @@ export default {
         const prefsNow = (await StorageService.getPreferences()) || {};
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: (opts.talk || !NEEDS_APP.test(t)) ? '' : describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
-        const ex = this.ui.rpOnly ? parseRpExtras(raw) : { rel: 0, scenario: null };
+        const ex = this.ui.rpOnly ? parseRpExtras(raw) : { rel: 0, scenario: null, dict: [] };
+        if (ex.dict && ex.dict.length) addDictLines(ex.dict);
         if (ex.state) {
           const old = this.rpState;
           this.rpState = { status: ex.state.status || old.status, inv: ex.state.inv.length ? ex.state.inv : old.inv, present: ex.state.present.length ? ex.state.present : old.present, clock: ex.state.clock || old.clock, goals: ex.state.goals || old.goals };
@@ -899,8 +901,10 @@ export default {
         this.asks = r.ask;
         this.refreshUsage();
       } catch (e) {
-        this.error = e && e.message ? e.message : 'Не удалось связаться с ИИ';
-        this.messages.pop();
+        // Keep the user's message on screen so the failure is visible next to it; retry resends it
+        console.error('AI send failed', e);
+        this.error = (e && e.message) || (e && e.name ? e.name : 'Не удалось связаться с ИИ');
+        this.failedText = t;
       } finally {
         this.busy = false;
         saveChat(this.messages);
