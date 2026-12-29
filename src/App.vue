@@ -472,6 +472,7 @@ import FeedPostInfo from './components/FeedPostInfo.vue';
 import FeedSourceTiles from './components/FeedSourceTiles.vue';
 import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from './stores/settings';
+import { startThemeSchedule } from './services/themeSchedule';
 import { usePlayerStore } from './stores/player';
 import { useInteractionsStore } from './stores/interactions';
 import { useUpdaterStore } from './stores/updater';
@@ -1696,8 +1697,10 @@ export default {
     // The settings switch tells the open app at once, no restart needed
     this._keepFeedListener = e => { this.keepFeed = !!e.detail; };
     window.addEventListener('booru-keep-feed-changed', this._keepFeedListener);
+    this._stopThemeSchedule = startThemeSchedule(useSettingsStore());
   },
   beforeUnmount() {
+    if (this._stopThemeSchedule) this._stopThemeSchedule();
     window.removeEventListener('booru-keep-feed-changed', this._keepFeedListener);
       if (this._stopBreak) this._stopBreak();
       window.removeEventListener('boorufork-post-action', this._gridAction);

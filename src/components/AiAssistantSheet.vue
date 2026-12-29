@@ -197,7 +197,9 @@
                 <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy" @click="rollDice">🎲 d20</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="scenOpen = !scenOpen">🎬 Сценарии</button>
               </div>
+              <div v-if="rpPrefs.locations.length" class="flex flex-wrap gap-2 text-xs"><button v-for="l in rpPrefs.locations" :key="l" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="goLocation(l)">📍 {{ l }}</button></div>
               <div class="flex flex-wrap gap-2 text-xs items-center">
+                <span class="text-gray-400">В сцене реплик: {{ sceneReplies }}</span>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter">{{ chronBusy ? 'Пишу главу…' : '📖 Глава летописи' }}</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('riddle')">🧩 Загадка</button>
@@ -296,7 +298,7 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadChronicle, addChapter, removeChapter, CHRONICLE_SYSTEM, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, CHRONICLE_SYSTEM, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
@@ -313,9 +315,18 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
+    sceneReplies() {
+      let n = 0;
+      for (let i = this.messages.length - 1; i >= 0; i--) {
+        const t = String(this.messages[i].text || '');
+        if (/^(Время и место сменились|Прошло время|Начинаем сценарий)/.test(t)) break;
+        if (this.messages[i].role === 'user') n++;
+      }
+      return n;
+    },
     shownBoxes() { return this.activeTag ? this.boxes.filter(b => b.tag === this.activeTag) : this.boxes; },
     hasRole() { return !!buildRole(this.ui); },
     lastAssistant() { for (let i = this.messages.length - 1; i >= 0; i--) if (this.messages[i].role === 'assistant') return i; return -1; },
@@ -545,6 +556,7 @@ export default {
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
     game(kind) { this.send(GAME_PROMPTS[kind]); },
+    goLocation(l) { this.send('Переход в локацию: ' + l + '. Опиши место и что в нём происходит.'); },
     async writeChapter() {
       if (this.chronBusy || this.busy || !this.messages.length) return;
       this.chronBusy = true; this.error = '';

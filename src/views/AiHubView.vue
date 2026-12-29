@@ -91,6 +91,15 @@
         <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3"><span>Привязанность по умолчанию<span class="block text-xs text-gray-400">{{ rel }}/100 — ИИ сдвигает её сам по ходу игры</span></span><input v-model.number="rel" type="range" min="0" max="100" class="w-32" @change="saveRelNow" /></label>
         <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3"><span>Длина ответа по умолчанию</span><select :value="rpLen" class="bg-black/30 rounded-lg px-2 py-1" @change="setLenNow($event.target.value)"><option v-for="l in rpLens" :key="l.id" :value="l.id">{{ l.label }}</option></select></label>
         <div><div class="text-xs text-gray-400 mb-1">Стартовые сценарии (свои можно удалить)</div><div v-for="s in scenList" :key="s.id" class="flex items-center gap-2 text-sm bg-gray-800 rounded-lg px-3 py-2 mb-1"><span class="flex-1"><b>{{ s.title }}</b><span v-if="s.desc" class="text-gray-400"> — {{ s.desc }}</span></span><button v-if="!s.id.startsWith('b-')" class="text-red-400 px-1" @click="dropScenario(s)">✕</button></div><p class="text-[11px] text-gray-500">Попросите ИИ «создай сценарий …», и он добавит новый.</p></div>
+        <div class="space-y-2">
+          <label class="flex items-center justify-between text-sm"><span>Жанр истории</span><select v-model="rpPrefs.genre" class="bg-black/30 rounded-lg px-2 py-1" @change="savePrefsNow"><option v-for="g in genres" :key="g" :value="g">{{ g || 'без жанра' }}</option></select></label>
+          <label class="flex items-center justify-between text-sm"><span>Тон ответов: {{ tones[rpPrefs.tone - 1] }}</span><input v-model.number="rpPrefs.tone" type="range" min="1" max="5" class="w-32" @change="savePrefsNow" /></label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.endings" type="checkbox" @change="savePrefsNow" /> Предлагать концовки, когда сцена подходит к развязке</label>
+          <div><div class="text-xs text-gray-400 mb-1">Места (кнопки 📍 в чате)</div>
+            <div class="flex flex-wrap gap-2"><span v-for="(l, li) in rpPrefs.locations" :key="li" class="inline-flex items-center rounded-full bg-gray-800 text-sm"><span class="px-3 py-1">{{ l }}</span><button class="pr-2 text-red-400" @click="dropLoc(li)">✕</button></span></div>
+            <div class="flex gap-2 mt-2"><input v-model="locDraft" class="flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Например: таверна, лес, школьный двор" @keyup.enter="addLoc" /><button class="px-3 rounded-lg bg-fuchsia-600 text-sm" @click="addLoc">+</button></div>
+          </div>
+        </div>
         <div>
           <div class="text-xs text-gray-400 mb-1">Персонажи (у каждого своя карточка, сцена и чат)</div>
           <div class="flex flex-wrap gap-2">
@@ -234,7 +243,7 @@ import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../s
 import { loadArchive, saveAndStartNew, openArchived, deleteArchived } from '../services/aiArchive';
 import { loadCardTemplates, saveCardTemplate, deleteCardTemplate, applyCardTemplate } from '../services/cardTemplates';
 import { checkRules } from '../services/aiChecks';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, allScenarios, deleteScenario } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, allScenarios, deleteScenario, loadRpPrefs, saveRpPrefs, RP_GENRES, RP_TONES } from '../services/rpExtras';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 import { profileKey } from '../services/profileKey.js';
@@ -331,6 +340,9 @@ export default {
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
     saveRelNow() { saveRel(this.rel); },
+    savePrefsNow() { saveRpPrefs(this.rpPrefs); },
+    addLoc() { const t = this.locDraft.trim().slice(0, 40); if (!t || this.rpPrefs.locations.length >= 12) return; this.rpPrefs.locations.push(t); this.locDraft = ''; this.savePrefsNow(); },
+    dropLoc(i) { this.rpPrefs.locations.splice(i, 1); this.savePrefsNow(); },
     async runRulesCheck() { this.rulesBusy = true; this.rulesNote = ''; const r = await checkRules(this.aiCfg, this.rules); this.rulesNote = r.ok ? r.text : r.error; this.rulesBusy = false; },
     setLenNow(id) { this.rpLen = id; saveRpLen(id); },
     dropScenario(s) { if (!window.confirm('Удалить сценарий «' + s.title + '»?')) return; deleteScenario(s.id); this.scenList = allScenarios(); },

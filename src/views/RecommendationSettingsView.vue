@@ -228,6 +228,14 @@
           <span>Разнообразие авторов<span class="block text-xs text-gray-400">Один автор не идёт в ленте подряд, если есть другие</span></span>
           <input type="checkbox" :checked="spread" @change="toggleSpread($event.target.checked)" />
         </label>
+        <div class="bg-gray-800 rounded-xl p-3 space-y-2 text-sm">
+          <label class="flex items-center justify-between gap-3"><span>Ночная тема<span class="block text-xs text-gray-400">Тема меняется по времени; выбранная вами тема не сбрасывается</span></span><input type="checkbox" :checked="sched.on" @change="sched.on = $event.target.checked; saveSched()" /></label>
+          <div class="flex items-center gap-2 text-xs">
+            <span>с</span><input v-model.number="sched.from" type="number" min="0" max="23" class="w-16 bg-black/30 rounded px-2 py-1" @change="saveSched" />
+            <span>до</span><input v-model.number="sched.to" type="number" min="0" max="23" class="w-16 bg-black/30 rounded px-2 py-1" @change="saveSched" />
+            <select v-model="sched.themeId" class="bg-black/30 rounded px-2 py-1 flex-1" @change="saveSched"><option v-for="id in themeIds" :key="id" :value="id">{{ id }}</option></select>
+          </div>
+        </div>
         <div class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
           <span>Ограничения авторов<span class="block text-xs text-gray-400">{{ capsCount ? 'Сейчас ограничено авторов: ' + capsCount : 'Ограничений нет' }}</span></span>
           <button class="px-3 py-1 rounded-lg bg-gray-700 text-xs disabled:opacity-40" :disabled="!capsCount" @click="resetCaps">Сбросить</button>
@@ -306,6 +314,8 @@
 </template>
 
 <script>
+import { loadThemeSchedule, saveThemeSchedule } from '../services/themeSchedule';
+import { THEME_PRESETS } from '../services/ThemeService';
 import { spreadOn, setSpread } from '../services/feedSpread';
 import { loadAuthorCaps, clearAuthorCaps } from '../services/authorCaps.js';
 import { hintsOn, setHintsOn } from '../services/firstHints.js';
@@ -351,7 +361,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { spread: spreadOn(), keepFeed: (() => { try { return localStorage.getItem(profileKey('booru-keep-feed')) !== 'off'; } catch { return true; } })(), capsCount: Object.keys(loadAuthorCaps()).length, showAllDisliked: false, hintsOn: hintsOn(), dislikeLog: (() => { try { return (JSON.parse(localStorage.getItem(profileKey('booru-dislike-reasons')) || '[]') || []).slice(-20).reverse(); } catch { return []; } })(), dislikeMenu: (() => { try { return localStorage.getItem(profileKey('booru-dislike-menu')) !== 'off'; } catch { return true; } })(), tagsRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(), newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { sched: loadThemeSchedule(), themeIds: Object.keys(THEME_PRESETS), spread: spreadOn(), keepFeed: (() => { try { return localStorage.getItem(profileKey('booru-keep-feed')) !== 'off'; } catch { return true; } })(), capsCount: Object.keys(loadAuthorCaps()).length, showAllDisliked: false, hintsOn: hintsOn(), dislikeLog: (() => { try { return (JSON.parse(localStorage.getItem(profileKey('booru-dislike-reasons')) || '[]') || []).slice(-20).reverse(); } catch { return []; } })(), dislikeMenu: (() => { try { return localStorage.getItem(profileKey('booru-dislike-menu')) !== 'off'; } catch { return true; } })(), tagsRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(), newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -381,6 +391,7 @@ export default {
     reasonLabel(id) { return { 'other-style': 'Похоже на другое', 'not-my-style': 'Не мой стиль', 'bad-quality': 'Плохое качество' }[id] || id; },
     clearDislikeLog() { try { localStorage.removeItem(profileKey('booru-dislike-reasons')); } catch { /* ignore */ } this.dislikeLog = []; },
     resetCaps() { if (!window.confirm('Снять все ограничения авторов?')) return; clearAuthorCaps(); this.capsCount = 0; },
+    saveSched() { saveThemeSchedule({ ...this.sched }); },
     toggleSpread(on) { setSpread(on); this.spread = !!on; },
     toggleKeepFeed(on) {
       try { localStorage.setItem(profileKey('booru-keep-feed'), on ? 'on' : 'off'); } catch { /* ignore */ }

@@ -89,6 +89,30 @@ export const GAME_PROMPTS = {
   guess: 'Давай сыграем: ты придумываешь персонажа и даёшь подсказки по одной за ход (внешность, характер, привычка). Не называй имя, пока я не напишу «сдаюсь». Первую подсказку дай сейчас.',
 };
 
+// RP settings from the AI settings: genre, tone, endings, saved locations
+const PREFS_KEY = () => profileKey('booru-ai-rp-prefs');
+export const RP_GENRES = ['', 'хоррор', 'романтика', 'приключения', 'комедия', 'детектив'];
+export const RP_TONES = ['очень мягкий', 'мягкий', 'нейтральный', 'резкий', 'очень резкий'];
+export function loadRpPrefs() {
+  try {
+    const o = JSON.parse(localStorage.getItem(PREFS_KEY()) || 'null') || {};
+    return {
+      genre: RP_GENRES.includes(o.genre) ? o.genre : '',
+      tone: Number.isInteger(o.tone) && o.tone >= 1 && o.tone <= 5 ? o.tone : 3,
+      endings: !!o.endings,
+      locations: Array.isArray(o.locations) ? o.locations.map(String).filter(Boolean).slice(0, 12) : [],
+    };
+  } catch { return { genre: '', tone: 3, endings: false, locations: [] }; }
+}
+export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.stringify(p)); } catch { /* ignore */ } }
+export function rpPrefsLines(p) {
+  const out = [];
+  if (p.genre) out.push(`Жанр истории: ${p.genre}.`);
+  out.push(`Тон ответов: ${RP_TONES[p.tone - 1]}.`);
+  if (p.endings) out.push('Когда сцена подходит к развязке, предложи концовку в "options", начав вариант с «Финал:».');
+  return out.join('\n');
+}
+
 // Scene change chips
 export const SCENE_CHIPS = [
   { id: 'night', label: '🌙 ночь', text: 'ночь' },
