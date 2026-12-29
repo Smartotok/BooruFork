@@ -58,6 +58,8 @@
           <button class="mt-2 px-3 py-1 rounded bg-red-700" @click="deadSources = []">Понятно</button>
         </div>
         <transition :name="pageTransitionName" mode="out-in">
+          <!-- The feed is kept alive while another page is open (switch in Recommendation settings) -->
+          <keep-alive :include="keepFeed ? ['FeedView'] : []">
           <router-view
             :key="routerViewKey"
             :commentsSheetHeight="commentsSheetHeight"
@@ -74,6 +76,7 @@
             @post-hide-author-request="onPostHideAuthorRequest"
             @seek-gesture="handleSeekGesture"
           ></router-view>
+          </keep-alive>
         </transition>
         
         <!-- Debug Overlay -->
@@ -606,6 +609,7 @@ export default {
       sharePost: null,
 
       routerViewKey: 0,
+      keepFeed: (() => { try { return localStorage.getItem(dislikeProfileKey('booru-keep-feed')) !== 'off'; } catch { return true; } })(),
       pageTransitionName: 'page-fade',
       
       // UI state for controls
@@ -1688,7 +1692,13 @@ export default {
       this._customGesture = e => { if (e && e.detail && e.detail.action) this.runCustom({ action: e.detail.action }); };
       window.addEventListener('boorufork-custom-gesture', this._customGesture);
   },
+  created() {
+    // The settings switch tells the open app at once, no restart needed
+    this._keepFeedListener = e => { this.keepFeed = !!e.detail; };
+    window.addEventListener('booru-keep-feed-changed', this._keepFeedListener);
+  },
   beforeUnmount() {
+    window.removeEventListener('booru-keep-feed-changed', this._keepFeedListener);
       if (this._stopBreak) this._stopBreak();
       window.removeEventListener('boorufork-post-action', this._gridAction);
       window.removeEventListener('boorufork-custom-gesture', this._customGesture);
