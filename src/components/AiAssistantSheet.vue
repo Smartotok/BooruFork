@@ -872,7 +872,15 @@ export default {
         if (savedScen) text2 += `\n\nСценарий «${savedScen.title}» добавлен в список.`;
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
         // Reply options (quick answers) everywhere, except in eco mode
-        this.options = this.eco ? [] : (r.options || []);
+        // In roleplay there are always 3 to 4 answer choices, even in eco mode
+        if (buildRole(this.ui)) {
+          const RP_FALLBACK = ['Продолжить', 'Спросить, что дальше', 'Промолчать'];
+          const opts = (r.options || []).map(String).filter(Boolean).slice(0, 4);
+          for (const f of RP_FALLBACK) { if (opts.length >= 3) break; if (!opts.includes(f)) opts.push(f); }
+          this.options = opts;
+        } else {
+          this.options = this.eco ? [] : (r.options || []);
+        }
         if (opts.talk) r.actions = [];
         if (opts.diary && r.say) addDiary(r.say);
         { const have = new Set(String((this.post && (this.post.tag_string || this.post.tag_string_general)) || '').split(/\s+/)); this.tagSuggest = (r.addTags || []).filter(x => !have.has(x)).map(tag => ({ tag, on: true })); }
