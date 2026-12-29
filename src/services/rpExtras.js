@@ -42,10 +42,10 @@ export const D20_LINE = 'Если пользователь пишет «Брос
 // Inventory and character state (kept per chat, updated by the AI)
 const STATE_KEY = () => profileKey('booru-ai-rp-state');
 export function loadRpState() {
-  try { const o = JSON.parse(localStorage.getItem(STATE_KEY()) || 'null'); return o && typeof o === 'object' ? { status: String(o.status || ''), inv: Array.isArray(o.inv) ? o.inv.map(String) : [] } : { status: '', inv: [] }; } catch { return { status: '', inv: [] }; }
+  try { const o = JSON.parse(localStorage.getItem(STATE_KEY()) || 'null'); return o && typeof o === 'object' ? { status: String(o.status || ''), inv: Array.isArray(o.inv) ? o.inv.map(String) : [], present: Array.isArray(o.present) ? o.present.map(String) : [] } : { status: '', inv: [], present: [] }; } catch { return { status: '', inv: [], present: [] }; }
 }
-export function saveRpState(st) { try { localStorage.setItem(STATE_KEY(), JSON.stringify({ status: String(st.status || '').slice(0, 160), inv: (st.inv || []).slice(0, 30).map(x => String(x).slice(0, 60)) })); } catch { /* ignore */ } }
-export function stateLine(st) { return `Состояние персонажа: ${st.status || 'не задано'}. Инвентарь: ${st.inv.length ? st.inv.join(', ') : 'пусто'}. В JSON добавь поле "state": {"status":"состояние персонажа одной фразой","inv":["предметы сейчас"]}, если оно изменилось; иначе не добавляй.`; }
+export function saveRpState(st) { try { localStorage.setItem(STATE_KEY(), JSON.stringify({ status: String(st.status || '').slice(0, 160), inv: (st.inv || []).slice(0, 30).map(x => String(x).slice(0, 60)), present: (st.present || []).slice(0, 12).map(x => String(x).slice(0, 80)) })); } catch { /* ignore */ } }
+export function stateLine(st) { return `Состояние персонажа: ${st.status || 'не задано'}. Инвентарь: ${st.inv.length ? st.inv.join(', ') : 'пусто'}. Кто в сцене: ${(st.present || []).length ? st.present.join(', ') : 'не задано'}. В JSON добавь поле "state": {"status":"состояние персонажа одной фразой","inv":["предметы сейчас"],"present":["персонажи в сцене с краткой ролью, например «Ханна — подруга»"]}, если что-то изменилось; иначе не добавляй.`; }
 
 // Save points: snapshots of the chat that can be restored
 const SAVES_KEY = () => profileKey('booru-ai-rp-saves');
@@ -82,6 +82,7 @@ export function addChapter(text, kind = 'chapter') {
   try { localStorage.setItem(CHRON_KEY(), JSON.stringify([...loadChronicle(), c].slice(-30))); } catch { /* ignore */ }
   return c;
 }
+export function toggleStar(id) { try { localStorage.setItem(CHRON_KEY(), JSON.stringify(loadChronicle().map(c => c.id === id ? { ...c, star: !c.star } : c))); } catch { /* ignore */ } }
 export function removeChapter(id) { try { localStorage.setItem(CHRON_KEY(), JSON.stringify(loadChronicle().filter(c => c.id !== id))); } catch { /* ignore */ } }
 export const DIARY_SYSTEM = 'Ты пишешь личный дневник персонажа ролевой истории от первого лица, по-русски: 80–150 слов, живо, с его чувствами и мыслями о последних событиях. Не выдумывай того, чего не было.';
 export const CHRONICLE_SYSTEM = 'Ты летописец ролевой истории. По конспекту сцены и последним репликам напиши одну главу летописи по-русски: 150–250 слов, от третьего лица, в литературном стиле, без списков и без обращения к читателю. Не добавляй события, которых не было.';
@@ -94,6 +95,12 @@ export const GAME_PROMPTS = {
 const PREFS_KEY = () => profileKey('booru-ai-rp-prefs');
 export const RP_GENRES = ['', 'хоррор', 'романтика', 'приключения', 'комедия', 'детектив'];
 export const RP_TONES = ['очень мягкий', 'мягкий', 'нейтральный', 'резкий', 'очень резкий'];
+export const RP_SPEECH = [
+  { id: '', label: 'обычная' },
+  { id: 'short', label: 'короткими фразами', line: 'Говори короткими, рублеными фразами.' },
+  { id: 'ornate', label: 'витиевато', line: 'Говори витиевато, высоким стилем, с образами.' },
+  { id: 'slang', label: 'сленгом', line: 'Говори разговорным языком, с сленгом и лёгкой иронией.' },
+];
 export function loadRpPrefs() {
   try {
     const o = JSON.parse(localStorage.getItem(PREFS_KEY()) || 'null') || {};
@@ -103,14 +110,17 @@ export function loadRpPrefs() {
       endings: !!o.endings,
       locations: Array.isArray(o.locations) ? o.locations.map(String).filter(Boolean).slice(0, 12) : [],
       dialogOnly: !!o.dialogOnly,
+      speech: RP_SPEECH.some(x => x.id === o.speech) ? o.speech : '',
     };
-  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false }; }
+  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '' }; }
 }
 export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.stringify(p)); } catch { /* ignore */ } }
 export function rpPrefsLines(p) {
   const out = [];
   if (p.genre) out.push(`Жанр истории: ${p.genre}.`);
   out.push(`Тон ответов: ${RP_TONES[p.tone - 1]}.`);
+  const sp = RP_SPEECH.find(x => x.id === p.speech);
+  if (sp && sp.line) out.push(sp.line);
   if (p.dialogOnly) out.push('Пиши только реплики персонажа, без описаний обстановки и действий.');
   if (p.endings) out.push('Когда сцена подходит к развязке, предложи концовку в "options", начав вариант с «Финал:».');
   return out.join('\n');
@@ -167,7 +177,7 @@ export function parseRpExtras(raw) {
   const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
   const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
   const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
-  const state = obj.state && typeof obj.state === 'object' ? { status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [] } : null;
+  const state = obj.state && typeof obj.state === 'object' ? { status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [] } : null;
   const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '';
   return { rel, scenario, state, note };
 }

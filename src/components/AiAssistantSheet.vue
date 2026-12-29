@@ -190,6 +190,7 @@
             <div v-if="ui.rpOnly" class="mb-2 space-y-2">
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="px-2 py-1 rounded bg-gray-800">❤ {{ rel }}/100</span>
+                <span v-if="rpState.present && rpState.present.length" class="px-2 py-1 rounded bg-gray-800">👥 {{ rpState.present.join(' · ') }}</span>
                 <span v-if="rpState.status || rpState.inv.length" class="px-2 py-1 rounded bg-gray-800">🎒 {{ rpState.status || '—' }}<span v-if="rpState.inv.length"> · {{ rpState.inv.join(', ') }}</span></span>
                 <select :value="rpLen" class="bg-gray-800 rounded px-2 py-1" @change="setLen($event.target.value)">
                   <option v-for="l in rpLens" :key="l.id" :value="l.id">{{ l.label }}</option>
@@ -203,11 +204,12 @@
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('chapter')">{{ chronBusy ? 'Пишу…' : '📖 Глава летописи' }}</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('diary')">📔 Запись в дневник</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="recap">📜 Перескажи</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('riddle')">🧩 Загадка</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('guess')">🕵 Угадай персонажа</button>
               </div>
               <div v-if="chronOpen" class="space-y-2">
-                <div v-for="c in chronicle" :key="c.id" class="text-xs bg-gray-900 rounded p-2 whitespace-pre-wrap"><div class="flex justify-between text-gray-400"><span>{{ c.kind === 'diary' ? '📔 Дневник' : '📖 Глава' }}</span><button class="text-red-400" @click="dropChapter(c)">✕</button></div>{{ c.text }}</div>
+                <div v-for="c in sortedChronicle" :key="c.id" class="text-xs bg-gray-900 rounded p-2 whitespace-pre-wrap"><div class="flex justify-between text-gray-400"><span>{{ c.kind === 'diary' ? '📔 Дневник' : '📖 Глава' }}</span><span class="flex gap-2"><button @click="starChapter(c)">{{ c.star ? '★' : '☆' }}</button><button class="text-red-400" @click="dropChapter(c)">✕</button></span></div>{{ c.text }}</div>
                 <p v-if="!chronicle.length" class="text-xs text-gray-500">Пока пусто. Нажмите «📖 Глава летописи» после нескольких реплик.</p>
               </div>
               <div v-if="rpNote" class="text-xs bg-amber-900 rounded p-2 flex items-start gap-2"><span class="flex-1">📜 {{ rpNote }}</span><button class="px-1" @click="dismissNote">✕</button></div>
@@ -299,11 +301,20 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
 import { toggleFavoriteArtist } from '../services/tagActions.js';
+
+/** True when two texts share most of their words (a rough repeat check). */
+function similar(a, b) {
+  const A = new Set(String(a || '').toLowerCase().split(/\W+/).filter(w => w.length > 2));
+  const B = new Set(String(b || '').toLowerCase().split(/\W+/).filter(w => w.length > 2));
+  if (!A.size || !B.size) return false;
+  let n = 0; for (const w of B) if (A.has(w)) n++;
+  return n / Math.min(A.size, B.size) > 0.7;
+}
 
 const loadCfg = () => {
   try { return { provider: 'openai', key: '', model: '', url: '', ...(loadAiConfig() || {}) }; } catch { return { provider: 'openai', key: '', model: '', url: '' }; }
@@ -319,6 +330,7 @@ export default {
     return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
+    sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
     sceneReplies() {
       let n = 0;
       for (let i = this.messages.length - 1; i >= 0; i--) {
@@ -570,6 +582,8 @@ export default {
       } catch (e) { this.error = 'Не получилось написать главу: ' + (e && e.message ? e.message : 'ошибка'); }
       this.chronBusy = false;
     },
+    starChapter(c) { toggleStar(c.id); this.chronicle = loadChronicle(); },
+    recap() { this.send('Коротко перескажи, что произошло до этого момента, в 3–4 предложениях, от лица рассказчика.'); },
     dropChapter(c) { if (!window.confirm('Удалить главу?')) return; removeChapter(c.id); this.chronicle = loadChronicle(); },
     async checkMsg(i) {
       const m = this.messages[i];
@@ -775,6 +789,7 @@ export default {
         const prevScene = loadScene();
         this.hints = r.next || []; this.searchQ = r.search || ''; this.authorSuggest = (r.authors || []).filter(a => !(this.post && String(this.post.tag_string_artist || '').split(/\s+/).includes(a)));
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
+        if (this.ui.rpOnly && r.say) { const prevA = this.messages[this.lastAssistant()]; if (prevA && similar(prevA.text, r.say)) text2 = '⚠ Похоже на предыдущий ответ.\n\n' + text2; }
         if (savedScen) text2 += `\n\nСценарий «${savedScen.title}» добавлен в список.`;
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
         // Reply options (quick answers) everywhere, except in eco mode
