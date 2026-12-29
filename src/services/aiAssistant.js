@@ -22,12 +22,12 @@ export const AI_PROVIDERS = {
   custom: { label: 'Свой (OpenAI-совместимый)', url: '', model: '', kind: 'openai' },
 };
 
-export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArtist', 'ratePost', 'lovePost', 'forget', 'unblock'];
+export const AI_ACTION_TYPES = ['more', 'like', 'dislike', 'block', 'favoriteArtist', 'ratePost', 'lovePost', 'forget', 'unblock', 'clearLoved', 'restoreLoved'];
 
 const SYSTEM = `Ты мини-помощник в приложении-браузере артов (booru). Помогаешь настроить рекомендации пользователя по тегам.
 Отвечай по-русски, развёрнуто и тепло: объясняй свои выводы и действия несколькими абзацами (если пользователь не просит коротко). Действий в "actions" не больше 12, чтобы ответ не обрезался. Всегда отвечай ТОЛЬКО одним JSON-объектом без пояснений вокруг:
-{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost|forget|unblock","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"],"rules":["постоянное правило пользователя"],"show":[{"tags":"теги booru через пробел","n":1}],"search":"теги booru через пробел","next":["подсказка"],"options":["вариант ответа пользователя, до 8 слов"],"authors":["имя автора как в booru, если уверен, иначе пусто"]}
-Типы действий: more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые (не «обожаю»), forget = убрать тег из списков «нравится / не нравится / очень нравится» и из любимых авторов, unblock = убрать тег из чёрного списка, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен), lovePost = запомнить ТЕКУЩИЙ арт целиком как любимый (когда пользователь говорит, что этот арт ему очень нравится; tag не нужен).
+{"say":"текст для пользователя","actions":[{"type":"more|like|dislike|block|favoriteArtist|ratePost|lovePost|forget|unblock|clearLoved|restoreLoved","tag":"тег_в_формате_booru","value":1}],"ask":[{"tag":"тег","explain":"что это за тег, 1 предложение"}],"remember":["короткая заметка о долгосрочном вкусе"],"rules":["постоянное правило пользователя"],"show":[{"tags":"теги booru через пробел","n":1}],"search":"теги booru через пробел","next":["подсказка"],"options":["вариант ответа пользователя, до 8 слов"],"authors":["имя автора как в booru, если уверен, иначе пусто"]}
+Типы действий: clearLoved = удалить все запомненные арты (копия сохраняется), restoreLoved = вернуть запомненные арты из этой копии (когда пользователь просит «добавь снова»), more = очень нравится (сильно чаще), like = нравится, dislike = не нравится (реже), block = полностью скрывать, favoriteArtist = добавить автора в любимые (не «обожаю»), forget = убрать тег из списков «нравится / не нравится / очень нравится» и из любимых авторов, unblock = убрать тег из чёрного списка, ratePost = оценить текущий арт (value 1 нравится, -1 не нравится; tag не нужен), lovePost = запомнить ТЕКУЩИЙ арт целиком как любимый (когда пользователь говорит, что этот арт ему очень нравится; tag не нужен).
 Тон: всегда добрый и поддерживающий. Не осуждай вкусы, темы и выбор пользователя, не читай мораль, не стыди; если арт нравится, порадуйся вместе с ним.
 Используй только теги из списка тегов арта или те, что пользователь назвал сам. Не придумывай действий, о которых не просили. Ты можешь просто болтать с пользователем (об артах, вкусах, чём угодно по теме): тогда отвечай в "say", а "actions" и "ask" оставляй пустыми. Если приложена картинка арта, смотри на неё как обычный человек: что происходит, кто и как изображён, одежда, обстановка, настроение, цвета; не пересказывай теги, а описывай увиденное. "ask" — вопросы пользователю «нравится ли тег?» (до 3 штук), только если уместно; иначе пустой список. "remember" — только если пользователь сказал что-то о своём вкусе надолго (не про этот арт); иначе пустой список. "rules" — если пользователь дал указание на будущее («если я спрашиваю…, то…», «всегда…», «запоминай…», «никогда…»): запиши правило своими словами одной фразой, ничего не теряя; такие правила сохраняются и показываются тебе в каждом запросе, выполняй их всегда сам, без напоминаний (с нужными actions, например lovePost и favoriteArtist). Иначе пустой список. "show" — если по ситуации уместно показать пользователю арт, гиф или видео (например, к шутке или в ответ на «покажи»): 1-3 объекта с booru-тегами (английские, через пробел, 1-3 тега; для гифов добавь animated или filetype:gif; для видео — video). В "say" коротко скажи, что показываешь. Если показывать нечего, оставь пустой список. Приложение само найдёт арты и покажет их в полном размере. "search" — если пользователь словами описал, какие арты хочет найти: переведи в 1-6 английских booru-тегов (без рейтинга и чёрного списка, их добавит приложение); иначе пустая строка. "next" — 2-3 очень коротких (до 4 слов) варианта следующего шага пользователя («найти ещё такие», «скрыть этот тег»); иначе пустой список.`;
 
@@ -77,8 +77,8 @@ export function parseAiReply(text) {
   const rawActions = Array.isArray(obj.actions) ? obj.actions : [];
   const configActions = rawActions.filter(a => a && CONFIG_TYPES.includes(a.type)).map(normalizeConfigAction).filter(Boolean).slice(0, 8);
   const actions = rawActions
-    .filter(a => a && AI_ACTION_TYPES.includes(a.type) && (a.type === 'ratePost' || a.type === 'lovePost' || (typeof a.tag === 'string' && a.tag.trim())))
-    .map(a => ({ type: a.type, tag: (a.type === 'ratePost' || a.type === 'lovePost') ? '' : a.tag.trim().toLowerCase().replace(/\s+/g, '_'), value: a.value === -1 ? -1 : 1 }))
+    .filter(a => a && AI_ACTION_TYPES.includes(a.type) && (['ratePost', 'lovePost', 'clearLoved', 'restoreLoved'].includes(a.type) || (typeof a.tag === 'string' && a.tag.trim())))
+    .map(a => ({ type: a.type, tag: (['ratePost', 'lovePost', 'clearLoved', 'restoreLoved'].includes(a.type)) ? '' : a.tag.trim().toLowerCase().replace(/\s+/g, '_'), value: a.value === -1 ? -1 : 1 }))
     .slice(0, 30)
     .concat(configActions);
   const ask = (Array.isArray(obj.ask) ? obj.ask : [])
@@ -265,11 +265,14 @@ export function applyAiActions(prefs, actions, blacklist = []) {
   const black = [...blacklist];
   let ratePost = 0;
   let lovePost = false;
+  let clearLoved = false, restoreLoved = false;
   const unblock = [];
   const summary = [];
   for (const a of actions) {
     if (CONFIG_TYPES.includes(a.type)) continue;
     if (a.type === 'lovePost') { lovePost = true; summary.push('арт запомнен'); continue; }
+    if (a.type === 'clearLoved') { clearLoved = true; summary.push('запомненные арты удалены (копия сохранена)'); continue; }
+    if (a.type === 'restoreLoved') { restoreLoved = true; summary.push('запомненные арты возвращены'); continue; }
     if (a.type === 'ratePost') { ratePost = a.value; summary.push(a.value > 0 ? 'арт: нравится' : 'арт: не нравится'); continue; }
     if (a.type === 'forget') {
       const without = arr => (arr || []).filter(t => t !== a.tag);
@@ -286,7 +289,7 @@ export function applyAiActions(prefs, actions, blacklist = []) {
     if (a.type === 'block' && !black.includes(a.tag)) black.push(a.tag);
     summary.push(`${a.tag}: ${{ more: 'очень нравится', like: 'нравится', dislike: 'не нравится', block: 'блок' }[a.type]}`);
   }
-  return { prefs: { ...cur, favoriteArtists }, blacklist: black.filter(t => !unblock.includes(t)), unblock, ratePost, lovePost, summary };
+  return { prefs: { ...cur, favoriteArtists }, blacklist: black.filter(t => !unblock.includes(t)), unblock, ratePost, lovePost, clearLoved, restoreLoved, summary };
 }
 
 /** Answers to "do you like tag X?" mapped to actions. "sometimes" changes nothing. */

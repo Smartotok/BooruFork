@@ -222,7 +222,7 @@ import { postKey } from '../services/postKey';
 import { previewUrl, loadSmallImage, compareCandidates } from '../services/aiTaste';
 import { loadPostFrames } from '../services/mediaFrames';
 import { mediaKind } from '../services/mediaKinds';
-import { addLoved, removeLoved, loadLoved } from '../services/lovedArts';
+import { addLoved, removeLoved, loadLoved, clearLovedWithBackup, restoreLovedFromBackup } from '../services/lovedArts';
 import { COMMAND_ROUTES, DANGER_COMMANDS } from '../services/aiSettings';
 import { setNoveltyId, setCustom } from '../services/feedNovelty';
 import { setUiVersion } from '../services/uiVersion';
@@ -306,6 +306,8 @@ export default {
       await StorageService.storePreferences(res.prefs);
       res.blacklist.forEach(t => settings.addBlacklistTag(t));
       for (const t of res.unblock || []) { const i = settings.blacklistTags.indexOf(t); if (i >= 0) settings.removeBlacklistTag(i); }
+      if (res.clearLoved) { clearLovedWithBackup(); this.loved = loadLoved(); }
+      if (res.restoreLoved) { restoreLovedFromBackup(); this.loved = loadLoved(); }
       if (res.lovePost && this.post) {
         addLoved(this.post, this.lastUserText());
         this.loved = loadLoved();

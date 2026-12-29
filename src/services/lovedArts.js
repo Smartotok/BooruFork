@@ -36,6 +36,27 @@ export function addLoved(post, note = '') {
 
 export function removeLoved(key) { save(loadLoved().filter(x => x.key !== key)); }
 
+// Copy kept by «удали все запомненные» so the AI (or the user) can bring them back.
+const BACKUP_KEY = () => profileKey('booru-ai-loved-backup');
+export function clearLovedWithBackup() {
+  const list = loadLoved();
+  if (!list.length) return 0;
+  try { localStorage.setItem(BACKUP_KEY(), JSON.stringify(list)); } catch { /* ignore */ }
+  save([]);
+  return list.length;
+}
+/** Puts the backed-up arts back (no duplicates). Returns how many came back. */
+export function restoreLovedFromBackup() {
+  let backup = [];
+  try { backup = JSON.parse(localStorage.getItem(BACKUP_KEY()) || '[]'); } catch { backup = []; }
+  if (!Array.isArray(backup) || !backup.length) return 0;
+  const list = loadLoved();
+  const have = new Set(list.map(x => x.key));
+  const back = backup.filter(x => x && x.key && !have.has(x.key));
+  save([...list, ...back]);
+  return back.length;
+}
+
 /** Text for the AI: the most recent loved arts, one line each. */
 export function describeLoved(list = loadLoved(), max = 12) {
   return list.slice(-max).map(x => `- #${x.id}${x.artist ? ` от ${x.artist}` : ''}${x.character ? `, персонажи: ${x.character}` : ''}${x.tags ? `, теги: ${x.tags}` : ''}${x.note ? ` («${x.note}»)` : ''}`).join('\n');
