@@ -72,6 +72,23 @@ export const TIME_CHIPS = [
 ];
 export function timeMessage(text) { return `Прошло время: ${text}. Учти это в сцене: еда, усталость, новости, состояние персонажа.`; }
 
+// Chronicle: chapters written by the AI from the scene, kept per chat
+const CHRON_KEY = () => profileKey('booru-ai-chronicle');
+export function loadChronicle() {
+  try { const l = JSON.parse(localStorage.getItem(CHRON_KEY()) || '[]'); return Array.isArray(l) ? l.filter(c => c && c.id && c.text) : []; } catch { return []; }
+}
+export function addChapter(text) {
+  const c = { id: 'c' + Date.now().toString(36), at: Date.now(), text: String(text || '').slice(0, 3000) };
+  try { localStorage.setItem(CHRON_KEY(), JSON.stringify([...loadChronicle(), c].slice(-30))); } catch { /* ignore */ }
+  return c;
+}
+export function removeChapter(id) { try { localStorage.setItem(CHRON_KEY(), JSON.stringify(loadChronicle().filter(c => c.id !== id))); } catch { /* ignore */ } }
+export const CHRONICLE_SYSTEM = 'Ты летописец ролевой истории. По конспекту сцены и последним репликам напиши одну главу летописи по-русски: 150–250 слов, от третьего лица, в литературном стиле, без списков и без обращения к читателю. Не добавляй события, которых не было.';
+export const GAME_PROMPTS = {
+  riddle: 'Загадай мне загадку по текущей сцене. Ответ не раскрывай, пока я сам не попрошу или не напишу «сдаюсь». Подсказки давай по одной, по моему запросу.',
+  guess: 'Давай сыграем: ты придумываешь персонажа и даёшь подсказки по одной за ход (внешность, характер, привычка). Не называй имя, пока я не напишу «сдаюсь». Первую подсказку дай сейчас.',
+};
+
 // Scene change chips
 export const SCENE_CHIPS = [
   { id: 'night', label: '🌙 ночь', text: 'ночь' },

@@ -197,6 +197,16 @@
                 <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy" @click="rollDice">🎲 d20</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="scenOpen = !scenOpen">🎬 Сценарии</button>
               </div>
+              <div class="flex flex-wrap gap-2 text-xs items-center">
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter">{{ chronBusy ? 'Пишу главу…' : '📖 Глава летописи' }}</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('riddle')">🧩 Загадка</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('guess')">🕵 Угадай персонажа</button>
+              </div>
+              <div v-if="chronOpen" class="space-y-2">
+                <div v-for="c in chronicle" :key="c.id" class="text-xs bg-gray-900 rounded p-2 whitespace-pre-wrap"><div class="flex justify-end"><button class="text-red-400" @click="dropChapter(c)">✕</button></div>{{ c.text }}</div>
+                <p v-if="!chronicle.length" class="text-xs text-gray-500">Пока пусто. Нажмите «📖 Глава летописи» после нескольких реплик.</p>
+              </div>
               <div v-if="rpNote" class="text-xs bg-amber-900 rounded p-2 flex items-start gap-2"><span class="flex-1">📜 {{ rpNote }}</span><button class="px-1" @click="dismissNote">✕</button></div>
               <div class="flex flex-wrap gap-2 text-xs items-center">
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="savePoint">💾 Точка</button>
@@ -286,8 +296,8 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
-import { loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadChronicle, addChapter, removeChapter, CHRONICLE_SYSTEM, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
 import { toggleFavoriteArtist } from '../services/tagActions.js';
@@ -303,7 +313,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     shownBoxes() { return this.activeTag ? this.boxes.filter(b => b.tag === this.activeTag) : this.boxes; },
@@ -534,6 +544,20 @@ export default {
     },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
+    game(kind) { this.send(GAME_PROMPTS[kind]); },
+    async writeChapter() {
+      if (this.chronBusy || this.busy || !this.messages.length) return;
+      this.chronBusy = true; this.error = '';
+      try {
+        const hist = this.messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
+        const sys = CHRONICLE_SYSTEM + (loadScene() ? '\n\nКонспект сцены:\n' + loadScene() : '');
+        const text = String(await callAi(this.cfg, sys, [...hist, { role: 'user', content: 'Напиши главу летописи по этой сцене.' }], '', 700) || '').trim();
+        if (!text) throw new Error('ИИ ответил пустым текстом.');
+        addChapter(text); this.chronicle = loadChronicle(); this.chronOpen = true;
+      } catch (e) { this.error = 'Не получилось написать главу: ' + (e && e.message ? e.message : 'ошибка'); }
+      this.chronBusy = false;
+    },
+    dropChapter(c) { if (!window.confirm('Удалить главу?')) return; removeChapter(c.id); this.chronicle = loadChronicle(); },
     async checkMsg(i) {
       const m = this.messages[i];
       if (!m || m.checking) return;
