@@ -96,7 +96,15 @@
           <label class="flex items-center justify-between text-sm"><span>Тон ответов: {{ tones[rpPrefs.tone - 1] }}</span><input v-model.number="rpPrefs.tone" type="range" min="1" max="5" class="w-32" @change="savePrefsNow" /></label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.endings" type="checkbox" @change="savePrefsNow" /> Предлагать концовки, когда сцена подходит к развязке</label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.dialogOnly" type="checkbox" @change="savePrefsNow" /> Только реплики, без описаний обстановки</label>
-          <div><div class="text-xs text-gray-400 mb-1">Кнопки в чате РП (снимите галочку, чтобы скрыть)</div><div class="grid grid-cols-1 gap-1"><label v-for="g in btnGroups" :key="g.id" class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="!rpHidden.includes(g.id)" @change="toggleGroup(g.id, $event.target.checked)" /> {{ g.label }}</label></div></div>
+          <div class="rounded-xl bg-gray-800 overflow-hidden">
+            <button class="w-full flex items-center justify-between px-3 py-2 text-xs uppercase tracking-wide text-gray-400" @click="btnOpen = !btnOpen"><span>Кнопки в чате РП</span><span>{{ btnOpen ? '▾' : '▸' }}</span></button>
+            <div v-if="btnOpen" class="px-3 pb-2 space-y-1">
+              <label v-for="g in btnGroups" :key="g.id" class="flex items-center justify-between gap-3 py-1 text-sm">
+                <span>{{ g.label }}</span>
+                <input type="checkbox" class="rp-switch" :checked="!rpHidden.includes(g.id)" @change="toggleGroup(g.id, $event.target.checked)" />
+              </label>
+            </div>
+          </div>
           <div><div class="text-xs text-gray-400 mb-1">Словарь имён и мест (ИИ дописывает сам, можно править)</div><textarea v-model="dict" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Ханна — подруга героя
 Таверна «Серый кот» — место встреч" @change="saveDictNow"></textarea></div>
           <div class="grid grid-cols-1 gap-2 text-sm">
@@ -274,7 +282,7 @@ export default {
       quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
-      shortOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } })(), rpPrefs: loadRpPrefs(), dict: loadDict(), btnGroups: RP_BUTTON_GROUPS, rpHidden: loadRpHidden(), locDraft: '', speeches: RP_SPEECH, genres: RP_GENRES, tones: RP_TONES, rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
+      shortOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } })(), rpPrefs: loadRpPrefs(), dict: loadDict(), btnGroups: RP_BUTTON_GROUPS, rpHidden: loadRpHidden(), btnOpen: false, locDraft: '', speeches: RP_SPEECH, genres: RP_GENRES, tones: RP_TONES, rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false,

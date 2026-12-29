@@ -164,3 +164,9 @@ html.ui-tt.tt-light .bf-nav { background: #fff !important; }
 
 /* TikTok mode: no outline around action buttons (Profile > Settings > UI) */
 html.ui-tt.tt-noring .feed-actions > button { border: 0 !important; outline: none !important; box-shadow: none !important; }
+
+/* Toggle switch in the style of the feed settings (pink to purple when on) */
+input.rp-switch { appearance: none; -webkit-appearance: none; width: 44px; height: 24px; border-radius: 9999px; background: #4b5563; position: relative; flex-shrink: 0; cursor: pointer; transition: background 0.2s; }
+input.rp-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 9999px; background: #fff; transition: transform 0.2s; }
+input.rp-switch:checked { background: linear-gradient(90deg, #db2777, #9333ea); }
+input.rp-switch:checked::after { transform: translateX(20px); }
