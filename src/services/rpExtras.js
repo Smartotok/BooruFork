@@ -42,10 +42,10 @@ export const D20_LINE = 'Если пользователь пишет «Брос
 // Inventory and character state (kept per chat, updated by the AI)
 const STATE_KEY = () => profileKey('booru-ai-rp-state');
 export function loadRpState() {
-  try { const o = JSON.parse(localStorage.getItem(STATE_KEY()) || 'null'); return o && typeof o === 'object' ? { status: String(o.status || ''), inv: Array.isArray(o.inv) ? o.inv.map(String) : [], present: Array.isArray(o.present) ? o.present.map(String) : [] } : { status: '', inv: [], present: [] }; } catch { return { status: '', inv: [], present: [] }; }
+  try { const o = JSON.parse(localStorage.getItem(STATE_KEY()) || 'null'); return o && typeof o === 'object' ? { status: String(o.status || ''), inv: Array.isArray(o.inv) ? o.inv.map(String) : [], present: Array.isArray(o.present) ? o.present.map(String) : [], clock: String(o.clock || ''), goals: String(o.goals || '') } : { status: '', inv: [], present: [], clock: '', goals: '' }; } catch { return { status: '', inv: [], present: [], clock: '', goals: '' }; }
 }
-export function saveRpState(st) { try { localStorage.setItem(STATE_KEY(), JSON.stringify({ status: String(st.status || '').slice(0, 160), inv: (st.inv || []).slice(0, 30).map(x => String(x).slice(0, 60)), present: (st.present || []).slice(0, 12).map(x => String(x).slice(0, 80)) })); } catch { /* ignore */ } }
-export function stateLine(st) { return `Состояние персонажа: ${st.status || 'не задано'}. Инвентарь: ${st.inv.length ? st.inv.join(', ') : 'пусто'}. Кто в сцене: ${(st.present || []).length ? st.present.join(', ') : 'не задано'}. В JSON добавь поле "state": {"status":"состояние персонажа одной фразой","inv":["предметы сейчас"],"present":["персонажи в сцене с краткой ролью, например «Ханна — подруга»"]}, если что-то изменилось; иначе не добавляй.`; }
+export function saveRpState(st) { try { localStorage.setItem(STATE_KEY(), JSON.stringify({ status: String(st.status || '').slice(0, 160), inv: (st.inv || []).slice(0, 30).map(x => String(x).slice(0, 60)), present: (st.present || []).slice(0, 12).map(x => String(x).slice(0, 80)), clock: String(st.clock || '').slice(0, 60), goals: String(st.goals || '').slice(0, 160) })); } catch { /* ignore */ } }
+export function stateLine(st) { return `Состояние персонажа: ${st.status || 'не задано'}. Инвентарь: ${st.inv.length ? st.inv.join(', ') : 'пусто'}. Кто в сцене: ${(st.present || []).length ? st.present.join(', ') : 'не задано'}. Игровое время: ${st.clock || 'не задано'}. Цели персонажа: ${st.goals || 'не заданы'}. В JSON добавь поле "state": {"status":"состояние персонажа одной фразой","inv":["предметы сейчас"],"present":["персонажи в сцене с краткой ролью"],"clock":"игровое время, например «день 2, вечер»","goals":"главная цель персонажа сейчас"}, если что-то изменилось; иначе не добавляй.`; }
 
 // Save points: snapshots of the chat that can be restored
 const SAVES_KEY = () => profileKey('booru-ai-rp-saves');
@@ -112,8 +112,15 @@ export function loadRpPrefs() {
       dialogOnly: !!o.dialogOnly,
       speech: RP_SPEECH.some(x => x.id === o.speech) ? o.speech : '',
       taboo: String(o.taboo || '').slice(0, 200),
+      thoughts: !!o.thoughts,
+      userName: String(o.userName || '').trim().slice(0, 40),
+      pov: o.pov === 'first' || o.pov === 'third' ? o.pov : '',
+      partner: String(o.partner || '').slice(0, 800),
+      authorNote: String(o.authorNote || '').slice(0, 600),
+      idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
+      checkEveryH: [0, 1, 6, 24].includes(o.checkEveryH) ? o.checkEveryH : 0,
     };
-  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '', taboo: '' }; }
+  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '', taboo: '', thoughts: false, userName: '', pov: '', partner: '', authorNote: '', idleMin: 0, checkEveryH: 0 }; }
 }
 export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.stringify(p)); } catch { /* ignore */ } }
 export function rpPrefsLines(p) {
@@ -122,6 +129,14 @@ export function rpPrefsLines(p) {
   out.push(`Тон ответов: ${RP_TONES[p.tone - 1]}.`);
   const sp = RP_SPEECH.find(x => x.id === p.speech);
   if (sp && sp.line) out.push(sp.line);
+  if (p.userName) out.push(`Обращайся к пользователю по имени: ${p.userName}.`);
+  if (p.pov === 'first') out.push('Рассказывай от первого лица персонажа.');
+  if (p.pov === 'third') out.push('Описания ведутся от третьего лица.');
+  if (p.thoughts) out.push('Мысли персонажа пиши в круглых скобках отдельно от реплик.');
+  if (p.partner) out.push(`В сцене также участвует второй персонаж, которого тоже играешь: ${p.partner}`);
+  if (p.authorNote) out.push(`Заметки автора (учитывай при ответах): ${p.authorNote}`);
+  const dict = loadDict();
+  if (dict) out.push(`Словарь имён и мест (держись этих написаний): ${dict}`);
   if (p.taboo) out.push(`Не затрагивай в сцене и не вводи без моего запроса: ${p.taboo}.`);
   if (p.dialogOnly) out.push('Пиши только реплики персонажа, без описаний обстановки и действий.');
   if (p.endings) out.push('Когда сцена подходит к развязке, предложи концовку в "options", начав вариант с «Финал:».');
@@ -133,6 +148,17 @@ const CHOICE_KEY = () => profileKey('booru-ai-rp-choices');
 export function loadChoices() { try { const l = JSON.parse(localStorage.getItem(CHOICE_KEY()) || '[]'); return Array.isArray(l) ? l.map(String) : []; } catch { return []; } }
 export function addChoice(text) { try { localStorage.setItem(CHOICE_KEY(), JSON.stringify([...loadChoices(), String(text).slice(0, 120)].slice(-20))); } catch { /* ignore */ } }
 export function choicesLine() { const c = loadChoices(); return c.length ? `Прошлые выборы пользователя из предложенных вариантов (учитывай их характер и последствия): ${c.join(' | ')}` : ''; }
+
+// Name and place dictionary, made by the AI from the chat
+const DICT_KEY = () => profileKey('booru-ai-rp-dict');
+export function loadDict() { try { return localStorage.getItem(DICT_KEY()) || ''; } catch { return ''; } }
+export function saveDict(t) { try { localStorage.setItem(DICT_KEY(), String(t || '').slice(0, 1500)); } catch { /* ignore */ } }
+export const DICT_SYSTEM = 'Выпиши из переписки имена персонажей и названия мест, которые в ней встречаются. По одной строке: «Имя — кто или что». Только то, что есть в тексте, ничего не выдумывай. Не больше 20 строк.';
+
+// When the card was last checked against the replies
+const CARDCHECK_KEY = () => profileKey('booru-ai-card-check-at');
+export function cardCheckAt() { try { return Number(localStorage.getItem(CARDCHECK_KEY())) || 0; } catch { return 0; } }
+export function setCardCheckAt(t) { try { localStorage.setItem(CARDCHECK_KEY(), String(t)); } catch { /* ignore */ } }
 
 // Scene change chips
 export const SCENE_CHIPS = [
@@ -179,7 +205,7 @@ export function parseRpExtras(raw) {
   const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
   const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
   const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
-  const state = obj.state && typeof obj.state === 'object' ? { status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [] } : null;
+  const state = obj.state && typeof obj.state === 'object' ? { status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [], clock: String(obj.state.clock || ''), goals: String(obj.state.goals || '') } : null;
   const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '';
   return { rel, scenario, state, note };
 }

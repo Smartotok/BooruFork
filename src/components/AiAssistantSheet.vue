@@ -190,6 +190,8 @@
             <div v-if="ui.rpOnly" class="mb-2 space-y-2">
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="px-2 py-1 rounded bg-gray-800">❤ {{ rel }}/100</span>
+                <span v-if="rpState.clock" class="px-2 py-1 rounded bg-gray-800">🕰 {{ rpState.clock }}</span>
+                <span v-if="rpState.goals" class="px-2 py-1 rounded bg-gray-800">🎯 {{ rpState.goals }}</span>
                 <span v-if="rpState.present && rpState.present.length" class="px-2 py-1 rounded bg-gray-800">👥 {{ rpState.present.join(' · ') }}</span>
                 <span v-if="rpState.status || rpState.inv.length" class="px-2 py-1 rounded bg-gray-800">🎒 {{ rpState.status || '—' }}<span v-if="rpState.inv.length"> · {{ rpState.inv.join(', ') }}</span></span>
                 <select :value="rpLen" class="bg-gray-800 rounded px-2 py-1" @change="setLen($event.target.value)">
@@ -204,6 +206,7 @@
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('chapter')">{{ chronBusy ? 'Пишу…' : '📖 Глава летописи' }}</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('diary')">📔 Запись в дневник</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy || dictBusy" @click="updateDict">📚 Словарь</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="recap">📜 Перескажи</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="turningPoint">⚑ Поворот</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="stuck">🧭 Тупик</button>
@@ -308,6 +311,7 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
+import { loadDict, saveDict, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
 import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
@@ -334,7 +338,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
@@ -367,7 +371,10 @@ export default {
     marking() { this.toBottom(); },
     setup() { this.toBottom(); },
   },
+  beforeUnmount() { if (this.idleTimer) clearInterval(this.idleTimer); },
   mounted() {
+    this.idleTimer = setInterval(() => this.idleTick(), 60000);
+    this.cardCheckTick();
     this.archived = loadArchive();
     // Quick reply options survive leaving and reopening the chat, while they are still the last thing said
     { const li = this.lastAssistant; if (li >= 0 && li === this.messages.length - 1 && !this.eco && Array.isArray(this.messages[li].options)) this.options = this.messages[li].options; }
@@ -575,6 +582,39 @@ export default {
     },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
+    idleTick() {
+      const p = this.rpPrefs;
+      if (!this.ui.rpOnly || !p.idleMin || this.busy || this.chronBusy || !this.messages.length) return;
+      if (this.messages[this.messages.length - 1].role !== 'assistant') return;
+      if (Date.now() - this.lastUserAt < p.idleMin * 60000) return;
+      this.send('(Тишина: пользователь молчит. Продолжи сцену сам: персонаж делает или говорит что-то.)');
+    },
+    async cardCheckTick() {
+      const p = this.rpPrefs;
+      if (!this.ui.rpOnly || !p.checkEveryH || !this.cfg.key) return;
+      const now = Date.now();
+      if (now - cardCheckAt() < p.checkEveryH * 3600000) return;
+      const card = this.ui.card || {};
+      const text = ['name', 'look', 'character', 'speech', 'callMe', 'limits'].map(k => card[k]).filter(Boolean).join('\n');
+      const lastA = [...this.messages].reverse().find(m => m.role === 'assistant' && !m.check && !m.compare);
+      if (!text || !lastA) return;
+      setCardCheckAt(now);
+      const res = await checkReply(this.cfg, ['Карточка персонажа:\n' + text], lastA.text);
+      this.messages.push({ role: 'assistant', text: res.ok ? '🗂 Проверка карточки: ' + res.text : '🗂 Проверка карточки не удалась: ' + res.error, check: true });
+      saveChat(this.messages);
+    },
+    async updateDict() {
+      if (this.dictBusy || this.busy) return;
+      this.dictBusy = true; this.error = '';
+      try {
+        const hist = this.messages.slice(-40).map(m => ({ role: m.role, content: m.text }));
+        const t = String(await callAi(this.cfg, DICT_SYSTEM, [...hist, { role: 'user', content: 'Составь словарь.' }], '', 500) || '').trim();
+        if (!t) throw new Error('ИИ ответил пустым текстом.');
+        saveDict(t);
+        this.messages.push({ role: 'assistant', text: '📚 Словарь обновлён:\n' + t, check: true }); saveChat(this.messages);
+      } catch (e) { this.error = 'Словарь: ' + (e && e.message ? e.message : 'ошибка'); }
+      this.dictBusy = false;
+    },
     game(kind) { this.send(GAME_PROMPTS[kind]); },
     goLocation(l) { this.send('Переход в локацию: ' + l + '. Опиши место и что в нём происходит.'); },
     async writeChapter(kind = 'chapter') {
@@ -783,6 +823,7 @@ export default {
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
       { const la = this.messages[this.lastAssistant()]; if (this.ui.rpOnly && la && Array.isArray(la.options) && la.options.includes(t)) addChoice(t); }
+      this.lastUserAt = Date.now();
       const msg = { role: 'user', text: t, shown };
       if (opts.thumb) msg.art = opts.thumb;
       else if (this.cfg.vision && this.post && !image) msg.art = this.thumb(this.post);
@@ -799,7 +840,11 @@ export default {
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: (opts.talk || !NEEDS_APP.test(t)) ? '' : describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
         const ex = this.ui.rpOnly ? parseRpExtras(raw) : { rel: 0, scenario: null };
-        if (ex.state) { this.rpState = ex.state; saveRpState(ex.state); }
+        if (ex.state) {
+          const old = this.rpState;
+          this.rpState = { status: ex.state.status || old.status, inv: ex.state.inv.length ? ex.state.inv : old.inv, present: ex.state.present.length ? ex.state.present : old.present, clock: ex.state.clock || old.clock, goals: ex.state.goals || old.goals };
+          saveRpState(this.rpState);
+        }
         if (ex.note) { this.rpNote = ex.note; saveRpNote(ex.note); }
         if (ex.rel) { this.rel = Math.min(100, Math.max(0, this.rel + ex.rel)); saveRel(this.rel); }
         const savedScen = ex.scenario ? saveScenario(ex.scenario) : null;
