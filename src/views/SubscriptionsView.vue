@@ -10,15 +10,20 @@
     </div>
     <p v-if="!authors.length && loaded" class="px-4 text-sm text-gray-400">Пока нет подписок. Нажмите «+ Подписаться» у автора в ленте.</p>
     <p v-if="error" class="px-4 text-sm text-amber-300">{{ error }}</p>
-    <div v-for="p in posts" :key="p.source + '|' + p.id" class="mb-4">
-      <img :src="p.sample_url || p.preview_file_url || p.file_url" class="w-full max-h-[55vh] object-contain bg-gray-900" loading="lazy" />
-      <div class="px-4 py-2 text-sm">
-        <span class="text-pink-300">{{ artistOf(p) }}</span>
-        <span class="text-gray-400"> · ★ {{ p.score ?? 0 }}</span>
+    <!-- One art per screen, swiped like the feed: a snap list in its own scroll box -->
+    <div ref="list" class="snap-y snap-mandatory overflow-y-auto overscroll-contain" style="height: calc(100dvh - 3.5rem)" @scroll.passive="onListScroll">
+      <div v-for="p in posts" :key="p.source + '|' + p.id" class="snap-start flex flex-col items-center justify-center px-2" style="height: calc(100dvh - 3.5rem)">
+        <img :src="p.sample_url || p.preview_file_url || p.file_url" class="max-w-full max-h-[74%] object-contain bg-gray-900 rounded-lg" loading="lazy" />
+        <div class="px-4 py-2 text-sm text-center">
+          <span class="text-pink-300">{{ artistOf(p) }}</span>
+          <span class="text-gray-400"> · ★ {{ p.score ?? 0 }}</span>
+        </div>
+      </div>
+      <div class="snap-start flex items-center justify-center" style="height: calc(100dvh - 3.5rem)">
+        <p v-if="loading" class="text-gray-400">Загрузка…</p>
+        <p v-else-if="done && posts.length" class="text-gray-500">Это все арты</p>
       </div>
     </div>
-    <p v-if="loading" class="text-center text-gray-400 py-4">Загрузка…</p>
-    <p v-if="done && posts.length" class="text-center text-gray-500 py-4">Это все арты</p>
   </div>
 </template>
 
@@ -39,14 +44,15 @@ export default {
       this.authors = (prefs.favoriteArtists || []).slice(0, 20);
     } catch { this.authors = []; }
     this.loaded = true;
-    window.addEventListener('scroll', this.onScroll, { passive: true });
     if (this.authors.length) this.loadMore();
   },
-  beforeUnmount() { window.removeEventListener('scroll', this.onScroll); },
+
   methods: {
     artistOf(p) { return String(p.tag_string_artist || '').trim().split(/\s+/)[0].replace(/_/g, ' '); },
-    onScroll() {
-      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 800) this.loadMore();
+    // The list scrolls inside its own box, so the check reads that box
+    onListScroll(e) {
+      const el = e.target;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 800) this.loadMore();
     },
     async loadMore() {
       if (this.loading || this.done || !this.authors.length) return;
