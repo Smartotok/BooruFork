@@ -273,7 +273,10 @@ export default {
     marking() { this.toBottom(); },
     setup() { this.toBottom(); },
   },
-  mounted() { this.toBottom(); setTimeout(() => this.toBottom(), 350); if (this.preset && this.cfg.key) this.send(this.preset, '', '', /^Сделай отчёт за неделю/.test(this.preset) ? { diary: true } : {}); },
+  mounted() {
+    // Quick reply options survive leaving and reopening the chat, while they are still the last thing said
+    { const li = this.lastAssistant; if (li >= 0 && li === this.messages.length - 1 && !this.eco && Array.isArray(this.messages[li].options)) this.options = this.messages[li].options; }
+    this.toBottom(); setTimeout(() => this.toBottom(), 350); if (this.preset && this.cfg.key) this.send(this.preset, '', '', /^Сделай отчёт за неделю/.test(this.preset) ? { diary: true } : {}); },
   methods: {
     toBottom() { this.$nextTick(() => { const el = this.$refs.log; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }); },
     refreshUsage() { this.usage = usageTotals(readUsage()); },
@@ -662,7 +665,7 @@ export default {
         if (savedRules.length) text2 += `\n\n📌 Правило запомнил навсегда: ${savedRules.join('; ')}`;
         const saved = addNotes(r.remember);
         if (saved.length) { this.notes = loadNotes(); text2 += `\n\n🧠 Запомнил: ${saved.join('; ')}`; }
-        this.messages.push({ role: 'assistant', text: text2, media, via: getVia() });
+        this.messages.push({ role: 'assistant', text: text2, media, via: getVia(), options: this.options });
         this.typeLast();
         this.asks = r.ask;
         this.refreshUsage();
