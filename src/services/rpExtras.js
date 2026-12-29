@@ -39,6 +39,14 @@ export function rollD20() {
 }
 export const D20_LINE = 'Если пользователь пишет «Бросок d20: N», учти результат честно: 1-5 — провал с последствием, 6-10 — частичный успех с осложнением, 11-15 — успех, 16-19 — хороший успех, 20 — отличный успех с бонусом. Опиши исход в сцене.';
 
+// Inventory and character state (kept per chat, updated by the AI)
+const STATE_KEY = () => profileKey('booru-ai-rp-state');
+export function loadRpState() {
+  try { const o = JSON.parse(localStorage.getItem(STATE_KEY()) || 'null'); return o && typeof o === 'object' ? { status: String(o.status || ''), inv: Array.isArray(o.inv) ? o.inv.map(String) : [] } : { status: '', inv: [] }; } catch { return { status: '', inv: [] }; }
+}
+export function saveRpState(st) { try { localStorage.setItem(STATE_KEY(), JSON.stringify({ status: String(st.status || '').slice(0, 160), inv: (st.inv || []).slice(0, 30).map(x => String(x).slice(0, 60)) })); } catch { /* ignore */ } }
+export function stateLine(st) { return `Состояние персонажа: ${st.status || 'не задано'}. Инвентарь: ${st.inv.length ? st.inv.join(', ') : 'пусто'}. В JSON добавь поле "state": {"status":"состояние персонажа одной фразой","inv":["предметы сейчас"]}, если оно изменилось; иначе не добавляй.`; }
+
 // Scene change chips
 export const SCENE_CHIPS = [
   { id: 'night', label: '🌙 ночь', text: 'ночь' },
@@ -80,9 +88,10 @@ export function parseRpExtras(raw) {
   const e = text.lastIndexOf('}');
   let obj = null;
   if (s >= 0 && e > s) { try { obj = JSON.parse(text.slice(s, e + 1)); } catch { obj = null; } }
-  if (!obj || typeof obj !== 'object') return { rel: 0, scenario: null };
+  if (!obj || typeof obj !== 'object') return { rel: 0, scenario: null, state: null };
   const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
   const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
   const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
-  return { rel, scenario };
+  const state = obj.state && typeof obj.state === 'object' ? { status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [] } : null;
+  return { rel, scenario, state };
 }
