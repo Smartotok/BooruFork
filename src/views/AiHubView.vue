@@ -61,10 +61,6 @@
           <span>Тихий режим<span class="block text-xs text-gray-400">ИИ не задаёт вопросов сам (например, «что не понравилось» после дизлайка).</span></span>
           <input type="checkbox" :checked="quietOn" @change="toggleQuiet($event.target.checked)" />
         </label>
-        <label class="flex items-center justify-between gap-3 text-sm bg-amber-900/30 rounded-xl p-3">
-          <span><b>Режим РП</b><span class="block text-xs text-gray-400">ИИ только играет роль: без настроек приложения, тегов и действий, все лишние кнопки скрыты</span></span>
-          <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
-        </label>
         <div>
           <div class="text-xs text-gray-400 mb-1">Сохранённые разговоры</div>
           <button class="mb-2 px-3 py-1.5 rounded-lg bg-gray-800 text-sm" @click="archiveNew">💾 Сохранить текущий и начать новый</button>
@@ -76,6 +72,21 @@
             <button class="px-2 py-1 rounded bg-red-900 text-xs" @click="removeSaved(a.id)">✕</button>
           </div>
         </div>
+        <label class="flex items-center justify-between text-sm">
+          <span>Память чата (сообщений)</span>
+          <select v-model.number="ui.memory" class="bg-black/30 rounded-lg px-2 py-1" @change="saveUiNow"><option v-for="n in memoryChoices" :key="n" :value="n">{{ n }}</option></select>
+        </label>
+      </section>
+
+      <section class="bf-card p-4 rounded-2xl space-y-3">
+        <div class="font-medium">🎭 Ролевая игра (РП)</div>
+          <label class="flex items-center justify-between gap-3 text-sm bg-amber-900/30 rounded-xl p-3">
+            <span><b>Режим РП</b><span class="block text-xs text-gray-400">ИИ только играет роль: без настроек приложения, тегов и действий, все лишние кнопки скрыты</span></span>
+            <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
+          </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3"><span>Привязанность по умолчанию<span class="block text-xs text-gray-400">{{ rel }}/100 — ИИ сдвигает её сам по ходу игры</span></span><input v-model.number="rel" type="range" min="0" max="100" class="w-32" @change="saveRelNow" /></label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3"><span>Длина ответа по умолчанию</span><select :value="rpLen" class="bg-black/30 rounded-lg px-2 py-1" @change="setLenNow($event.target.value)"><option v-for="l in rpLens" :key="l.id" :value="l.id">{{ l.label }}</option></select></label>
+        <div><div class="text-xs text-gray-400 mb-1">Стартовые сценарии (свои можно удалить)</div><div v-for="s in scenList" :key="s.id" class="flex items-center gap-2 text-sm bg-gray-800 rounded-lg px-3 py-2 mb-1"><span class="flex-1"><b>{{ s.title }}</b><span v-if="s.desc" class="text-gray-400"> — {{ s.desc }}</span></span><button v-if="!s.id.startsWith('b-')" class="text-red-400 px-1" @click="dropScenario(s)">✕</button></div><p class="text-[11px] text-gray-500">Попросите ИИ «создай сценарий …», и он добавит новый.</p></div>
         <div>
           <div class="text-xs text-gray-400 mb-1">Персонажи (у каждого своя карточка, сцена и чат)</div>
           <div class="flex flex-wrap gap-2">
@@ -129,10 +140,6 @@
           <div class="text-xs text-gray-400 mb-1">Роль ИИ (для отыгрыша). Пусто — обычный помощник</div>
           <textarea v-model="ui.role" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Ты — Лаймалиция, весёлая и дерзкая. Говоришь коротко, всегда в образе…" @change="saveUiNow"></textarea>
         </div>
-        <label class="flex items-center justify-between text-sm">
-          <span>Память чата (сообщений)</span>
-          <select v-model.number="ui.memory" class="bg-black/30 rounded-lg px-2 py-1" @change="saveUiNow"><option v-for="n in memoryChoices" :key="n" :value="n">{{ n }}</option></select>
-        </label>
       </section>
 
       <AiTasteNoteCard />
@@ -220,6 +227,7 @@ import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
 import { loadArchive, saveAndStartNew, openArchived, deleteArchived } from '../services/aiArchive';
 import { loadCardTemplates, saveCardTemplate, deleteCardTemplate, applyCardTemplate } from '../services/cardTemplates';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, allScenarios, deleteScenario } from '../services/rpExtras';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
 import { profileKey } from '../services/profileKey.js';
@@ -235,6 +243,7 @@ export default {
       quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
+      rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false,
@@ -313,6 +322,9 @@ export default {
     mood(m) { const t = String(m || '').trim(); if (!t) return; this.preset = `Хочу арты под настроение: ${t}. Подбери 3-6 английских booru-тегов под это настроение с учётом моих вкусов и правил, верни их в поле "search", а в "say" одной фразой скажи, что ищешь. Действий не делай.`; this.moodText = ''; this.sheet = true; },
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
+    saveRelNow() { saveRel(this.rel); },
+    setLenNow(id) { this.rpLen = id; saveRpLen(id); },
+    dropScenario(s) { if (!window.confirm('Удалить сценарий «' + s.title + '»?')) return; deleteScenario(s.id); this.scenList = allScenarios(); },
     refreshTemplates() { this.cardTemplates = loadCardTemplates(); this.cardTplId = ''; },
     saveTemplate() {
       const name = window.prompt('Название шаблона (например, «Тсундере»):', this.ui.card.name || '');
