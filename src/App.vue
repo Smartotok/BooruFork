@@ -630,10 +630,13 @@ export default {
     };
   },
   watch: {
-    '$route.name'(name) {
-      // First time a screen opens, show its one-line hint (if hints are on)
-      const h = hintFor(name);
-      if (h) { this.screenHint = h; setTimeout(() => { if (this.screenHint === h) this.screenHint = null; }, 9000); }
+    '$route.name': {
+      immediate: true,
+      handler(name) {
+        // First time a screen opens, show its one-line hint (if hints are on)
+        const h = hintFor(name);
+        if (h) { this.screenHint = h; setTimeout(() => { if (this.screenHint === h) this.screenHint = null; }, 9000); }
+      },
     },
     'deepDiveState.generation'() {
       // Split watch time at mode boundaries. A long dive must not become

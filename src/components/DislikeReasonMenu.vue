@@ -12,6 +12,7 @@
 
 <script>
 import { profileKey } from '../services/profileKey.js';
+import { capAuthorForReason } from '../services/authorCaps.js';
 
 const REASONS = [
   { id: 'other-style', label: 'Похоже на другое' },
@@ -26,12 +27,13 @@ export default {
   data() { return { REASONS }; },
   methods: {
     pick(r) {
-      // Reasons are logged per profile; they do not change the feed yet.
+      // Reasons are logged per profile; the two style reasons also cap the author in the feed.
       try {
         const key = profileKey('booru-dislike-reasons');
         const list = JSON.parse(localStorage.getItem(key) || '[]');
         list.push({ id: this.post && this.post.id, reason: r.id, at: Date.now() });
         localStorage.setItem(key, JSON.stringify(list.slice(-500)));
+        capAuthorForReason(this.post && this.post.tag_string_artist, r.id);
       } catch { /* the reason is optional */ }
       this.$emit('close');
     },

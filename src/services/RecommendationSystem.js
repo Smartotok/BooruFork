@@ -24,6 +24,7 @@ import { noveltyShares } from './feedNovelty.js';
 import { hasFavoriteTag } from './tagActions.js';
 import StorageService from './StorageService';
 import { filetypeTerm, postMatchesMedia } from './mediaKinds';
+import { loadAuthorCaps, passesAuthorCaps } from './authorCaps.js';
 import { whitelistMatches } from './whitelist';
 import { passesRules } from './tagRules';
 import { getAuthorPool } from './similarArtists';
@@ -413,6 +414,9 @@ class RecommendationSystem {
     // Safety net after the server's filetype: a video (or gif) never comes through when it is switched off
     const mt = media || useSettingsStore().mediaType;
     if (mt) allowed = step('тип файла', allowed, l => l.filter(post => postMatchesMedia(post, mt)));
+    // Authors capped by a dislike reason («похоже на другое» / «не мой стиль»)
+    const caps = loadAuthorCaps();
+    if (Object.keys(caps).length) allowed = step('ограничение автора', allowed, l => l.filter(post => passesAuthorCaps(post, caps)));
     if (this.hideChildPosts !== false) allowed = step('дочерние', allowed, l => l.filter(post => !post.parent_id));
     if (useSettingsStore().onlyFavoriteTags && this.favoriteTags && this.favoriteTags.length) allowed = step('не любимые теги', allowed, l => l.filter(post => hasFavoriteTag(post, this.favoriteTags)));
     if (this.minScore > 0) allowed = step('низкий счёт', allowed, l => l.filter(post => !Number.isFinite(Number(post.score)) || Number(post.score) >= this.minScore));
