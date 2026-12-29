@@ -221,7 +221,7 @@
             <div class="text-[11px] mb-1 flex flex-wrap gap-2" :class="cfg.dailyLimit && usage.today.req >= cfg.dailyLimit * 0.8 ? 'text-amber-300' : 'text-gray-500'">
               <span>Сегодня запросов: {{ usage.today.req }}{{ cfg.dailyLimit ? ' из ' + cfg.dailyLimit : '' }}</span>
               <span v-if="cfg.dailyLimit && usage.today.req >= cfg.dailyLimit * 0.8">— почти лимит</span>
-              <span v-if="draft.length > 800">— длинный запрос, ответ займёт больше времени и лимита</span>
+              <span v-if="draft.length > 200">— длинный запрос, ответ займёт больше времени и лимита</span>
             </div>
             <div v-if="cfg.backup && cfg.backup.key && messages.length && !busy" class="mb-2"><button class="px-3 py-1 rounded-full text-xs bg-gray-800" @click="compareLast">⚖ Сравнить с запасным ИИ</button></div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
