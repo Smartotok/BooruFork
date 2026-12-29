@@ -205,6 +205,13 @@
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('diary')">📔 Запись в дневник</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="recap">📜 Перескажи</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="turningPoint">⚑ Поворот</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="stuck">🧭 Тупик</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="hook">🪝 Крючок</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="tone('мрачнее')">🌑 мрачнее</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="tone('светлее')">🌤 светлее</button>
+                <button v-for="r in reactions" :key="r" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" @click="react(r)">{{ r }}</button>
+                <button v-for="s in sounds" :key="s" class="px-2 py-1 rounded-full bg-gray-900" @click="addSound(s)">{{ s }}</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('riddle')">🧩 Загадка</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('guess')">🕵 Угадай персонажа</button>
               </div>
@@ -327,7 +334,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
@@ -581,6 +588,17 @@ export default {
         addChapter(text, kind); this.chronicle = loadChronicle(); this.chronOpen = true;
       } catch (e) { this.error = 'Не получилось написать главу: ' + (e && e.message ? e.message : 'ошибка'); }
       this.chronBusy = false;
+    },
+    react(r) { this.send('(' + r + ')'); },
+    tone(t) { this.send('Сделай сцену ' + t + '. Опиши, как это меняет обстановку.'); },
+    stuck() { this.send('Я в тупике: предложи 3 варианта, что можно сделать дальше.'); },
+    hook() { const g = this.rpPrefs.genre; this.send('Предложи 3 сюжетных крючка' + (g ? ' в жанре: ' + g : '') + '.'); },
+    addSound(s) { this.draft = (this.draft ? this.draft + ' ' : '') + s; },
+    async turningPoint() {
+      await this.writeChapter('chapter');
+      const last = this.chronicle[this.chronicle.length - 1];
+      if (last && !last.star) toggleStar(last.id);
+      this.chronicle = loadChronicle();
     },
     starChapter(c) { toggleStar(c.id); this.chronicle = loadChronicle(); },
     recap() { this.send('Коротко перескажи, что произошло до этого момента, в 3–4 предложениях, от лица рассказчика.'); },

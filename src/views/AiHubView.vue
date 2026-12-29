@@ -96,6 +96,7 @@
           <label class="flex items-center justify-between text-sm"><span>Тон ответов: {{ tones[rpPrefs.tone - 1] }}</span><input v-model.number="rpPrefs.tone" type="range" min="1" max="5" class="w-32" @change="savePrefsNow" /></label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.endings" type="checkbox" @change="savePrefsNow" /> Предлагать концовки, когда сцена подходит к развязке</label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.dialogOnly" type="checkbox" @change="savePrefsNow" /> Только реплики, без описаний обстановки</label>
+          <div><div class="text-xs text-gray-400 mb-1">Чего не касаться в сцене</div><input v-model="rpPrefs.taboo" maxlength="200" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Например: без крови, без упоминания родителей" @change="savePrefsNow" /></div>
           <label class="flex items-center justify-between text-sm"><span>Стиль речи персонажа</span><select v-model="rpPrefs.speech" class="bg-black/30 rounded-lg px-2 py-1" @change="savePrefsNow"><option v-for="s in speeches" :key="s.id" :value="s.id">{{ s.label }}</option></select></label>
           <div><div class="text-xs text-gray-400 mb-1">Места (кнопки 📍 в чате)</div>
             <div class="flex flex-wrap gap-2"><span v-for="(l, li) in rpPrefs.locations" :key="li" class="inline-flex items-center rounded-full bg-gray-800 text-sm"><span class="px-3 py-1">{{ l }}</span><button class="pr-2 text-red-400" @click="dropLoc(li)">✕</button></span></div>

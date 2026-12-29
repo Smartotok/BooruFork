@@ -111,8 +111,9 @@ export function loadRpPrefs() {
       locations: Array.isArray(o.locations) ? o.locations.map(String).filter(Boolean).slice(0, 12) : [],
       dialogOnly: !!o.dialogOnly,
       speech: RP_SPEECH.some(x => x.id === o.speech) ? o.speech : '',
+      taboo: String(o.taboo || '').slice(0, 200),
     };
-  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '' }; }
+  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '', taboo: '' }; }
 }
 export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.stringify(p)); } catch { /* ignore */ } }
 export function rpPrefsLines(p) {
@@ -121,6 +122,7 @@ export function rpPrefsLines(p) {
   out.push(`Тон ответов: ${RP_TONES[p.tone - 1]}.`);
   const sp = RP_SPEECH.find(x => x.id === p.speech);
   if (sp && sp.line) out.push(sp.line);
+  if (p.taboo) out.push(`Не затрагивай в сцене и не вводи без моего запроса: ${p.taboo}.`);
   if (p.dialogOnly) out.push('Пиши только реплики персонажа, без описаний обстановки и действий.');
   if (p.endings) out.push('Когда сцена подходит к развязке, предложи концовку в "options", начав вариант с «Финал:».');
   return out.join('\n');
