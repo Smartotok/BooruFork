@@ -156,6 +156,8 @@
           <input v-model="ruleDraft" class="flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Новое правило" @keyup.enter="addRule" />
           <button class="px-3 rounded-lg bg-fuchsia-600" @click="addRule">+</button>
         </div>
+        <button class="px-3 py-1.5 rounded-lg bg-gray-800 text-sm" :disabled="rulesBusy || !rules.length" @click="runRulesCheck">{{ rulesBusy ? 'Проверяю…' : '🔍 Проверить правила на конфликты' }}</button>
+        <p v-if="rulesNote" class="text-xs whitespace-pre-wrap text-gray-300">{{ rulesNote }}</p>
       </section>
 
       <section class="bf-card p-4 rounded-2xl space-y-2">
@@ -227,6 +229,7 @@ import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
 import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
 import { loadArchive, saveAndStartNew, openArchived, deleteArchived } from '../services/aiArchive';
 import { loadCardTemplates, saveCardTemplate, deleteCardTemplate, applyCardTemplate } from '../services/cardTemplates';
+import { checkRules } from '../services/aiChecks';
 import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, allScenarios, deleteScenario } from '../services/rpExtras';
 import BooruService from '../services/BooruService';
 import { setSearchSession } from '../services/searchSession';
@@ -243,7 +246,7 @@ export default {
       quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
-      rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
+      rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false,
@@ -323,6 +326,7 @@ export default {
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
     saveRelNow() { saveRel(this.rel); },
+    async runRulesCheck() { this.rulesBusy = true; this.rulesNote = ''; const r = await checkRules(this.aiCfg, this.rules); this.rulesNote = r.ok ? r.text : r.error; this.rulesBusy = false; },
     setLenNow(id) { this.rpLen = id; saveRpLen(id); },
     dropScenario(s) { if (!window.confirm('Удалить сценарий «' + s.title + '»?')) return; deleteScenario(s.id); this.scenList = allScenarios(); },
     refreshTemplates() { this.cardTemplates = loadCardTemplates(); this.cardTplId = ''; },

@@ -120,6 +120,7 @@
                     <img v-else :src="a.file_url || a.large_file_url" class="w-full rounded-xl mt-2" loading="lazy" @error="a.fallback_url && a.file_url !== a.fallback_url && (a.file_url = a.fallback_url)" />
                   </template>
                 </template></div>
+              <button v-if="m.role !== 'user' && !m.check && !m.compare && !m.checking && cfg.key" class="self-end text-[11px] text-gray-400 px-1" @click="checkMsg(i)">🔍</button>
             </div>
             <div v-if="fullArt" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-3 gap-2" @click="fullArt = null">
               <div class="relative inline-block max-w-full max-h-[80vh]" @click.stop>
@@ -217,6 +218,7 @@
                 <p class="text-xs text-gray-500">Попросите ИИ: «создай сценарий ...», и он добавит его в этот список.</p>
               </div>
             </div>
+            <div v-if="cfg.backup && cfg.backup.key && messages.length && !busy" class="mb-2"><button class="px-3 py-1 rounded-full text-xs bg-gray-800" @click="compareLast">⚖ Сравнить с запасным ИИ</button></div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="pickOption(o)">➡ {{ o }}</button>
             </div>
@@ -278,8 +280,9 @@ import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
+import { checkReply, compareAnswers } from '../services/aiChecks';
 import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
-import { loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
+import { loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
 import { toggleFavoriteArtist } from '../services/tagActions.js';
@@ -526,6 +529,28 @@ export default {
     },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
+    async checkMsg(i) {
+      const m = this.messages[i];
+      if (!m || m.checking) return;
+      this.messages[i] = { ...m, checking: true };
+      const res = await checkReply(this.cfg, loadRules(), m.text);
+      const idx = this.messages.indexOf(m);
+      const cur = this.messages[idx] || m;
+      this.messages.splice(idx >= 0 ? idx : i, 1, { ...cur, checking: false });
+      this.messages.splice((idx >= 0 ? idx : i) + 1, 0, { role: 'assistant', text: res.ok ? '🔍 Проверка: ' + res.text : '🔍 Проверка не удалась: ' + res.error, check: true });
+      saveChat(this.messages);
+    },
+    async compareLast() {
+      const u = [...this.messages].reverse().find(x => x.role === 'user');
+      if (!u || this.busy) return;
+      if (!this.cfg.backup || !this.cfg.backup.key) { this.error = 'Для сравнения добавьте запасной ИИ в ⚙️.'; return; }
+      this.busy = true;
+      try {
+        const { a, b } = await compareAnswers(this.cfg, this.cfg.backup, this.messages.slice(-8));
+        this.messages.push({ role: 'assistant', text: '🅰 Основной ИИ:\n' + a, compare: true }, { role: 'assistant', text: '🅱 Запасной ИИ:\n' + b, compare: true });
+        saveChat(this.messages);
+      } finally { this.busy = false; }
+    },
     timeTap(c) { this.send(timeMessage(c.text)); },
     seeArt() { this.send('Опиши, что видит персонаж на этом арте, и продолжи сцену от его лица.', '', '', { forceImage: true }); },
     dismissNote() { this.rpNote = ''; saveRpNote(''); },

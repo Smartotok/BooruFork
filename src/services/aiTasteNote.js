@@ -26,7 +26,7 @@ export function isDue(days, at, now = Date.now()) {
 }
 
 const SYSTEM = 'Ты помощник в приложении для просмотра артов. По данным о предпочтениях напиши по-русски коротко и тепло: '
-  + '«Нравится:» 3–5 пунктов и «Не нравится:» 2–4 пункта (если данных мало, так и скажи). Без выдумок: только то, что следует из данных. До 900 символов.';
+  + '«Нравится:» 3–5 пунктов и «Не нравится:» 2–4 пункта (если данных мало, так и скажи). Без выдумок: только то, что следует из данных. До 900 символов. Если дана прошлая сводка, в конце добавь строку «Что изменилось:» и 1–2 пункта о том, что стало иначе.';
 
 export async function generateNote({ force = false } = {}) {
   const cfg = readAiConfig();
@@ -34,7 +34,7 @@ export async function generateNote({ force = false } = {}) {
   const prev = readNote();
   if (!force && !isDue(readDays(), prev && prev.at)) return { ok: true, skipped: true };
   const prefs = (await StorageService.getPreferences()) || {};
-  const data = `${tasteSummary(prefs)}\n${loadNotes().length ? 'Заметки о пользователе: ' + loadNotes().join('; ') + '\n' : ''}${loadLoved().length ? 'Арты, которые особенно понравились:\n' + describeLoved() : ''}`;
+  const data = `${prev && prev.text ? 'Прошлая сводка:\n' + prev.text + '\n\n' : ''}${tasteSummary(prefs)}\n${loadNotes().length ? 'Заметки о пользователе: ' + loadNotes().join('; ') + '\n' : ''}${loadLoved().length ? 'Арты, которые особенно понравились:\n' + describeLoved() : ''}`;
   try {
     const text = String(await callAi(cfg, SYSTEM, [{ role: 'user', content: data }], '', 500) || '').trim();
     if (!text) return { ok: false, error: 'ИИ ответил пустым текстом.' };
