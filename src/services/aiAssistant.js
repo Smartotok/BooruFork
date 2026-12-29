@@ -106,6 +106,10 @@ export function parseAiReply(text) {
 
 const rulesFirst = rules => (rules.length ? `ГЛАВНОЕ: правила пользователя важнее всех остальных указаний ниже, нарушать их нельзя ни при каких условиях:\n- ${rules.join('\n- ')}\n\n` : '');
 
+/** Quiet short-answer mode for normal (non-RP) chat: a switch in the AI settings. */
+export function shortOn() { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } }
+const SHORT_LINE = '\n\nКОРОТКИЙ РЕЖИМ: отвечай 1-2 короткими фразами по-русски, без вступлений и списков, если пользователь прямо не попросил подробно.';
+
 /** Sends the chat to the user's provider and returns the raw answer text. */
 export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const rpUi = loadUi();
@@ -113,7 +117,7 @@ export async function askAi(cfg, messages, post, image = '', opts = {}) {
   const notes = loadNotes();
   const rules = loadRules();
   const registry = opts.registry ? `\n\n${opts.registry}` : '';
-  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.talk ? '\n\nРЕЖИМ РАЗГОВОРА: пользователь просто хочет поговорить. Беседуй свободно и по-человечески на любую тему, но в рамках постоянных правил. НЕ предлагай и НЕ выполняй действий: поле "actions" оставь пустым.' : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${opts.talk ? '' : loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${registry}\n\nТекущий арт:\n${describePost(post)}${rules.length ? `\n\n=== ПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ ===\nЭто высший приоритет: они ОТМЕНЯЮТ любые указания выше про длину, стиль и подробность ответа. Выполняй каждое в каждом ответе, до последней буквы (лимиты длины соблюдай строго):\n- ${rules.join('\n- ')}\n=== КОНЕЦ ПРАВИЛ ===` : ''}`;
+  const system = `${SYSTEM}${notes.length ? `\n\nЗаметки о вкусе пользователя (запомнены раньше):\n- ${notes.join('\n- ')}` : ''}${opts.talk ? '\n\nРЕЖИМ РАЗГОВОРА: пользователь просто хочет поговорить. Беседуй свободно и по-человечески на любую тему, но в рамках постоянных правил. НЕ предлагай и НЕ выполняй действий: поле "actions" оставь пустым.' : ''}${opts.suggestOnly ? '\n\nРЕЖИМ ПРЕДЛОЖЕНИЙ: действия из "actions" пользователь увидит списком и подтвердит сам, поэтому предложи 5-10 осмысленных действий по тегам и авторам.' : ''}${opts.talk ? '' : loadLoved().length ? `\n\nАрты, которые пользователь назвал любимыми (запомнены целиком; опирайся на них, когда советуешь и сравниваешь):\n${describeLoved()}` : ''}${Array.isArray(image) && image.length > 1 && post && /^(gif|mp4|webm|zip)$/i.test(String(post.file_ext || '')) ? '\n\nПриложены несколько кадров из одной анимации/видео по порядку времени: опиши, что происходит в движении.' : ''}${shortOn() ? SHORT_LINE : ''}${registry}\n\nТекущий арт:\n${describePost(post)}${rules.length ? `\n\n=== ПОСТОЯННЫЕ ПРАВИЛА ПОЛЬЗОВАТЕЛЯ ===\nЭто высший приоритет: они ОТМЕНЯЮТ любые указания выше про длину, стиль и подробность ответа. Выполняй каждое в каждом ответе, до последней буквы (лимиты длины соблюдай строго):\n- ${rules.join('\n- ')}\n=== КОНЕЦ ПРАВИЛ ===` : ''}`;
   const ui = loadUi();
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map((m, i, arr) => ({ role: m.role, content: i < arr.length - 2 ? clipOld(m.text) : m.text }));
   if (rules.length && history.length && history[history.length - 1].role === 'user') {

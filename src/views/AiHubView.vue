@@ -61,6 +61,10 @@
           <span>Тихий режим<span class="block text-xs text-gray-400">ИИ не задаёт вопросов сам (например, «что не понравилось» после дизлайка).</span></span>
           <input type="checkbox" :checked="quietOn" @change="toggleQuiet($event.target.checked)" />
         </label>
+        <label class="flex items-center justify-between gap-3 text-sm bg-gray-800 rounded-xl p-3">
+          <span>Короткие ответы<span class="block text-xs text-gray-400">1–2 фразы в обычном чате, экономит лимит и время</span></span>
+          <input type="checkbox" :checked="shortOn" @change="toggleShort($event.target.checked)" />
+        </label>
         <div>
           <div class="text-xs text-gray-400 mb-1">Сохранённые разговоры</div>
           <button class="mb-2 px-3 py-1.5 rounded-lg bg-gray-800 text-sm" @click="archiveNew">💾 Сохранить текущий и начать новый</button>
@@ -246,7 +250,7 @@ export default {
       quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
-      rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
+      shortOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } })(), rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false,
@@ -290,6 +294,7 @@ export default {
     toggleRotate(on) { try { localStorage.setItem(profileKey('booru-ai-rotate'), on ? '1' : '0'); } catch { /* ignore */ } this.rotateOn = !!on; },
     toggleWeb(on) { try { localStorage.setItem(profileKey('booru-ai-web'), on ? '1' : '0'); } catch { /* ignore */ } this.webOn = !!on; },
     toggleReplaceHints(on) { try { localStorage.setItem(profileKey('booru-ai-replace-hints'), on ? '1' : '0'); } catch { /* ignore */ } this.replaceHints = !!on; },
+    toggleShort(on) { try { localStorage.setItem(profileKey('booru-ai-short'), on ? '1' : '0'); } catch { /* ignore */ } this.shortOn = !!on; },
     toggleQuiet(on) { try { localStorage.setItem(profileKey('booru-ai-quiet'), on ? '1' : '0'); } catch { /* ignore */ } this.quietOn = !!on; },
     toggleTyping(on) { try { localStorage.setItem(profileKey('booru-ai-typing'), on ? '1' : '0'); } catch { /* ignore */ } this.typingOn = !!on; },
     toggleShowBlocked(on) { try { localStorage.setItem(profileKey('booru-ai-show-blocked'), on ? '1' : '0'); } catch { /* ignore */ } this.showBlocked = !!on; },
