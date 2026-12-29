@@ -907,7 +907,8 @@ export default {
         }
         if (r.show && r.show.length && !askRemembered) {
           try { const st = useSettingsStore(); const allowBlocked = (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })();
-          media = await fetchShowArts(r.show, { ratings: st.ratings, blacklist: allowBlocked ? [] : st.activeBlacklist }); } catch { media = []; }
+          // Roleplay art is always safe-only, whatever the ratings setting says
+          media = await fetchShowArts(r.show, { ratings: buildRole(this.ui) ? ['general', 'sensitive'] : st.ratings, blacklist: allowBlocked ? [] : st.activeBlacklist, safe: !!buildRole(this.ui) }); } catch { media = []; }
         }
         if (r.actions.length && opts.suggestOnly) {
           this.pending = r.actions.filter(a => a.type !== 'ratePost' && a.type !== 'lovePost').map(a => ({ ...a, on: true }));
