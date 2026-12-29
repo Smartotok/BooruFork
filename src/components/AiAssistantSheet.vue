@@ -858,6 +858,8 @@ export default {
         if (savedScen) this.scenList = allScenarios();
         const prevScene = loadScene();
         this.hints = r.next || []; this.searchQ = r.search || ''; this.authorSuggest = (r.authors || []).filter(a => !(this.post && String(this.post.tag_string_artist || '').split(/\s+/).includes(a)));
+        // Never show raw JSON to the user: if the reply came back broken, say so instead
+        if (r.say && /"(options|show|state|search|rel)"\s*:/.test(r.say)) r.say = '';
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (this.ui.rpOnly && r.say) { const prevA = this.messages[this.lastAssistant]; if (prevA && similar(prevA.text, r.say)) text2 = '⚠ Похоже на предыдущий ответ.\n\n' + text2; }
         if (savedScen) text2 += `\n\nСценарий «${savedScen.title}» добавлен в список.`;
@@ -877,6 +879,14 @@ export default {
           else if (askRemembered) text2 += '\n\nВ памяти пока нет любимых артов. Скажите «этот арт мне очень нравится» на арте, и я его запомню.';
         }
         // Roleplay: when the scene moved on and no art was picked, the AI's own search tags find one
+        // How often the scene picks art on its own (setting «Подбор арта по сцене»)
+        const explicitArt = /(арт|картин|изображ|фото|пикч|покаж)/i.test(t) && /(отправ|покаж|пришл|скин|дай|держи)/i.test(t);
+        if (buildRole(this.ui)) {
+          this.artTurns = (this.artTurns || 0) + 1;
+          const every = this.rpPrefs.artEvery;
+          const autoOk = every > 0 && this.artTurns % every === 0;
+          if (!explicitArt && !askRemembered && !autoOk) r.show = [];
+        }
         if (buildRole(this.ui) && !askRemembered && !(r.show && r.show.length) && r.search && r.scene && r.scene !== prevScene) {
           r.show = [{ tags: r.search, n: 1 }];
         }

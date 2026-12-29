@@ -105,6 +105,7 @@
               </label>
             </div>
           </div>
+          <label class="flex items-center justify-between gap-2 text-sm"><span>Подбор арта по сцене</span><select v-model.number="rpPrefs.artEvery" class="bg-black/30 rounded-lg px-2 py-1" @change="savePrefsNow"><option :value="0">никогда сам</option><option :value="1">каждый ход</option><option :value="3">каждые 3 хода</option><option :value="5">каждые 5 ходов</option></select></label>
           <div><div class="text-xs text-gray-400 mb-1">Словарь имён и мест (ИИ дописывает сам, можно править)</div><textarea v-model="dict" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Ханна — подруга героя
 Таверна «Серый кот» — место встреч" @change="saveDictNow"></textarea></div>
           <div class="grid grid-cols-1 gap-2 text-sm">

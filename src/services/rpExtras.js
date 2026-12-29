@@ -119,8 +119,9 @@ export function loadRpPrefs() {
       authorNote: String(o.authorNote || '').slice(0, 600),
       idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
       checkEveryH: [0, 1, 6, 24].includes(o.checkEveryH) ? o.checkEveryH : 0,
+      artEvery: [0, 1, 3, 5].includes(o.artEvery) ? o.artEvery : 1,
     };
-  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '', taboo: '', thoughts: false, userName: '', pov: '', partner: '', authorNote: '', idleMin: 0, checkEveryH: 0 }; }
+  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '', taboo: '', thoughts: false, userName: '', pov: '', partner: '', authorNote: '', idleMin: 0, checkEveryH: 0, artEvery: 1 }; }
 }
 export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.stringify(p)); } catch { /* ignore */ } }
 export function rpPrefsLines(p) {
