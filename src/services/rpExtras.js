@@ -1,0 +1,88 @@
+// Roleplay extras: relationship level, reply length, d20 rolls, scene changes and start scenarios.
+import { profileKey } from './profileKey.js';
+
+const REL_KEY = () => profileKey('booru-ai-rel');
+const LEN_KEY = () => profileKey('booru-ai-rp-len');
+const SCEN_KEY = () => profileKey('booru-ai-scenarios');
+const MAX_SCEN = 30;
+
+export const RP_LENGTHS = [
+  { id: 'short', label: 'коротко', line: 'Длина ответа: коротко, 1-2 предложения.' },
+  { id: 'mid', label: 'средне', line: 'Длина ответа: средне, 3-5 предложений.' },
+  { id: 'long', label: 'подробно', line: 'Длина ответа: подробно, 6-10 предложений с описанием обстановки и чувств.' },
+];
+
+// Relationship level 0-100 between the character and the user
+export function loadRel() {
+  try {
+    const raw = localStorage.getItem(REL_KEY());
+    if (raw === null) return 50;
+    return Math.min(100, Math.max(0, Number(raw) || 0));
+  } catch { return 50; }
+}
+export function saveRel(n) { try { localStorage.setItem(REL_KEY(), String(Math.min(100, Math.max(0, Math.round(n))))); } catch { /* ignore */ } }
+export function relLine(n) {
+  const tone = n < 25 ? 'холодный, настороженный' : n < 50 ? 'сдержанный, вежливый' : n < 75 ? 'тёплый, доверительный' : 'очень близкий, открытый';
+  return `Привязанность персонажа к пользователю: ${n}/100 (${tone}). Тон ответа должен соответствовать этому уровню. В JSON добавь поле "rel": целое число от -10 до 10 — на сколько изменилась привязанность после этой реплики (0, если не изменилась).`;
+}
+
+export function loadRpLen() {
+  try { const v = localStorage.getItem(LEN_KEY()); return RP_LENGTHS.some(l => l.id === v) ? v : 'mid'; } catch { return 'mid'; }
+}
+export function saveRpLen(id) { try { localStorage.setItem(LEN_KEY(), id); } catch { /* ignore */ } }
+export function rpLenLine(id) { return (RP_LENGTHS.find(l => l.id === id) || RP_LENGTHS[1]).line; }
+
+/** Random d20 roll, returned as the text the user sends. */
+export function rollD20() {
+  const n = 1 + Math.floor(Math.random() * 20);
+  return { n, text: `🎲 Бросок d20: ${n}` };
+}
+export const D20_LINE = 'Если пользователь пишет «Бросок d20: N», учти результат честно: 1-5 — провал с последствием, 6-10 — частичный успех с осложнением, 11-15 — успех, 16-19 — хороший успех, 20 — отличный успех с бонусом. Опиши исход в сцене.';
+
+// Scene change chips
+export const SCENE_CHIPS = [
+  { id: 'night', label: '🌙 ночь', text: 'ночь' },
+  { id: 'rain', label: '🌧 дождь', text: 'дождь' },
+  { id: 'morning', label: '☀️ утро', text: 'утро' },
+  { id: 'place', label: '🚪 другое место', text: 'другое место' },
+];
+export function sceneMessage(text) { return `Время и место сменились: ${text}. Опиши переход и новую обстановку.`; }
+
+// Start scenarios
+export const BUILT_IN_SCENARIOS = [
+  { id: 'b-school', title: 'Школа', desc: 'Вечер после уроков, пустой класс.', prompt: 'Вы в старшей школе. Вечер после уроков, в пустом классе. Ты задержался и случайно встречаешь пользователя.' },
+  { id: 'b-office', title: 'Офис', desc: 'Поздно в офисе, срочный проект.', prompt: 'Поздний вечер в офисе. Срочный проект горит, а вы единственные, кто ещё не ушёл домой.' },
+  { id: 'b-fantasy', title: 'Таверна', desc: 'Фэнтези, дорожная таверна.', prompt: 'Дождливый вечер в придорожной таверне. Ты сидишь за столом у камина, и в дверь входит пользователь, промокший до нитки.' },
+  { id: 'b-detective', title: 'Детектив', desc: 'Расследование в старом особняке.', prompt: 'Старый особняк, ночь, свет в одном окне. Вы пришли вместе расследовать пропажу, и ни один из вас не уверен в другом.' },
+];
+
+export function loadScenarios() {
+  try { const l = JSON.parse(localStorage.getItem(SCEN_KEY()) || '[]'); return Array.isArray(l) ? l.filter(x => x && x.id && x.title && x.prompt) : []; } catch { return []; }
+}
+function storeScenarios(list) { try { localStorage.setItem(SCEN_KEY(), JSON.stringify(list.slice(-MAX_SCEN))); } catch { /* ignore */ } }
+
+export function allScenarios() { return [...BUILT_IN_SCENARIOS, ...loadScenarios()]; }
+
+export function saveScenario({ title, desc, prompt }) {
+  const t = String(title || '').trim().slice(0, 40);
+  const p = String(prompt || '').trim().slice(0, 800);
+  if (!t || !p) return null;
+  const s = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: t, desc: String(desc || '').trim().slice(0, 120), prompt: p };
+  storeScenarios([...loadScenarios(), s]);
+  return s;
+}
+export function deleteScenario(id) { storeScenarios(loadScenarios().filter(s => s.id !== id)); }
+
+/** Reads the extra RP fields (rel, scenario) from a raw reply; ignores anything malformed. */
+export function parseRpExtras(raw) {
+  const text = String(raw || '');
+  const s = text.indexOf('{');
+  const e = text.lastIndexOf('}');
+  let obj = null;
+  if (s >= 0 && e > s) { try { obj = JSON.parse(text.slice(s, e + 1)); } catch { obj = null; } }
+  if (!obj || typeof obj !== 'object') return { rel: 0, scenario: null };
+  const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
+  const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
+  const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
+  return { rel, scenario };
+}

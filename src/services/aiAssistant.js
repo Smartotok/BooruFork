@@ -3,6 +3,7 @@
 // of actions, and `applyAiActions` maps them to the same tag lists the round
 // tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
 import { loadUi, buildRole, loadScene } from './aiUi.js';
+import { loadRel, relLine, loadRpLen, rpLenLine, D20_LINE } from './rpExtras.js';
 import { profileKey } from './profileKey.js';
 import { getActiveProfile } from './ProfileService.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
@@ -502,14 +503,17 @@ export async function fetchShowArts(items, { ratings = [], blacklist = [] } = {}
   return out.slice(0, 4);
 }
 
-const RP_SYSTEM = `Ты ведёшь ролевую игру (отыгрыш) с пользователем. Играй свою роль живо, от первого лица, оставайся в образе. Ответ — ТОЛЬКО JSON: {"say":"реплика","scene":"обновлённый конспект сцены, 2-4 предложения","options":["вариант продолжения 1","вариант 2","вариант 3"],"show":[{"tags":"booru-теги английские","n":1}],"search":"booru-теги английские для поиска арта под новую сцену"}. "search" — теги для арта под текущий момент, даже если show пустой. "options" — три коротких варианта (до 8 слов), как пользователь может продолжить. "show" — когда в момент сцены уместно показать картинку: новое место, персонаж, важное действие или эмоция. Тогда добавь 1-3 тега booru (английские), по которым найдётся подходящий арт; если пользователь просит показать, обязательно добавь. Иначе пустой список. Никаких настроек приложения, тегов и действий.`;
+const RP_SYSTEM = `Ты ведёшь ролевую игру (отыгрыш) с пользователем. Играй свою роль живо, от первого лица, оставайся в образе. Ответ — ТОЛЬКО JSON: {"say":"реплика","scene":"обновлённый конспект сцены, 2-4 предложения","options":["вариант продолжения 1","вариант 2","вариант 3"],"show":[{"tags":"booru-теги английские","n":1}],"search":"booru-теги английские для поиска арта под новую сцену"}. "search" — теги для арта под текущий момент, даже если show пустой. "options" — три коротких варианта (до 8 слов), как пользователь может продолжить. "show" — когда в момент сцены уместно показать картинку: новое место, персонаж, важное действие или эмоция. Тогда добавь 1-3 тега booru (английские), по которым найдётся подходящий арт; если пользователь просит показать, обязательно добавь. Иначе пустой список. Никаких настроек приложения, тегов и действий.
+
+Если пользователь просит создать стартовый сценарий, добавь поле "scenario": {"title":"до 4 слов","desc":"описание в одно предложение","prompt":"стартовая сцена в 3-5 предложениях"}. Иначе это поле не добавляй.`;
 
 /** RP-only mode: no app management, only the role, the scene notes and the user's rules. */
 async function askRp(cfg, messages, image, ui) {
   const rules = loadRules();
   const role = buildRole(ui);
   const scene = loadScene();
-  const system = `${rulesFirst(rules)}${RP_SYSTEM}${webSearchOn() ? '\n\nЕсли можешь, поищи в интернете картинку под сцену, сравни найденные теги с тегами booru и верни в "search" лучшие booru-теги.' : ''}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
+  const extra = `\n\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}`;
+  const system = `${rulesFirst(rules)}${RP_SYSTEM}${extra}${webSearchOn() ? '\n\nЕсли можешь, поищи в интернете картинку под сцену, сравни найденные теги с тегами booru и верни в "search" лучшие booru-теги.' : ''}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);
 }

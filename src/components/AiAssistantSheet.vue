@@ -186,6 +186,26 @@
             <div v-if="authorSuggest.length" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(a, ai) in authorSuggest" :key="'a' + ai" class="px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="followAuthor(a)">⭐ Подписаться: {{ a.replace(/_/g, ' ') }}</button>
             </div>
+            <div v-if="ui.rpOnly" class="mb-2 space-y-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2 py-1 rounded bg-gray-800">❤ {{ rel }}/100</span>
+                <select :value="rpLen" class="bg-gray-800 rounded px-2 py-1" @change="setLen($event.target.value)">
+                  <option v-for="l in rpLens" :key="l.id" :value="l.id">{{ l.label }}</option>
+                </select>
+                <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy" @click="rollDice">🎲 d20</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" @click="scenOpen = !scenOpen">🎬 Сценарии</button>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <button v-for="c in sceneChips" :key="c.id" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTap(c)">{{ c.label }}</button>
+              </div>
+              <div v-if="scenOpen" class="space-y-1">
+                <div v-for="s in scenList" :key="s.id" class="flex items-center gap-2 text-xs bg-gray-900 rounded p-2">
+                  <button class="flex-1 text-left" :disabled="busy" @click="startScenario(s)"><b>{{ s.title }}</b><span v-if="s.desc" class="text-gray-400"> — {{ s.desc }}</span></button>
+                  <button v-if="!s.id.startsWith('b-')" class="text-red-400 px-1" @click="removeScenario(s)">✕</button>
+                </div>
+                <p class="text-xs text-gray-500">Попросите ИИ: «создай сценарий ...», и он добавит его в этот список.</p>
+              </div>
+            </div>
             <div v-if="options.length" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(o, oi) in options" :key="'o' + oi" class="px-3 py-1 rounded-full text-xs bg-emerald-800" :disabled="busy" @click="pickOption(o)">➡ {{ o }}</button>
             </div>
@@ -247,6 +267,7 @@ import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras } from '../services/rpExtras';
 import { loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
@@ -263,7 +284,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     shownBoxes() { return this.activeTag ? this.boxes.filter(b => b.tag === this.activeTag) : this.boxes; },
@@ -493,6 +514,11 @@ export default {
       } catch (e) { this.error = 'Не получилось добавить автора'; }
     },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
+    setLen(id) { this.rpLen = id; saveRpLen(id); },
+    rollDice() { this.send(rollD20().text); },
+    sceneTap(c) { this.send(sceneMessage(c.text)); },
+    startScenario(s) { this.wipeChat(); saveScene(s.prompt); this.scenOpen = false; this.send(`Начинаем сценарий «${s.title}».`); },
+    removeScenario(s) { deleteScenario(s.id); this.scenList = allScenarios(); },
     showScene() { return this.send('Покажи картинкой текущий момент сцены: выбери подходящий арт по тегам.', '', '🖼 Показать сцену', { talk: true }); },
     sceneTimeline() { return this.send('Коротко перечисли основные события сцены по порядку (3-6 пунктов, по одной строке).', '', '📜 Что было', { talk: true }); },
     anotherVariant() { return this.send('Ответь иначе: другим вариантом того же момента, с другой реакцией персонажа.', '', '🔁 Другой вариант', { talk: true }); },
@@ -648,9 +674,14 @@ export default {
         const prefsNow = (await StorageService.getPreferences()) || {};
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: (opts.talk || !NEEDS_APP.test(t)) ? '' : describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
+        const ex = this.ui.rpOnly ? parseRpExtras(raw) : { rel: 0, scenario: null };
+        if (ex.rel) { this.rel = Math.min(100, Math.max(0, this.rel + ex.rel)); saveRel(this.rel); }
+        const savedScen = ex.scenario ? saveScenario(ex.scenario) : null;
+        if (savedScen) this.scenList = allScenarios();
         const prevScene = loadScene();
         this.hints = r.next || []; this.searchQ = r.search || ''; this.authorSuggest = (r.authors || []).filter(a => !(this.post && String(this.post.tag_string_artist || '').split(/\s+/).includes(a)));
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
+        if (savedScen) text2 += `\n\nСценарий «${savedScen.title}» добавлен в список.`;
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
         // Reply options (quick answers) everywhere, except in eco mode
         this.options = this.eco ? [] : (r.options || []);
