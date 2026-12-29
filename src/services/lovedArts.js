@@ -36,6 +36,11 @@ export function addLoved(post, note = '') {
 
 export function removeLoved(key) { save(loadLoved().filter(x => x.key !== key)); }
 
+/** Sets the picture links of one saved art (used when its original is fetched again). */
+export function updateLovedLinks(key, patch) {
+  save(loadLoved().map(x => (x.key === key ? { ...x, ...patch } : x)));
+}
+
 // Copy kept by «удали все запомненные» so the AI (or the user) can bring them back.
 const BACKUP_KEY = () => profileKey('booru-ai-loved-backup');
 export function clearLovedWithBackup() {

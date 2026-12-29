@@ -401,9 +401,7 @@
       <CompareSheet v-if="cmp" :a="cmp.a" :b="cmp.b" @close="cmp = null" />
       <WhySheet v-if="showWhy && currentPost" :key="'w' + currentPost.id" :post="currentPost" @close="showWhy = false" />
       <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
-      <div v-if="screenHint" class="fixed left-3 right-3 top-16 z-[55] rounded-xl bg-neutral-900/95 border border-sky-400/50 p-3 text-sm text-white shadow-xl" @click="screenHint = null">
-        {{ screenHint }} <span class="block text-xs text-neutral-400 mt-1">Нажмите, чтобы закрыть. Подсказки выключаются в настройках рекомендаций.</span>
-      </div>
+      <ScreenHint v-if="screenHint" :text="screenHint" @close="screenHint = null" />
       <DislikeReasonMenu v-if="dislikeMenuPost" :key="'dm' + dislikeMenuPost.id" :post="dislikeMenuPost" @close="dislikeMenuPost = null" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
       <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
@@ -473,7 +471,7 @@ import { Settings, Heart, ThumbsDown, Star, Sparkles } from 'lucide-vue-next';
 import { normalizeMedia } from './services/mediaKinds';
 import FeedPostInfo from './components/FeedPostInfo.vue';
 import FeedSourceTiles from './components/FeedSourceTiles.vue';
-import { mapState, mapWritableState, mapActions } from 'pinia';
+import { mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from './stores/settings';
 import { usePlayerStore } from './stores/player';
 import { useInteractionsStore } from './stores/interactions';
@@ -495,6 +493,7 @@ import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import DislikeAskSheet from './components/DislikeAskSheet.vue';
 import DislikeReasonMenu from './components/DislikeReasonMenu.vue';
+import ScreenHint from './components/ScreenHint.vue';
 import { hintFor } from './services/firstHints.js';
 import { profileKey as dislikeProfileKey } from './services/profileKey.js';
 import { runAutoBackup } from './services/autoBackup';
@@ -554,6 +553,7 @@ export default {
     CollectionPickSheet,
     DislikeAskSheet,
     DislikeReasonMenu,
+    ScreenHint,
     TagHistorySheet,
     OriginalImageSheet,
     ProfileStatsSheet,
@@ -668,7 +668,7 @@ export default {
             this.updateDebugDetails();
         }
     },
-    $route(to, from) {
+    $route(to) {
       // Hide post details and video controls when leaving the viewer
       if (to.name !== 'Viewer') {
         if (this.currentPost) {
@@ -1470,7 +1470,7 @@ export default {
         this.currentVideoElement.currentTime = time;
         this.videoProgress = percentage * 100;
     },
-    startProgressDrag(e) {
+    startProgressDrag() {
         this.isProgressDragging = true;
         document.addEventListener('mousemove', this.handleProgressDrag);
         document.addEventListener('mouseup', this.stopProgressDrag);

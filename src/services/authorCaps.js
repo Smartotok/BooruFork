@@ -19,6 +19,10 @@ export function capAuthorForReason(artist, reason) {
   try { localStorage.setItem(KEY(), JSON.stringify(caps)); } catch { /* ignore */ }
 }
 
+export function clearAuthorCaps() {
+  try { localStorage.removeItem(KEY()); } catch { /* ignore */ }
+}
+
 const artistOf = post => String((post && post.tag_string_artist) || '').trim().split(/\s+/)[0] || '';
 
 /** Keeps the post if its author has no cap, or the post's id falls inside the cap's share. */

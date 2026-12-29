@@ -10,7 +10,7 @@ import { httpFetch } from './httpClient.js';
 import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl, vendorOf } from './aiChain.js';
 export { getVia } from './aiChain.js';
 import { nextTagLists } from './tagActions.js';
-import { normalizeConfigAction, CONFIG_TYPES, describeRegistry } from './aiSettings.js';
+import { normalizeConfigAction, CONFIG_TYPES } from './aiSettings.js';
 
 export const AI_PROVIDERS = {
   openai: { label: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', kind: 'openai' },

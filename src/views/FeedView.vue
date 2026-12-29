@@ -293,7 +293,7 @@ export default {
   },
   directives: {
     observeVisibility: {
-      mounted(el, binding, vnode) {
+      mounted(el, binding) {
         // Small timeout to ensure DOM is ready and component context is available
         setTimeout(() => {
           // In Vue 3, context is not directly on vnode, we access component instance via binding.instance
@@ -303,7 +303,7 @@ export default {
           }
         }, 0);
       },
-      beforeUnmount(el, binding, vnode) {
+      beforeUnmount(el, binding) {
         const vm = binding.instance;
         if (vm && vm.observer) {
           vm.observer.unobserve(el);
@@ -1633,7 +1633,7 @@ export default {
         this.determineCurrentPost();
       });
     },
-    commentsSheetHeight(newHeight, oldHeight) {
+    commentsSheetHeight() {
       if (!this.$refs.feedContainer) return;
       
       this.isResizing = true;

@@ -12,9 +12,18 @@
           <h2 class="text-lg font-semibold">{{ title }}</h2>
           <div class="flex gap-2">
             <button v-if="tiles" class="px-2 py-1 text-sm text-gray-300" @click="tiles = false">← Чат</button>
+            <button v-if="mode === 'chat' && !setup && !tiles" class="px-2 py-1 text-sm text-gray-300" title="Разговоры" @click="toggleChatMenu">📚</button>
             <button v-if="mode === 'chat' && !setup && !tiles && messages.length" class="px-2 py-1 text-sm text-gray-300" title="Очистить историю" @click="wipeChat">🗑</button>
             <button v-if="mode === 'chat' && !setup" class="px-2 py-1 text-sm text-gray-300" @click="setup = true; refreshUsage()">⚙️</button>
             <button class="px-2 py-1 text-gray-300" @click="$emit('close')">✕</button>
+        <div v-if="chatMenu" class="absolute right-2 top-14 z-[70] w-64 max-h-[60vh] overflow-y-auto rounded-xl bg-gray-900 border border-gray-700 p-2 shadow-xl text-sm">
+          <button class="w-full text-left px-2 py-2 rounded bg-gray-800 mb-2" @click="archiveNow">💾 Сохранить этот и начать новый</button>
+          <p v-if="!archived.length" class="text-xs text-gray-500 px-1">Сохранённых разговоров пока нет.</p>
+          <div v-for="a in archived" :key="a.id" class="flex items-center gap-2 px-1 py-1">
+            <span class="flex-1 min-w-0 truncate">{{ a.title }}</span>
+            <button class="px-2 py-1 rounded bg-indigo-800 text-xs" @click="openChat(a.id)">Открыть</button>
+          </div>
+        </div>
           </div>
         </div>
         <p v-if="notice" class="fade-in shrink-0 mx-4 mb-2 px-3 py-2 rounded-lg text-sm bg-green-900/60 text-green-200">{{ notice }}</p>
@@ -235,10 +244,10 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
+import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
 import { toggleFavoriteArtist } from '../services/tagActions.js';
 
-const CFG_KEY = () => profileKey('booru-ai-config');
 const loadCfg = () => {
   try { return { provider: 'openai', key: '', model: '', url: '', ...(loadAiConfig() || {}) }; } catch { return { provider: 'openai', key: '', model: '', url: '' }; }
 };
@@ -250,7 +259,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS };
   },
   computed: {
     shownBoxes() { return this.activeTag ? this.boxes.filter(b => b.tag === this.activeTag) : this.boxes; },
@@ -359,7 +368,7 @@ export default {
       return `${String(a.tag).replace(/_/g, ' ')} — ${t}`;
     },
     async applyPending() {
-      const chosen = this.pending.filter(a => a.on).map(({ on, ...rest }) => rest);
+      const chosen = this.pending.filter(a => a.on).map(a => { const rest = { ...a }; delete rest.on; return rest; });
       this.pending = [];
       if (!chosen.length) return;
       const done = await this.commit(chosen);
@@ -502,6 +511,11 @@ export default {
         await this.send(this.draft.trim() || 'Посмотри на это фото.', data, '', { photo: true, thumb: data });
       } catch { this.error = 'Не удалось прочитать фото.'; }
     },
+    toggleChatMenu() { this.chatMenu = !this.chatMenu; this.archived = loadArchive(); },
+    // Keep the current chat in the saved list and start an empty one
+    archiveNow() { saveAndStartNew(); this.reloadChat(); },
+    openChat(id) { if (openArchived(id)) this.reloadChat(); },
+    reloadChat() { this.messages = loadChat(); this.asks = []; this.pending = []; this.options = []; this.chatMenu = false; this.archived = loadArchive(); },
     wipeChat() { this.messages = []; this.asks = []; this.pending = []; clearChat(); },
     openFull(thumb) {
       this.activeTag = null;

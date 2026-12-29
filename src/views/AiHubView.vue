@@ -98,6 +98,10 @@
             <input ref="avatarFile" type="file" accept="image/*" class="hidden" @change="pickAvatar" />
           </div>
           <input v-if="loved.length > 4" v-model="lovedQuery" class="w-full mt-2 bg-gray-800 rounded-lg px-3 py-2 text-sm" placeholder="Поиск по заметке, тегам, автору" />
+          <div v-if="lovedWithoutFull" class="mt-2 flex items-center gap-2 text-xs">
+            <button class="px-3 py-1.5 rounded-lg bg-gray-800 disabled:opacity-50" :disabled="lovedRefreshing" @click="refreshOriginals">{{ lovedRefreshing ? 'Загрузка оригиналов…' : 'Обновить оригиналы (' + lovedWithoutFull + ')' }}</button>
+            <span v-if="lovedNote" class="text-gray-400">{{ lovedNote }}</span>
+          </div>
           <div v-if="loved.length" class="flex gap-2 mt-2 overflow-x-auto">
             <img v-for="l in lovedFiltered" :key="l.key" :src="l.thumb" class="w-14 h-14 rounded-lg object-cover shrink-0 cursor-zoom-in" @click.stop="lovedOpen = l" />
           </div>
@@ -208,7 +212,7 @@ import AiAssistantSheet from '../components/AiAssistantSheet.vue';
 import AiTiles from '../components/AiTiles.vue';
 import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes, loadAiConfig, callAi } from '../services/aiAssistant';
-import { loadLoved, removeLoved } from '../services/lovedArts';
+import { loadLoved, removeLoved, updateLovedLinks } from '../services/lovedArts';
 import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
 import AiChainEditor from '../components/AiChainEditor.vue';
 import { loadDiary, removeDiary } from '../services/aiDiary.js';
@@ -233,7 +237,7 @@ export default {
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
-      rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '',
+      rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false, lovedNote: '',
       cards: [
         { id: 'chat', icon: '💬', title: 'Чат с ИИ', sub: 'Спросить или дать команду' },
         { id: 'tiles', icon: '✨', title: 'ИИ подборка', sub: 'Арты по вашим вкусам' },
@@ -244,6 +248,7 @@ export default {
     };
   },
   computed: {
+    lovedWithoutFull() { return this.loved.filter(x => !x.full).length; },
     lovedFiltered() { const q = this.lovedQuery.trim().toLowerCase(); if (!q) return this.loved; return this.loved.filter(l => [l.note, l.tags, l.artist, l.character].some(x => String(x || '').toLowerCase().includes(q))); },
   },
   methods: {
@@ -326,6 +331,22 @@ export default {
     },
     // Original failed to load: show the preview instead (once, so a broken preview cannot loop)
     fallbackThumb(e) { const t = this.lovedOpen && this.lovedOpen.thumb; if (t && e.target.src !== t) e.target.src = t; },
+    // Saved arts from before originals were kept: fetch each one again by its id (at most 40 at a time)
+    async refreshOriginals() {
+      this.lovedRefreshing = true; this.lovedNote = '';
+      let done = 0;
+      for (const a of this.loved.filter(x => !x.full).slice(0, 40)) {
+        try {
+          const id = String(a.id || '').replace(/\D/g, '');
+          const rows = id ? await BooruService.getPosts({ tags: 'id:' + id, limit: 1, page: 1 }) : [];
+          const p = (rows || [])[0];
+          if (p) { updateLovedLinks(a.key, { full: p.large_file_url || p.file_url || '', thumb: p.preview_file_url || p.sample_url || a.thumb || '' }); done++; }
+        } catch { /* skip this one */ }
+      }
+      this.loved = loadLoved();
+      this.lovedRefreshing = false;
+      this.lovedNote = 'Обновлено: ' + done + '. Остальные не нашлись на текущем сайте.';
+    },
     refreshArchive() { this.archive = loadArchive(); },
     archiveNew() { if (saveAndStartNew()) this.refreshArchive(); },
     openSaved(id) { if (openArchived(id)) this.refreshArchive(); },

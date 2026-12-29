@@ -154,7 +154,7 @@ class RecommendationSystem {
     this.worker.onerror = (error) => {
       console.error('[RecommendationWorker] Fatal error:', error);
       // Reject all pending promises so the app doesn't hang
-      for (const [id, { reject }] of this.resolvers.entries()) {
+      for (const [, { reject }] of this.resolvers.entries()) {
         reject(new Error(`Worker fatal error: ${error.message}`));
       }
       this.resolvers.clear();
