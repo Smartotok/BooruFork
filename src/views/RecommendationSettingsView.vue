@@ -267,7 +267,6 @@
         <div class="flex flex-wrap gap-2">
           <button v-for="tag in shownLiked" :key="tag" class="px-3 py-1 rounded-full bg-green-600/20 text-green-300 text-sm" @click="remove('liked', tag)">{{ tag }} ✕</button>
           <button v-if="liked.length > PREVIEW" class="px-3 py-1 rounded-full bg-gray-800 text-gray-300 text-sm" @click="showAllLiked = !showAllLiked">{{ showAllLiked ? 'Свернуть' : 'Показать всех (' + liked.length + ')' }}</button>
-          <button v-if="liked.length > CAP && !all" class="px-3 py-1 rounded-full bg-gray-700 text-sm" @click="all = true">Показать все ({{ liked.length }})</button>
           <span v-if="!liked.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
       </div>
@@ -278,7 +277,7 @@
         <TagInput placeholder="Добавить тег…" :exclude="disliked" @submit="add('disliked', $event)" />
         <div class="flex flex-wrap gap-2">
           <button v-for="tag in shownDisliked" :key="tag" class="px-3 py-1 rounded-full bg-red-600/20 text-red-300 text-sm" @click="remove('disliked', tag)">{{ tag }} ✕</button>
-          <button v-if="disliked.length > CAP && !all" class="px-3 py-1 rounded-full bg-gray-700 text-sm" @click="all = true">Показать все ({{ disliked.length }})</button>
+          <button v-if="disliked.length > PREVIEW" class="px-3 py-1 rounded-full bg-gray-800 text-gray-300 text-sm" @click="showAllDisliked = !showAllDisliked">{{ showAllDisliked ? 'Свернуть' : 'Показать всех (' + disliked.length + ')' }}</button>
           <span v-if="!disliked.length" class="text-sm text-gray-500">Пока пусто</span>
         </div>
       </div>
@@ -338,7 +337,7 @@ export default {
     const bookmarks = loadBookmarks();
     const now = Date.now(); const dl = loadDownloads() || []; const DAY = 86400000;
     const dlStats = { total: dl.length, today: dl.filter(d => now - d.at < DAY).length, week: dl.filter(d => now - d.at < 7 * DAY).length };
-    return { hintsOn: hintsOn(), dislikeLog: (() => { try { return (JSON.parse(localStorage.getItem(profileKey('booru-dislike-reasons')) || '[]') || []).slice(-20).reverse(); } catch { return []; } })(), dislikeMenu: (() => { try { return localStorage.getItem(profileKey('booru-dislike-menu')) !== 'off'; } catch { return true; } })(), tagsRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(), newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
+    return { showAllDisliked: false, hintsOn: hintsOn(), dislikeLog: (() => { try { return (JSON.parse(localStorage.getItem(profileKey('booru-dislike-reasons')) || '[]') || []).slice(-20).reverse(); } catch { return []; } })(), dislikeMenu: (() => { try { return localStorage.getItem(profileKey('booru-dislike-menu')) !== 'off'; } catch { return true; } })(), tagsRight: (() => { try { return localStorage.getItem(profileKey('booru-tags-side')) === 'right'; } catch { return false; } })(), newBusy: false, newMsg: '', report: null, START_COUNTS, startCount: loadStartCount(), saveStartCount, gifShare: loadGifShare(), saveGifShare, PREVIEW, showAllArtists: false, showAllLiked: false, adored: loadAdored(), adoredKind: 'artists', adoredName: '', MEDIA_RULE_KINDS, mediaRules: loadMediaTagRules(), bookmarks, newBookmark: '', dlStats, scoreRules, newRule: { kind: 'artist', name: '', min: 10 }, ttNoRingOn, ttLightOn, scoreFirstOn, paused: isFeedPaused(), cacheMax: cacheLimit(), cacheLimits: CACHE_LIMITS, nearDupes: nearDupesEnabled(), custom: getCustom(), all: false, CAP: 150, noveltyModes: NOVELTY_MODES, novelty: getNoveltyId(), liked: [], disliked: [], boosted: [], artists: [], similarArtists: [], useFavorites: false, favoriteTags: [], favoritesStatus: '', favoritesFailed: false, favoritesBusy: false, v2: true, analyticsV2: true };
   },
   computed: {
     scoreMin: {
@@ -348,7 +347,7 @@ export default {
     conflicts() { return findConflicts(this.liked, this.disliked); },
     shownLiked() { return this.showAllLiked ? this.liked : this.liked.slice(0, PREVIEW); },
     shownArtists() { return this.showAllArtists ? this.artists : this.artists.slice(0, PREVIEW); },
-    shownDisliked() { return this.all ? this.disliked : this.disliked.slice(0, this.CAP); },
+    shownDisliked() { return this.showAllDisliked ? this.disliked : this.disliked.slice(0, PREVIEW); },
   },
   mounted() { return this.loadPrefs(); },
   methods: {

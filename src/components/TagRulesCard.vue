@@ -32,9 +32,10 @@
 
     <div class="flex flex-col gap-2">
       <input v-if="rules.length > 4" v-model="ruleFilter" class="w-full bg-gray-700 rounded px-3 py-2 text-sm" placeholder="🔍 Поиск по правилам" />
-      <button v-for="(rule, i) in rules" v-show="!ruleFilter || describe(rule).toLowerCase().includes(ruleFilter.toLowerCase())" :key="i" class="pop-in press text-left px-3 py-2 rounded bg-gray-700 text-sm text-white flex justify-between gap-3" @click="removeRule(i)">
-        <span>{{ describe(rule) }}</span><span class="text-gray-400">✕</span>
+      <button v-for="row in ruleRows" :key="row.i" class="pop-in press text-left px-3 py-2 rounded bg-gray-700 text-sm text-white flex justify-between gap-3" @click="removeRule(row.i)">
+        <span>{{ describe(row.rule) }}</span><span class="text-gray-400">✕</span>
       </button>
+      <button v-if="filteredRules.length > 6" type="button" class="px-3 py-1 rounded-full bg-gray-800 text-gray-300 text-sm self-start" @click="showAllRules = !showAllRules">{{ showAllRules ? 'Свернуть' : 'Показать всех (' + filteredRules.length + ')' }}</button>
       <span v-if="!rules.length" class="text-sm text-gray-500">Правил пока нет</span>
     </div>
   </div>
@@ -49,8 +50,14 @@ import { RULE_KINDS, describeRule, isValidRule } from '../services/tagRules';
 export default {
   name: 'TagRulesCard',
   components: { TagInput },
-  data() { return { kinds: RULE_KINDS, kind: 'only', tagsA: [], tagsB: [], modeA: 'any', modeB: 'any', minCount: 2, rules: [], ruleFilter: '' }; },
+  data() { return { kinds: RULE_KINDS, kind: 'only', tagsA: [], tagsB: [], modeA: 'any', modeB: 'any', minCount: 2, rules: [], ruleFilter: '', showAllRules: false }; },
   computed: {
+    // Rules matching the search, with their real index (for removing); the list is shown short until expanded
+    filteredRules() {
+      const q = this.ruleFilter.trim().toLowerCase();
+      return this.rules.map((rule, i) => ({ rule, i })).filter(r => !q || this.describe(r.rule).toLowerCase().includes(q));
+    },
+    ruleRows() { return this.showAllRules ? this.filteredRules : this.filteredRules.slice(0, 6); },
     needsB() { return RULE_KINDS.find(k => k.id === this.kind).needsB; },
     a() { return this.tagsA.join(this.kind === 'minOf' ? '~' : this.modeA === 'all' ? '+' : '~'); },
     b() { return this.kind === 'minOf' ? String(this.minCount) : this.tagsB.join(this.modeB === 'all' ? '+' : '~'); },
