@@ -827,8 +827,8 @@ export default {
     feedImageSrc(post) {
       if (!/gelbooru\.com/i.test(String(post.file_url || ''))) return post.file_url;
       const sample = post.sample_file_url || post.large_file_url;
-      const pixels = Number(post.width || post.image_width || 0) * Number(post.height || post.image_height || 0);
-      return sample && sample !== post.file_url && pixels > 4e6 ? sample : post.file_url;
+      // The feed shows Gelbooru's sample (about 850px) for every size: the original can be many MB and is what made the art load slowly. The viewer still opens the original.
+      return sample && sample !== post.file_url ? sample : post.file_url;
     },
     /** Nothing loaded (weak or no network): fall back to the arts saved for offline. */
     async showSavedIfEmpty() {

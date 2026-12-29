@@ -23,7 +23,7 @@ import { recordPerf } from './errorLog.js';
 import { noveltyShares } from './feedNovelty.js';
 import { hasFavoriteTag } from './tagActions.js';
 import StorageService from './StorageService';
-import { filetypeTerm } from './mediaKinds';
+import { filetypeTerm, postMatchesMedia } from './mediaKinds';
 import { whitelistMatches } from './whitelist';
 import { passesRules } from './tagRules';
 import { getAuthorPool } from './similarArtists';
@@ -405,11 +405,14 @@ class RecommendationSystem {
     return this.ratedKeys.has(post.source ? `${post.source}|${post.id}` : String(post.id)) || this.ratedKeys.has(String(post.id)) && !post.source;
   }
 
-  applyContentFilters(posts, { blacklist = [], selectedRatings = [] } = {}) {
+  applyContentFilters(posts, { blacklist = [], selectedRatings = [], media = null } = {}) {
     const ratingCodes = new Set(selectedRatings.map(rating => RATING_CODES[rating] || rating));
     const d = this._dropped || (this._dropped = {});
     const step = (name, list, fn) => { const out = fn(list); const n = list.length - out.length; if (n > 0) d[name] = (d[name] || 0) + n; return out; };
     let allowed = step('чёрный список', posts, l => this.applyClientSideFilters(l, { blacklist }));
+    // Safety net after the server's filetype: a video (or gif) never comes through when it is switched off
+    const mt = media || useSettingsStore().mediaType;
+    if (mt) allowed = step('тип файла', allowed, l => l.filter(post => postMatchesMedia(post, mt)));
     if (this.hideChildPosts !== false) allowed = step('дочерние', allowed, l => l.filter(post => !post.parent_id));
     if (useSettingsStore().onlyFavoriteTags && this.favoriteTags && this.favoriteTags.length) allowed = step('не любимые теги', allowed, l => l.filter(post => hasFavoriteTag(post, this.favoriteTags)));
     if (this.minScore > 0) allowed = step('низкий счёт', allowed, l => l.filter(post => !Number.isFinite(Number(post.score)) || Number(post.score) >= this.minScore));
