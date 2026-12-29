@@ -95,6 +95,7 @@
           <label class="flex items-center justify-between text-sm"><span>Жанр истории</span><select v-model="rpPrefs.genre" class="bg-black/30 rounded-lg px-2 py-1" @change="savePrefsNow"><option v-for="g in genres" :key="g" :value="g">{{ g || 'без жанра' }}</option></select></label>
           <label class="flex items-center justify-between text-sm"><span>Тон ответов: {{ tones[rpPrefs.tone - 1] }}</span><input v-model.number="rpPrefs.tone" type="range" min="1" max="5" class="w-32" @change="savePrefsNow" /></label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.endings" type="checkbox" @change="savePrefsNow" /> Предлагать концовки, когда сцена подходит к развязке</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.dialogOnly" type="checkbox" @change="savePrefsNow" /> Только реплики, без описаний обстановки</label>
           <div><div class="text-xs text-gray-400 mb-1">Места (кнопки 📍 в чате)</div>
             <div class="flex flex-wrap gap-2"><span v-for="(l, li) in rpPrefs.locations" :key="li" class="inline-flex items-center rounded-full bg-gray-800 text-sm"><span class="px-3 py-1">{{ l }}</span><button class="pr-2 text-red-400" @click="dropLoc(li)">✕</button></span></div>
             <div class="flex gap-2 mt-2"><input v-model="locDraft" class="flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Например: таверна, лес, школьный двор" @keyup.enter="addLoc" /><button class="px-3 rounded-lg bg-fuchsia-600 text-sm" @click="addLoc">+</button></div>

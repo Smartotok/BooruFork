@@ -77,12 +77,13 @@ const CHRON_KEY = () => profileKey('booru-ai-chronicle');
 export function loadChronicle() {
   try { const l = JSON.parse(localStorage.getItem(CHRON_KEY()) || '[]'); return Array.isArray(l) ? l.filter(c => c && c.id && c.text) : []; } catch { return []; }
 }
-export function addChapter(text) {
-  const c = { id: 'c' + Date.now().toString(36), at: Date.now(), text: String(text || '').slice(0, 3000) };
+export function addChapter(text, kind = 'chapter') {
+  const c = { id: 'c' + Date.now().toString(36), at: Date.now(), kind: kind === 'diary' ? 'diary' : 'chapter', text: String(text || '').slice(0, 3000) };
   try { localStorage.setItem(CHRON_KEY(), JSON.stringify([...loadChronicle(), c].slice(-30))); } catch { /* ignore */ }
   return c;
 }
 export function removeChapter(id) { try { localStorage.setItem(CHRON_KEY(), JSON.stringify(loadChronicle().filter(c => c.id !== id))); } catch { /* ignore */ } }
+export const DIARY_SYSTEM = 'Ты пишешь личный дневник персонажа ролевой истории от первого лица, по-русски: 80–150 слов, живо, с его чувствами и мыслями о последних событиях. Не выдумывай того, чего не было.';
 export const CHRONICLE_SYSTEM = 'Ты летописец ролевой истории. По конспекту сцены и последним репликам напиши одну главу летописи по-русски: 150–250 слов, от третьего лица, в литературном стиле, без списков и без обращения к читателю. Не добавляй события, которых не было.';
 export const GAME_PROMPTS = {
   riddle: 'Загадай мне загадку по текущей сцене. Ответ не раскрывай, пока я сам не попрошу или не напишу «сдаюсь». Подсказки давай по одной, по моему запросу.',
@@ -101,17 +102,25 @@ export function loadRpPrefs() {
       tone: Number.isInteger(o.tone) && o.tone >= 1 && o.tone <= 5 ? o.tone : 3,
       endings: !!o.endings,
       locations: Array.isArray(o.locations) ? o.locations.map(String).filter(Boolean).slice(0, 12) : [],
+      dialogOnly: !!o.dialogOnly,
     };
-  } catch { return { genre: '', tone: 3, endings: false, locations: [] }; }
+  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false }; }
 }
 export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.stringify(p)); } catch { /* ignore */ } }
 export function rpPrefsLines(p) {
   const out = [];
   if (p.genre) out.push(`Жанр истории: ${p.genre}.`);
   out.push(`Тон ответов: ${RP_TONES[p.tone - 1]}.`);
+  if (p.dialogOnly) out.push('Пиши только реплики персонажа, без описаний обстановки и действий.');
   if (p.endings) out.push('Когда сцена подходит к развязке, предложи концовку в "options", начав вариант с «Финал:».');
   return out.join('\n');
 }
+
+// Choices the user made from the offered options: the character remembers them
+const CHOICE_KEY = () => profileKey('booru-ai-rp-choices');
+export function loadChoices() { try { const l = JSON.parse(localStorage.getItem(CHOICE_KEY()) || '[]'); return Array.isArray(l) ? l.map(String) : []; } catch { return []; } }
+export function addChoice(text) { try { localStorage.setItem(CHOICE_KEY(), JSON.stringify([...loadChoices(), String(text).slice(0, 120)].slice(-20))); } catch { /* ignore */ } }
+export function choicesLine() { const c = loadChoices(); return c.length ? `Прошлые выборы пользователя из предложенных вариантов (учитывай их характер и последствия): ${c.join(' | ')}` : ''; }
 
 // Scene change chips
 export const SCENE_CHIPS = [

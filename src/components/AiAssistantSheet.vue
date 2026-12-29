@@ -200,13 +200,14 @@
               <div v-if="rpPrefs.locations.length" class="flex flex-wrap gap-2 text-xs"><button v-for="l in rpPrefs.locations" :key="l" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="goLocation(l)">📍 {{ l }}</button></div>
               <div class="flex flex-wrap gap-2 text-xs items-center">
                 <span class="text-gray-400">В сцене реплик: {{ sceneReplies }}</span>
-                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter">{{ chronBusy ? 'Пишу главу…' : '📖 Глава летописи' }}</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('chapter')">{{ chronBusy ? 'Пишу…' : '📖 Глава летописи' }}</button>
+                <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="chronBusy || busy" @click="writeChapter('diary')">📔 Запись в дневник</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="chronOpen = !chronOpen">Летопись ({{ chronicle.length }})</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('riddle')">🧩 Загадка</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="game('guess')">🕵 Угадай персонажа</button>
               </div>
               <div v-if="chronOpen" class="space-y-2">
-                <div v-for="c in chronicle" :key="c.id" class="text-xs bg-gray-900 rounded p-2 whitespace-pre-wrap"><div class="flex justify-end"><button class="text-red-400" @click="dropChapter(c)">✕</button></div>{{ c.text }}</div>
+                <div v-for="c in chronicle" :key="c.id" class="text-xs bg-gray-900 rounded p-2 whitespace-pre-wrap"><div class="flex justify-between text-gray-400"><span>{{ c.kind === 'diary' ? '📔 Дневник' : '📖 Глава' }}</span><button class="text-red-400" @click="dropChapter(c)">✕</button></div>{{ c.text }}</div>
                 <p v-if="!chronicle.length" class="text-xs text-gray-500">Пока пусто. Нажмите «📖 Глава летописи» после нескольких реплик.</p>
               </div>
               <div v-if="rpNote" class="text-xs bg-amber-900 rounded p-2 flex items-start gap-2"><span class="flex-1">📜 {{ rpNote }}</span><button class="px-1" @click="dismissNote">✕</button></div>
@@ -298,7 +299,7 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, CHRONICLE_SYSTEM, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
@@ -557,15 +558,15 @@ export default {
     setLen(id) { this.rpLen = id; saveRpLen(id); },
     game(kind) { this.send(GAME_PROMPTS[kind]); },
     goLocation(l) { this.send('Переход в локацию: ' + l + '. Опиши место и что в нём происходит.'); },
-    async writeChapter() {
+    async writeChapter(kind = 'chapter') {
       if (this.chronBusy || this.busy || !this.messages.length) return;
       this.chronBusy = true; this.error = '';
       try {
         const hist = this.messages.slice(-12).map(m => ({ role: m.role, content: m.text }));
-        const sys = CHRONICLE_SYSTEM + (loadScene() ? '\n\nКонспект сцены:\n' + loadScene() : '');
+        const sys = (kind === 'diary' ? DIARY_SYSTEM : CHRONICLE_SYSTEM) + (loadScene() ? '\n\nКонспект сцены:\n' + loadScene() : '');
         const text = String(await callAi(this.cfg, sys, [...hist, { role: 'user', content: 'Напиши главу летописи по этой сцене.' }], '', 700) || '').trim();
         if (!text) throw new Error('ИИ ответил пустым текстом.');
-        addChapter(text); this.chronicle = loadChronicle(); this.chronOpen = true;
+        addChapter(text, kind); this.chronicle = loadChronicle(); this.chronOpen = true;
       } catch (e) { this.error = 'Не получилось написать главу: ' + (e && e.message ? e.message : 'ошибка'); }
       this.chronBusy = false;
     },
@@ -749,6 +750,7 @@ export default {
       const t = String(text || '').trim();
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
+      { const la = this.messages[this.lastAssistant()]; if (this.ui.rpOnly && la && Array.isArray(la.options) && la.options.includes(t)) addChoice(t); }
       const msg = { role: 'user', text: t, shown };
       if (opts.thumb) msg.art = opts.thumb;
       else if (this.cfg.vision && this.post && !image) msg.art = this.thumb(this.post);
