@@ -634,7 +634,7 @@ export default {
         if (askRemembered) r.show = [];
         if (askRemembered || (!(r.show && r.show.length) && /(арт|картин|изображ|фото|пикч)/i.test(t) && /(отправ|покаж|пришл|скин|дай|держи)/i.test(t))) {
           const loved = loadLoved().filter(l => l.thumb);
-          if (loved.length) { const pick = loved[Math.floor(Math.random() * loved.length)]; media = [{ file_url: pick.thumb, tag_string: pick.tags || '' }]; }
+          if (loved.length) { const pick = loved[Math.floor(Math.random() * loved.length)]; media = [{ file_url: pick.full || pick.thumb, tag_string: pick.tags || '' }]; }
           else if (askRemembered) text2 += '\n\nВ памяти пока нет любимых артов. Скажите «этот арт мне очень нравится» на арте, и я его запомню.';
         }
         // Roleplay: when the scene moved on and no art was picked, the AI's own search tags find one

@@ -96,6 +96,7 @@
           <div class="text-xs text-gray-400 mb-1">Карточка персонажа (для отыгрыша)</div>
           <div class="flex gap-2 mb-2">
             <input v-model="cardName" class="min-w-0 flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Название персонажа, например Yvonne (arknights endfield)" />
+            <label class="flex items-center gap-2 text-xs text-gray-300 mb-2"><input v-model="cardUseRules" type="checkbox" /> Сверяться с моими правилами ИИ ({{ rules.length }})</label>
             <button class="px-3 py-2 rounded-lg bg-indigo-700 text-sm" :disabled="cardBusy || !cardName.trim()" @click="generateCard">{{ cardBusy ? 'Создаю…' : '✨ Создать' }}</button>
           </div>
           <p v-if="cardNote" class="text-xs text-yellow-300 mb-2">{{ cardNote }}</p>
@@ -176,8 +177,9 @@
       <AiTiles />
     </div>
   </div>
-            <div v-if="lovedOpen" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-4 gap-2" @click.self="lovedOpen = null">
-              <img :src="lovedOpen.thumb" @click.stop="lovedOpen = null" class="max-w-full max-h-[70vh] object-contain rounded-lg" />
+            <div v-if="lovedOpen" class="fixed inset-0 z-[120] bg-black/90 flex flex-col items-center justify-center p-4 gap-2 overflow-auto" @click.self="lovedOpen = null">
+              <!-- Twice the old size, original quality; scroll to see all of it -->
+              <img :src="lovedOpen.full || lovedOpen.thumb" @click.stop="lovedOpen = null" class="max-w-none rounded-lg" style="width: min(200vw, 1400px); height: auto" />
               <p class="text-xs text-gray-300 text-center max-w-md">{{ lovedOpen.artist ? 'Автор: ' + lovedOpen.artist : '' }}{{ lovedOpen.character ? ' · Персонаж: ' + lovedOpen.character : '' }}</p>
               <p v-if="lovedOpen.tags" class="text-[11px] text-gray-400 text-center max-w-md break-words">{{ lovedOpen.tags }}</p>
               <p v-if="lovedOpen.note" class="text-xs text-amber-200 text-center max-w-md">Заметка ИИ: {{ lovedOpen.note }}</p>
@@ -210,7 +212,7 @@ export default {
       quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
-      cardName: '', cardBusy: false, cardNote: '',
+      cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '',
       cards: [
@@ -233,7 +235,9 @@ export default {
       if (!cfg || !cfg.key) { this.cardNote = 'Сначала добавьте подключение ИИ.'; return; }
       this.cardBusy = true; this.cardNote = '';
       try {
-        const system = 'Ты составляешь карточку персонажа для ролевой игры. Ответ — ТОЛЬКО JSON с ключами: name, look, character, background, speech, scenario. Значения — короткие строки на русском. Персонаж должен быть взрослым, если в его описании не сказано иное. Если не знаешь персонажа, опиши общими словами и не выдумывай факты.';
+        // Fills every card field; with the switch on, the card must also follow the user's own AI rules
+        const rulesText = this.cardUseRules && this.rules.length ? '\n\nПравила пользователя для ИИ (карточка обязана им соответствовать, особенно в поле limits):\n' + this.rules.map(x => '- ' + x).join('\n') : '';
+        const system = 'Ты составляешь карточку персонажа для ролевой игры. Ответ — ТОЛЬКО JSON с ключами: name, look, character, speech, callMe, limits. Значения — короткие строки на русском. callMe — как персонаж обращается к собеседнику. limits — что в отыгрыше нельзя, коротко. Персонаж должен быть взрослым, если в его описании не сказано иное. Если не знаешь персонажа, опиши общими словами и не выдумывай факты.' + rulesText;
         const raw = await callAi(cfg, system, [{ role: 'user', content: name }], '', 900);
         const m = String(raw || '').match(/\{[\s\S]*\}/);
         const obj = m ? JSON.parse(m[0]) : null;

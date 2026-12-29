@@ -25,6 +25,8 @@ export function addLoved(post, note = '') {
   const tags = String(post.tag_string_general || post.tag_string || '').split(' ').filter(Boolean).slice(0, 14).join(' ');
   list.push({
     key, id: post.id, source: post.source || '', thumb: post.preview_file_url || post.sample_url || '',
+    // Original quality for the big view (older entries only have the thumb)
+    full: post.large_file_url || post.file_url || post.sample_url || '',
     artist: String(post.tag_string_artist || '').split(' ')[0] || '', character: String(post.tag_string_character || '').split(' ').slice(0, 2).join(' '),
     tags, note: String(note || '').slice(0, 120), at: Date.now(),
   });
