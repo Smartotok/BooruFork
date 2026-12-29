@@ -95,7 +95,7 @@
         <div>
           <div class="text-xs text-gray-400 mb-1">Карточка персонажа (для отыгрыша)</div>
           <div class="flex gap-2 mb-2">
-            <input v-model="cardName" class="min-w-0 flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Название персонажа, например Yvonne (arknights endfield)" />
+            <input v-model="cardName" class="min-w-0 flex-1 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Имя или описание: Эльдреда Санбрингер, я её друг" />
             <label class="flex items-center gap-2 text-xs text-gray-300 mb-2"><input v-model="cardUseRules" type="checkbox" /> Сверяться с моими правилами ИИ ({{ rules.length }})</label>
             <button class="px-3 py-2 rounded-lg bg-indigo-700 text-sm" :disabled="cardBusy || !cardName.trim()" @click="generateCard">{{ cardBusy ? 'Создаю…' : '✨ Создать' }}</button>
           </div>
@@ -238,12 +238,14 @@ export default {
         // Fills every card field; with the switch on, the card must also follow the user's own AI rules
         const rulesText = this.cardUseRules && this.rules.length ? '\n\nПравила пользователя для ИИ (карточка обязана им соответствовать, особенно в поле limits):\n' + this.rules.map(x => '- ' + x).join('\n') : '';
         const system = 'Ты составляешь карточку персонажа для ролевой игры. Ответ — ТОЛЬКО JSON с ключами: name, look, character, speech, callMe, limits. Значения — короткие строки на русском. callMe — как персонаж обращается к собеседнику. limits — что в отыгрыше нельзя, коротко. Персонаж должен быть взрослым, если в его описании не сказано иное. Если не знаешь персонажа, опиши общими словами и не выдумывай факты.' + rulesText;
+        // Free text is a brief: who the character is and how the user relates to them
         const raw = await callAi(cfg, system, [{ role: 'user', content: name }], '', 900);
         const m = String(raw || '').match(/\{[\s\S]*\}/);
         const obj = m ? JSON.parse(m[0]) : null;
         if (!obj) throw new Error('не вышло разобрать ответ');
         for (const f of this.cardFields) if (typeof obj[f.id] === 'string') this.ui.card[f.id] = obj[f.id].slice(0, 600);
-        if (!this.ui.card.name) this.ui.card.name = name;
+        // The name is the part before the first comma, so «Эльдреда Санбрингер, я её друг» keeps only the name
+        if (!this.ui.card.name) this.ui.card.name = name.split(/[,—–]/)[0].trim().slice(0, 60);
         saveUi(this.ui);
         this.cardNote = 'Карточка создана. Проверьте и поправьте поля под вашу ситуацию.';
       } catch (e) { this.cardNote = 'Не получилось создать карточку: ' + (e && e.message ? e.message : 'ошибка'); }
