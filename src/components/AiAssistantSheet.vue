@@ -196,6 +196,16 @@
                 <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy" @click="rollDice">🎲 d20</button>
                 <button class="px-3 py-1 rounded-full bg-gray-800" @click="scenOpen = !scenOpen">🎬 Сценарии</button>
               </div>
+              <div v-if="rpNote" class="text-xs bg-amber-900 rounded p-2 flex items-start gap-2"><span class="flex-1">📜 {{ rpNote }}</span><button class="px-1" @click="dismissNote">✕</button></div>
+              <div class="flex flex-wrap gap-2 text-xs items-center">
+                <button class="px-3 py-1 rounded-full bg-gray-800" @click="savePoint">💾 Точка</button>
+                <button v-for="p in savePoints" :key="p.id" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" @click="restorePoint(p)">↩ {{ p.label }}</button>
+                <button v-if="savePoints.length" class="px-2 py-1 rounded-full bg-gray-900 text-red-400" @click="dropPoint(savePoints[savePoints.length - 1])">✕ последнюю точку</button>
+                <button v-if="post" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="seeArt">👁 Вид персонажа</button>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <button v-for="c in timeChips" :key="c.id" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="timeTap(c)">{{ c.label }}</button>
+              </div>
               <div class="flex flex-wrap gap-2 text-xs">
                 <button v-for="c in sceneChips" :key="c.id" class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTap(c)">{{ c.label }}</button>
               </div>
@@ -268,7 +278,7 @@ import { isEco, setEco } from '../services/aiEco.js';
 import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import { loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
@@ -285,7 +295,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, rpState: loadRpState(), scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     shownBoxes() { return this.activeTag ? this.boxes.filter(b => b.tag === this.activeTag) : this.boxes; },
@@ -516,6 +526,19 @@ export default {
     },
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
+    timeTap(c) { this.send(timeMessage(c.text)); },
+    seeArt() { this.send('Опиши, что видит персонаж на этом арте, и продолжи сцену от его лица.', '', '', { forceImage: true }); },
+    dismissNote() { this.rpNote = ''; saveRpNote(''); },
+    savePoint() {
+      const snap = { label: this.messages.length + ' сообщ.', messages: this.messages.slice(-80).map(m => ({ role: m.role, text: m.text, art: m.art, media: m.media, options: m.options })), scene: loadScene(), rel: this.rel, state: this.rpState };
+      this.savePoints = [...loadSavePoints()]; addSavePoint(snap); this.savePoints = loadSavePoints();
+    },
+    restorePoint(p) {
+      this.messages = p.messages.map(m => ({ ...m })); this.asks = []; this.pending = []; this.options = [];
+      saveChat(this.messages); saveScene(p.scene || ''); this.rel = p.rel; saveRel(p.rel);
+      this.rpState = p.state || { status: '', inv: [] }; saveRpState(this.rpState);
+    },
+    dropPoint(p) { removeSavePoint(p.id); this.savePoints = loadSavePoints(); },
     rollDice() { this.send(rollD20().text); },
     sceneTap(c) { this.send(sceneMessage(c.text)); },
     startScenario(s) { this.wipeChat(); saveScene(s.prompt); this.scenOpen = false; this.send(`Начинаем сценарий «${s.title}».`); },
@@ -677,6 +700,7 @@ export default {
         const r = parseAiReply(raw);
         const ex = this.ui.rpOnly ? parseRpExtras(raw) : { rel: 0, scenario: null };
         if (ex.state) { this.rpState = ex.state; saveRpState(ex.state); }
+        if (ex.note) { this.rpNote = ex.note; saveRpNote(ex.note); }
         if (ex.rel) { this.rel = Math.min(100, Math.max(0, this.rel + ex.rel)); saveRel(this.rel); }
         const savedScen = ex.scenario ? saveScenario(ex.scenario) : null;
         if (savedScen) this.scenList = allScenarios();

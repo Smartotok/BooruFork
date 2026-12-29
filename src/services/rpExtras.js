@@ -47,6 +47,31 @@ export function loadRpState() {
 export function saveRpState(st) { try { localStorage.setItem(STATE_KEY(), JSON.stringify({ status: String(st.status || '').slice(0, 160), inv: (st.inv || []).slice(0, 30).map(x => String(x).slice(0, 60)) })); } catch { /* ignore */ } }
 export function stateLine(st) { return `Состояние персонажа: ${st.status || 'не задано'}. Инвентарь: ${st.inv.length ? st.inv.join(', ') : 'пусто'}. В JSON добавь поле "state": {"status":"состояние персонажа одной фразой","inv":["предметы сейчас"]}, если оно изменилось; иначе не добавляй.`; }
 
+// Save points: snapshots of the chat that can be restored
+const SAVES_KEY = () => profileKey('booru-ai-rp-saves');
+export function loadSavePoints() {
+  try { const l = JSON.parse(localStorage.getItem(SAVES_KEY()) || '[]'); return Array.isArray(l) ? l.filter(x => x && x.id && Array.isArray(x.messages)) : []; } catch { return []; }
+}
+export function addSavePoint(snap) {
+  const point = { id: 'p' + Date.now().toString(36), at: Date.now(), ...snap };
+  try { localStorage.setItem(SAVES_KEY(), JSON.stringify([...loadSavePoints(), point].slice(-5))); } catch { /* ignore */ }
+  return point;
+}
+export function removeSavePoint(id) { try { localStorage.setItem(SAVES_KEY(), JSON.stringify(loadSavePoints().filter(p => p.id !== id))); } catch { /* ignore */ } }
+
+// Notes the character leaves between sessions
+const NOTE_KEY = () => profileKey('booru-ai-rp-note');
+export function loadRpNote() { try { return localStorage.getItem(NOTE_KEY()) || ''; } catch { return ''; } }
+export function saveRpNote(t) { try { if (t) localStorage.setItem(NOTE_KEY(), String(t).slice(0, 300)); else localStorage.removeItem(NOTE_KEY()); } catch { /* ignore */ } }
+
+// Time passing
+export const TIME_CHIPS = [
+  { id: 'h', label: '⏳ +час', text: 'прошёл час' },
+  { id: 'd', label: '⏳ +день', text: 'прошёл день' },
+  { id: 'w', label: '⏳ +неделя', text: 'прошла неделя' },
+];
+export function timeMessage(text) { return `Прошло время: ${text}. Учти это в сцене: еда, усталость, новости, состояние персонажа.`; }
+
 // Scene change chips
 export const SCENE_CHIPS = [
   { id: 'night', label: '🌙 ночь', text: 'ночь' },
@@ -88,10 +113,11 @@ export function parseRpExtras(raw) {
   const e = text.lastIndexOf('}');
   let obj = null;
   if (s >= 0 && e > s) { try { obj = JSON.parse(text.slice(s, e + 1)); } catch { obj = null; } }
-  if (!obj || typeof obj !== 'object') return { rel: 0, scenario: null, state: null };
+  if (!obj || typeof obj !== 'object') return { rel: 0, scenario: null, state: null, note: '' };
   const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
   const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
   const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
   const state = obj.state && typeof obj.state === 'object' ? { status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [] } : null;
-  return { rel, scenario, state };
+  const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '';
+  return { rel, scenario, state, note };
 }
