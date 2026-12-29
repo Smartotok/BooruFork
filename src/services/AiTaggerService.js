@@ -3,6 +3,9 @@ import { TAGGER_MODEL } from './wdTagger.js';
 
 export const aiTaggerState = reactive({ dialog: false, phase: 'prompt', progress: 0, loaded: 0, error: '', ready: false, cached: false, downloaded: false, removing: false });
 const DECISION_KEY = 'booruRamenAiTaggerDecision';
+// The model offer is shown at most once a week until the user decides (explicit buttons always work)
+const PROMPT_AT_KEY = 'booruRamenAiTaggerPromptAt';
+const PROMPT_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 
 class AiTaggerService {
   constructor() { this.pending = new Map(); this.nextId = 0; this.worker = null; this.preparing = null; }
@@ -19,7 +22,13 @@ class AiTaggerService {
       aiTaggerState.downloaded = ['model.onnx', 'selected_tags.csv'].every(file => files.some(request => request.url === TAGGER_MODEL.baseUrl + file));
     } catch { aiTaggerState.cached = false; aiTaggerState.downloaded = false; }
     const decision = localStorage.getItem(DECISION_KEY);
-    if (!decision) this.showPrompt();
+    if (!decision) {
+      const last = Number(localStorage.getItem(PROMPT_AT_KEY)) || 0;
+      if (Date.now() - last >= PROMPT_EVERY_MS) {
+        try { localStorage.setItem(PROMPT_AT_KEY, String(Date.now())); } catch { /* ignore */ }
+        this.showPrompt();
+      }
+    }
     else if (decision === 'accepted') this.prepare(settings, true);
     else if (settings.aiTaggingEnabled) this.prepare(settings, false);
   }
