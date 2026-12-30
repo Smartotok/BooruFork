@@ -245,7 +245,6 @@
               </div>
               <div v-show="rpPanelOpen" class="space-y-2">
                 <div v-show="rpShown('actor')" class="flex flex-wrap gap-2 items-center">
-                  <button class="px-2 py-0.5 rounded-full text-xs bg-gray-700" :disabled="busy" @click="editCast">👥 Состав сцены</button>
                   <button v-for="nm in presentNames" :key="'a' + nm" class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="actorDraft = nm; switchActor()">🔀 {{ nm }}</button>
                   <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-0.5 text-xs flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
                   <button class="px-2 py-0.5 rounded-full text-xs bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
@@ -698,13 +697,6 @@ export default {
       return this.send('Сделай короткий итог сцены для новой сессии: кто где, что решено, что открыто, ключевые выборы пользователя (3-6 пунктов по одной строке).', '', '📋 Итог сцены', { talk: true });
     },
     closeBook() { this.bookOpen = false; },
-    editCast() {
-      const cur = (this.rpPrefs.cast || []).join('\n');
-      const t = window.prompt('Персонажи в сцене, по одному на строке, формат «Имя: характер и манера речи». Можно добавлять сколько угодно:', cur);
-      if (t === null) return;
-      this.rpPrefs = { ...this.rpPrefs, cast: t.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 20) };
-      saveRpPrefs(this.rpPrefs);
-    },
     switchActor() {
       const name = (this.actorDraft || '').trim().slice(0, 40);
       if (!name) return;
