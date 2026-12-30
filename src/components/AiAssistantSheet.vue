@@ -221,6 +221,7 @@
                 <span class="px-2 py-1 rounded bg-gray-800">❤ {{ rel }}/100</span>
                 <span v-if="rpState.clock" class="px-2 py-1 rounded bg-gray-800">🕰 {{ rpState.clock }}</span>
                 <span v-if="rpState.goals" class="px-2 py-1 rounded bg-gray-800">🎯 {{ rpState.goals }}</span>
+                <span v-if="rpState.places && rpState.places.length" class="px-2 py-1 rounded bg-gray-800">🗺 {{ rpState.places.join(' · ') }}</span>
                 <span v-if="rpState.links && rpState.links.length" class="px-2 py-1 rounded bg-gray-800">🔗 {{ rpState.links.join(' · ') }}</span>
                 <span v-if="rpState.moods && rpState.moods.length" class="px-2 py-1 rounded bg-gray-800">🙂 {{ rpState.moods.join(' · ') }}</span>
                 <span v-if="rpState.actor" class="px-2 py-1 rounded bg-indigo-900">🔀 {{ rpState.actor }}</span>
@@ -890,7 +891,7 @@ export default {
         if (ex.dict && ex.dict.length) addDictLines(ex.dict);
         if (ex.state) {
           const old = this.rpState;
-          this.rpState = { actor: old.actor || '', links: ex.state.links.length ? ex.state.links : (old.links || []), moods: ex.state.moods.length ? ex.state.moods : (old.moods || []), memories: [...(old.memories || []), ...ex.state.memories].slice(-30), status: ex.state.status || old.status, inv: ex.state.inv.length ? ex.state.inv : old.inv, present: ex.state.present.length ? ex.state.present : old.present, clock: ex.state.clock || old.clock, goals: ex.state.goals || old.goals, stats: ex.state.stats && ex.state.stats.length ? ex.state.stats : (old.stats || []) };
+          this.rpState = { actor: old.actor || '', links: ex.state.links.length ? ex.state.links : (old.links || []), moods: ex.state.moods.length ? ex.state.moods : (old.moods || []), memories: [...(old.memories || []), ...ex.state.memories].slice(-30), places: ex.state.places.length ? ex.state.places : (old.places || []), decisions: [...(old.decisions || []), ...ex.state.decisions].slice(-30), status: ex.state.status || old.status, inv: ex.state.inv.length ? ex.state.inv : old.inv, present: ex.state.present.length ? ex.state.present : old.present, clock: ex.state.clock || old.clock, goals: ex.state.goals || old.goals, stats: ex.state.stats && ex.state.stats.length ? ex.state.stats : (old.stats || []) };
           saveRpState(this.rpState);
         }
         if (ex.note) { this.rpNote = ex.note; saveRpNote(ex.note); }
