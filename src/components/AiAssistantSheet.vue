@@ -242,6 +242,11 @@
                   <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-0.5 text-xs flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
                   <button class="px-2 py-0.5 rounded-full text-xs bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
                 </div>
+                <div class="flex flex-wrap gap-2">
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Продолжить')">Продолжить</button>
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Спросить, что делать')">Спросить, что делать</button>
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Промолчать')">Промолчать</button>
+                </div>
                 <div v-show="rpShown('msg')" class="flex flex-wrap gap-2">
                   <button class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneSummary">📋 Итог сцены</button>
                   <template v-if="hasRole">
@@ -978,8 +983,7 @@ export default {
         // In roleplay there are always 3 to 4 answer choices, even in eco mode
         if (buildRole(this.ui)) {
           const core = ['Продолжить', 'Спросить, что делать', 'Промолчать'];
-          const extra = (r.options || []).map(String).filter(o => o && !core.some(c => c.toLowerCase() === o.trim().toLowerCase())).slice(0, 1);
-          this.options = [...core, ...extra];
+          this.options = (r.options || []).map(String).filter(o => o && !core.some(c => c.toLowerCase() === o.trim().toLowerCase())).slice(0, 4);
         } else {
           this.options = this.eco ? [] : (r.options || []);
         }
