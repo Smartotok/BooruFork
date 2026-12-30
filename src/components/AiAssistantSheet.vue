@@ -200,6 +200,7 @@
                   <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
                 </div>
                 <div v-show="rpShown('msg')" class="flex flex-wrap gap-2">
+                  <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneSummary">📋 Итог сцены</button>
                   <template v-if="hasRole">
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
@@ -221,6 +222,10 @@
                 <span class="px-2 py-1 rounded bg-gray-800">❤ {{ rel }}/100</span>
                 <span v-if="rpState.clock" class="px-2 py-1 rounded bg-gray-800">🕰 {{ rpState.clock }}</span>
                 <span v-if="rpState.goals" class="px-2 py-1 rounded bg-gray-800">🎯 {{ rpState.goals }}</span>
+                <span v-if="rpState.warn && rpState.warn.length" class="px-2 py-1 rounded bg-amber-900">⚠ {{ rpState.warn.join(' · ') }}</span>
+                <button class="px-2 py-1 rounded bg-gray-800" @click="editStateList('places')">🗺 править</button>
+                <button class="px-2 py-1 rounded bg-gray-800" @click="editStateList('decisions')">📓 править журнал</button>
+                <button class="px-2 py-1 rounded bg-gray-800" @click="showTimeline">📅 Таймлайн</button>
                 <span v-if="rpState.places && rpState.places.length" class="px-2 py-1 rounded bg-gray-800">🗺 {{ rpState.places.join(' · ') }}</span>
                 <span v-if="rpState.links && rpState.links.length" class="px-2 py-1 rounded bg-gray-800">🔗 {{ rpState.links.join(' · ') }}</span>
                 <span v-if="rpState.moods && rpState.moods.length" class="px-2 py-1 rounded bg-gray-800">🙂 {{ rpState.moods.join(' · ') }}</span>
@@ -619,6 +624,20 @@ export default {
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
     rpShown(id) { return !this.rpHidden.includes(id); },
+    editStateList(key) {
+      const cur = (this.rpState[key] || []).join('\n');
+      const t = window.prompt(key === 'places' ? 'Карта сцены, по строке на место:' : 'Журнал выборов, по строке на запись:', cur);
+      if (t === null) return;
+      this.rpState = { ...this.rpState, [key]: t.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30) };
+      saveRpState(this.rpState);
+    },
+    showTimeline() {
+      const list = this.rpState.decisions || [];
+      window.alert(list.length ? 'Таймлайн выборов:\n' + list.map((x, i) => (i + 1) + '. ' + x).join('\n') : 'Пока нет записей в журнале.');
+    },
+    sceneSummary() {
+      return this.send('Сделай короткий итог сцены для новой сессии: кто где, что решено, что открыто, ключевые выборы пользователя (3-6 пунктов по одной строке).', '', '📋 Итог сцены', { talk: true });
+    },
     switchActor() {
       const name = (this.actorDraft || '').trim().slice(0, 40);
       if (!name) return;
