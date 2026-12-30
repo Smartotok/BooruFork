@@ -120,6 +120,7 @@ export function loadRpPrefs() {
       pov: o.pov === 'first' || o.pov === 'third' ? o.pov : '',
       partner: String(o.partner || '').slice(0, 800),
       authorNote: String(o.authorNote || '').slice(0, 600),
+      guide: String(o.guide || '').slice(0, 600),
       idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
       checkEveryH: [0, 1, 6, 24].includes(o.checkEveryH) ? o.checkEveryH : 0,
       artEvery: [0, 1, 3, 5].includes(o.artEvery) ? o.artEvery : 1,
@@ -138,6 +139,7 @@ export function rpPrefsLines(p) {
   if (p.pov === 'first') out.push('Рассказывай от первого лица персонажа.');
   if (p.pov === 'third') out.push('Описания ведутся от третьего лица.');
   if (p.thoughts) out.push('Мысли персонажа пиши в круглых скобках отдельно от реплик.');
+  if (p.guide) out.push(`Пожелания пользователя к ведению истории (выполняй): ${p.guide}`);
   if (p.partner) out.push(`В сцене также участвует второй персонаж, которого тоже играешь: ${p.partner}`);
   if (p.authorNote) out.push(`Заметки автора (учитывай при ответах): ${p.authorNote}`);
   const dict = loadDict();
