@@ -115,7 +115,7 @@
             <label class="flex items-center justify-between gap-2"><span>Тишина: ответить, если молчу (мин)</span><select v-model.number="rpPrefs.idleMin" class="bg-black/30 rounded-lg px-2 py-1" @change="savePrefsNow"><option :value="0">выкл</option><option :value="5">5</option><option :value="15">15</option><option :value="30">30</option><option :value="60">60</option></select></label>
             <label class="flex items-center justify-between gap-2"><span>Проверять карточку (раз в ч)</span><select v-model.number="rpPrefs.checkEveryH" class="bg-black/30 rounded-lg px-2 py-1" @change="savePrefsNow"><option :value="0">выкл</option><option :value="1">1</option><option :value="6">6</option><option :value="24">24</option></select></label>
             <div><div class="text-xs text-gray-400 mb-1">Что вести ИИ: параметры и направление истории (например «веди здоровье и деньги», «сюжет к побегу»)</div><textarea v-model="rpPrefs.guide" rows="2" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Что отслеживать и куда вести" @change="savePrefsNow"></textarea></div>
-            <div><div class="text-xs text-gray-400 mb-1">Состав сцены: персонажи, которых ИИ тоже играет (по одному на строку, «Имя: характер и манера речи», можно сколько угодно)</div><textarea v-model="castDraft" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Зайна: торговка, говорит коротко" @change="saveCast"></textarea></div>
+            <div><div class="text-xs text-gray-400 mb-1">Состав сцены: персонажи, которых ИИ тоже играет</div><div v-for="(c, ci) in rpPrefs.cast" :key="'cast' + ci" class="flex gap-2 mb-1"><input :value="c" class="flex-1 min-w-0 bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Зайна: торговка, говорит коротко" @change="castSet(ci, $event.target.value)" /><button class="px-2 rounded-lg bg-red-900" @click="castDel(ci)">✕</button></div><button class="px-3 py-1 rounded-lg bg-gray-800 text-sm" :disabled="rpPrefs.cast.length >= 20" @click="castAdd">+ Добавить персонажа</button></div>
             <div><div class="text-xs text-gray-400 mb-1">Второй персонаж в сцене (ИИ играет и его)</div><textarea v-model="rpPrefs.partner" rows="2" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Имя и характер второго персонажа" @change="savePrefsNow"></textarea></div>
             <div><div class="text-xs text-gray-400 mb-1">Заметки автора (ИИ их видит)</div><textarea v-model="rpPrefs.authorNote" rows="2" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Например: в конце главы будет дождь, Ханна скрывает письмо" @change="savePrefsNow"></textarea></div>
           </div>
@@ -285,7 +285,7 @@ export default {
       quietOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-quiet')) === '1'; } catch { return false; } })(),
       typingOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-typing')) !== '0'; } catch { return true; } })(),
       showBlocked: (() => { try { return localStorage.getItem(profileKey('booru-ai-show-blocked')) === '1'; } catch { return false; } })(),
-      shortOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } })(), rpPrefs: loadRpPrefs(), castDraft: (loadRpPrefs().cast || []).join('\n'), dict: loadDict(), btnGroups: RP_BUTTON_GROUPS, rpHidden: loadRpHidden(), btnOpen: false, locDraft: '', speeches: RP_SPEECH, genres: RP_GENRES, tones: RP_TONES, rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
+      shortOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-short')) === '1'; } catch { return false; } })(), rpPrefs: loadRpPrefs(), dict: loadDict(), btnGroups: RP_BUTTON_GROUPS, rpHidden: loadRpHidden(), btnOpen: false, locDraft: '', speeches: RP_SPEECH, genres: RP_GENRES, tones: RP_TONES, rulesBusy: false, rulesNote: '', rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, scenList: allScenarios(),
       cardName: '', cardBusy: false, cardNote: '', cardUseRules: false,
       archive: loadArchive(), cardTemplates: loadCardTemplates(), cardTplId: '', sheet: false, tiles: false, chars: loadChars(), charName: '', ui: loadUi(), cardFields: CARD_FIELDS, scene: loadScene(), uiItems: AI_UI_ITEMS, memoryChoices: MEMORY_CHOICES, presets: loadPresets(), presetName: '', presetNote: '', ruleSearch: '', lovedBusy: false, aiCfg: loadAiConfig() || { provider: 'openai', key: '', model: '', url: '' }, moods: ['Уютное', 'Эпичное', 'Спокойное', 'Романтичное', 'Грустное', 'Весёлое'], moodText: '', diary: loadDiary(), lovedOnly: isLovedOnly(), lovedNote: '', preset: '', ruleDraft: '',
       rules: loadRules(), notes: loadNotes(), loved: loadLoved(), lovedOpen: null, lovedQuery: '', lovedRefreshing: false,
@@ -366,10 +366,9 @@ export default {
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
     saveRelNow() { saveRel(this.rel); },
-    saveCast() {
-      this.rpPrefs.cast = String(this.castDraft || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 20);
-      this.savePrefsNow();
-    },
+    castSet(i, v) { const t = String(v || '').trim().slice(0, 200); const list = [...this.rpPrefs.cast]; if (t) list[i] = t; else list.splice(i, 1); this.rpPrefs.cast = list; this.savePrefsNow(); },
+  castAdd() { this.rpPrefs.cast = [...this.rpPrefs.cast, 'Новый персонаж: характер'].slice(0, 20); this.savePrefsNow(); },
+  castDel(i) { this.rpPrefs.cast = this.rpPrefs.cast.filter((_, k) => k !== i); this.savePrefsNow(); },
     savePrefsNow() { saveRpPrefs(this.rpPrefs); },
     saveDictNow() { saveDict(this.dict); },
     toggleGroup(id, on) { this.rpHidden = on ? this.rpHidden.filter(x => x !== id) : [...this.rpHidden, id]; saveRpHidden(this.rpHidden); },
