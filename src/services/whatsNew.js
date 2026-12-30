@@ -2,6 +2,12 @@
 // Add a new block at the top for every build: title 'Build N · DD.MM.YYYY' (N = GitHub run number). Also keep the «Итог за …» block at the top current.
 export const WHATS_NEW = [
   {
+    title: 'Build 279 · 30.12.2026',
+    items: [
+      'Исправлена ошибка при запуске: второй блок запуска перекрывал первый, поэтому часть настроек могла не применяться',
+    ],
+  },
+  {
     title: 'Build 278 · 30.12.2026',
     items: [
       'РП: переключение между персонажами — в «Кнопках РП» пишешь имя, кто действует сейчас, и ИИ ведёт его ход отдельно',

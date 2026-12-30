@@ -1594,6 +1594,10 @@ export default {
     }
   },
   async created() {
+    // The settings switch tells the open app at once, no restart needed
+    this._keepFeedListener = e => { this.keepFeed = !!e.detail; };
+    window.addEventListener('booru-keep-feed-changed', this._keepFeedListener);
+    this._stopThemeSchedule = startThemeSchedule(useSettingsStore());
     scheduleJournal();
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushJournal(); });
     applyAnim();
@@ -1692,12 +1696,6 @@ export default {
       // Gestures can run the custom buttons (m_ actions) too
       this._customGesture = e => { if (e && e.detail && e.detail.action) this.runCustom({ action: e.detail.action }); };
       window.addEventListener('boorufork-custom-gesture', this._customGesture);
-  },
-  created() {
-    // The settings switch tells the open app at once, no restart needed
-    this._keepFeedListener = e => { this.keepFeed = !!e.detail; };
-    window.addEventListener('booru-keep-feed-changed', this._keepFeedListener);
-    this._stopThemeSchedule = startThemeSchedule(useSettingsStore());
   },
   beforeUnmount() {
     if (this._stopThemeSchedule) this._stopThemeSchedule();
