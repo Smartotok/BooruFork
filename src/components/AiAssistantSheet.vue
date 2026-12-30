@@ -235,11 +235,13 @@
               <button v-for="(a, ai) in authorSuggest" :key="'a' + ai" class="px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="followAuthor(a)">⭐ Подписаться: {{ a.replace(/_/g, ' ') }}</button>
             </div>
             <div v-if="ui.rpOnly" class="mb-2 space-y-2">
+              <div class="rounded-lg bg-gray-900/60 p-2 space-y-2">
               <button class="w-full flex items-center justify-between px-3 py-1 rounded-lg bg-gray-800 text-xs text-gray-300" @click="toggleRpPanel">🎛 Кнопки РП <span>{{ rpPanelOpen ? '▾' : '▸' }}</span></button>
-              <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2">
                 <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Продолжить')">Продолжить</button>
                 <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Спросить, что делать')">Спросить, что делать</button>
                 <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Промолчать')">Промолчать</button>
+              </div>
               </div>
               <div v-show="rpPanelOpen" class="space-y-2">
                 <div v-show="rpShown('actor')" class="flex flex-wrap gap-2 items-center">
