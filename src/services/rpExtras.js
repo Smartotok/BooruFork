@@ -123,13 +123,14 @@ export function loadRpPrefs() {
       userName: String(o.userName || '').trim().slice(0, 40),
       pov: o.pov === 'first' || o.pov === 'third' ? o.pov : '',
       partner: String(o.partner || '').slice(0, 800),
+      cast: Array.isArray(o.cast) ? o.cast.map(x => String(x).slice(0, 200)).filter(Boolean).slice(0, 20) : [],
       authorNote: String(o.authorNote || '').slice(0, 2400),
       guide: String(o.guide || '').slice(0, 600),
       idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
       checkEveryH: [0, 1, 6, 24].includes(o.checkEveryH) ? o.checkEveryH : 0,
       artEvery: [0, 1, 3, 5].includes(o.artEvery) ? o.artEvery : 1,
     };
-  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '', taboo: '', thoughts: false, userName: '', pov: '', partner: '', authorNote: '', idleMin: 0, checkEveryH: 0, artEvery: 1 }; }
+  } catch { return { genre: '', tone: 3, endings: false, locations: [], dialogOnly: false, speech: '', taboo: '', thoughts: false, userName: '', pov: '', partner: '', cast: [], authorNote: '', idleMin: 0, checkEveryH: 0, artEvery: 1 }; }
 }
 export function saveRpPrefs(p) { try { localStorage.setItem(PREFS_KEY(), JSON.stringify(p)); } catch { /* ignore */ } }
 export function rpPrefsLines(p) {
@@ -144,6 +145,7 @@ export function rpPrefsLines(p) {
   if (p.pov === 'third') out.push('Описания ведутся от третьего лица.');
   if (p.thoughts) out.push('Мысли персонажа пиши в круглых скобках отдельно от реплик.');
   if (p.guide) out.push(`Пожелания пользователя к ведению истории (выполняй): ${p.guide}`);
+  if (p.cast && p.cast.length) out.push(`В сцене также участвуют персонажи, которых тоже играешь, каждый со своим характером: ${p.cast.join(' | ')}. Когда пользователь переключает персонажа, говори и действуй за того, на кого переключили.`);
   if (p.partner) out.push(`В сцене также участвует второй персонаж, которого тоже играешь: ${p.partner}`);
   if (p.authorNote) out.push(`Заметки автора (учитывай при ответах): ${p.authorNote}`);
   const dict = loadDict();

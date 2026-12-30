@@ -245,6 +245,7 @@
               </div>
               <div v-show="rpPanelOpen" class="space-y-2">
                 <div v-show="rpShown('actor')" class="flex flex-wrap gap-2 items-center">
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-gray-700" :disabled="busy" @click="editCast">👥 Состав сцены</button>
                   <button v-for="nm in presentNames" :key="'a' + nm" class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="actorDraft = nm; switchActor()">🔀 {{ nm }}</button>
                   <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-0.5 text-xs flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
                   <button class="px-2 py-0.5 rounded-full text-xs bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
@@ -402,7 +403,7 @@ const NEEDS_APP = /настро|включи|выключи|отключи|пр�
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
@@ -432,7 +433,10 @@ export default {
     return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }], archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
-    presentNames() { return (this.rpState.present || []).filter(Boolean).slice(0, 8); },
+    presentNames() {
+      const fromCast = (this.rpPrefs.cast || []).map(x => String(x).split(':')[0].trim()).filter(Boolean);
+      return [...new Set([...(this.rpState.present || []), ...fromCast])].filter(Boolean).slice(0, 30);
+    },
     sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
     sceneReplies() {
       let n = 0;
@@ -694,6 +698,13 @@ export default {
       return this.send('Сделай короткий итог сцены для новой сессии: кто где, что решено, что открыто, ключевые выборы пользователя (3-6 пунктов по одной строке).', '', '📋 Итог сцены', { talk: true });
     },
     closeBook() { this.bookOpen = false; },
+    editCast() {
+      const cur = (this.rpPrefs.cast || []).join('\n');
+      const t = window.prompt('Персонажи в сцене, по одному на строке, формат «Имя: характер и манера речи». Можно добавлять сколько угодно:', cur);
+      if (t === null) return;
+      this.rpPrefs = { ...this.rpPrefs, cast: t.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 20) };
+      saveRpPrefs(this.rpPrefs);
+    },
     switchActor() {
       const name = (this.actorDraft || '').trim().slice(0, 40);
       if (!name) return;
