@@ -131,17 +131,17 @@
           <img :src="bookBg" alt="" class="absolute inset-0 w-full h-full select-none pointer-events-none" draggable="false" />
           <div class="absolute overflow-auto text-stone-800 text-sm" style="left:6%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
             <template v-if="bookTab === 'inv'">
-              <div class="font-bold mb-1">Инвентарь</div>
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Инвентарь</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('inv')">✎</button></div>
               <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
               <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }}</li></ul>
             </template>
             <template v-else-if="bookTab === 'quests'">
-              <div class="font-bold mb-1">Задания</div>
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Задания</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('quests')">✎</button></div>
               <div v-if="!rpState.quests || !rpState.quests.length" class="text-stone-500">Заданий нет</div>
               <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(q, qi) in rpState.quests" :key="'q' + qi">{{ q }}</li></ul>
             </template>
             <template v-else-if="bookTab === 'stats'">
-              <div class="font-bold mb-1">Характеристики</div>
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Характеристики</span><span class="flex gap-1"><button class="px-2 rounded bg-amber-200/80" @click="refreshStats">↻ обновить</button><button class="px-2 rounded bg-amber-200/80" @click="editStateList('stats')">✎</button></span></div>
               <div v-if="!rpState.stats || !rpState.stats.length" class="text-stone-500">Пока не заданы</div>
               <div v-for="(st, si) in (rpState.stats || [])" :key="'s' + si" class="mb-1">{{ st }}</div>
             </template>
@@ -209,6 +209,7 @@
             </div>
             <div v-if="hasRole" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="showScene">🖼 Показать сцену</button>
+              <button v-if="ui.rpOnly" class="px-3 py-1 rounded-full text-xs bg-amber-900" @click="bookOpen = true">📖 Книга</button>
               <template v-if="!ui.rpOnly">
                 <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
                 <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
@@ -237,12 +238,12 @@
               <button class="w-full flex items-center justify-between px-3 py-1 rounded-lg bg-gray-800 text-xs text-gray-300" @click="toggleRpPanel">🎛 Кнопки РП <span>{{ rpPanelOpen ? '▾' : '▸' }}</span></button>
               <div v-show="rpPanelOpen" class="space-y-2">
                 <div v-show="rpShown('actor')" class="flex flex-wrap gap-2 items-center">
-                  <button v-for="nm in presentNames" :key="'a' + nm" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" @click="actorDraft = nm; switchActor()">🔀 {{ nm }}</button>
-                  <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-1 text-sm flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
-                  <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
+                  <button v-for="nm in presentNames" :key="'a' + nm" class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="actorDraft = nm; switchActor()">🔀 {{ nm }}</button>
+                  <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-0.5 text-xs flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
                 </div>
                 <div v-show="rpShown('msg')" class="flex flex-wrap gap-2">
-                  <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneSummary">📋 Итог сцены</button>
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneSummary">📋 Итог сцены</button>
                   <template v-if="hasRole">
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
@@ -264,8 +265,7 @@
                 <span class="px-2 py-1 rounded bg-gray-800">❤ {{ rel }}/100</span>
                 <span v-if="rpState.clock" class="px-2 py-1 rounded bg-gray-800">🕰 {{ rpState.clock }}</span>
                 <span v-if="rpState.goals" class="px-2 py-1 rounded bg-gray-800">🎯 {{ rpState.goals }}</span>
-                <button class="px-2 py-1 rounded bg-amber-900" @click="bookOpen = true">📖 Книга</button>
-                <span v-if="rpState.warn && rpState.warn.length" class="px-2 py-1 rounded bg-amber-900">⚠ {{ rpState.warn.join(' · ') }}</span>
+                                <span v-if="rpState.warn && rpState.warn.length" class="px-2 py-1 rounded bg-amber-900">⚠ {{ rpState.warn.join(' · ') }}</span>
                 <button class="px-2 py-1 rounded bg-gray-800" @click="editStateList('places')">🗺 править</button>
                 <button class="px-2 py-1 rounded bg-gray-800" @click="editStateList('decisions')">📓 править журнал</button>
                 <button class="px-2 py-1 rounded bg-gray-800" @click="showTimeline">📅 Таймлайн</button>
@@ -669,8 +669,9 @@ export default {
     setLen(id) { this.rpLen = id; saveRpLen(id); },
     rpShown(id) { return !this.rpHidden.includes(id); },
     editStateList(key) {
+      const titles = { places: 'Карта сцены, по строке на место:', decisions: 'Журнал выборов, по строке на запись:', inv: 'Инвентарь, по строке на предмет (с количеством, например «монетки SP ×120»):', quests: 'Задания, по строке на задание:', stats: 'Характеристики, по строке (например «Элайна — здоровье: 8/10»):' };
       const cur = (this.rpState[key] || []).join('\n');
-      const t = window.prompt(key === 'places' ? 'Карта сцены, по строке на место:' : 'Журнал выборов, по строке на запись:', cur);
+      const t = window.prompt(titles[key] || 'Список:', cur);
       if (t === null) return;
       this.rpState = { ...this.rpState, [key]: t.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30) };
       saveRpState(this.rpState);
@@ -678,6 +679,9 @@ export default {
     showTimeline() {
       const list = this.rpState.decisions || [];
       window.alert(list.length ? 'Таймлайн выборов:\n' + list.map((x, i) => (i + 1) + '. ' + x).join('\n') : 'Пока нет записей в журнале.');
+    },
+    refreshStats() {
+      return this.send('Обнови характеристики всех персонажей по текущей сцене: перечисли их в state.stats с именами, например «Элайна — здоровье: 8/10».', '', '↻ Характеристики', { talk: true });
     },
     sceneSummary() {
       return this.send('Сделай короткий итог сцены для новой сессии: кто где, что решено, что открыто, ключевые выборы пользователя (3-6 пунктов по одной строке).', '', '📋 Итог сцены', { talk: true });
