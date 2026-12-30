@@ -196,6 +196,7 @@ export const RP_BUTTON_GROUPS = [
   { id: 'scene', label: 'Смена сцены: ночь, дождь…' },
   { id: 'save', label: 'Точка сохранения и откат' },
   { id: 'art', label: 'Вид персонажа' },
+  { id: 'msg', label: 'Что было, другой вариант, переделать, править, иллюстрация, поиск' },
 ];
 const HIDDEN_KEY = () => profileKey('booru-ai-rp-hidden');
 export function loadRpHidden() { try { const l = JSON.parse(localStorage.getItem(HIDDEN_KEY()) || '[]'); return Array.isArray(l) ? l.map(String) : []; } catch { return []; } }

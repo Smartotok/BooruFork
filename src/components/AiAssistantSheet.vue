@@ -167,10 +167,12 @@
             </div>
             <div v-if="hasRole" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="showScene">🖼 Показать сцену</button>
-              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
-              <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
+              <template v-if="!ui.rpOnly">
+                <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
+                <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
+              </template>
             </div>
-            <div v-if="hasRole && lastAssistant >= 0" class="flex flex-wrap gap-2 mb-2">
+            <div v-if="hasRole && lastAssistant >= 0 && !ui.rpOnly" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="redoLast">↩︎ Переделать</button>
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="editLast">✎ Править ответ</button>
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="illustrate">🖼 Иллюстрация</button>
@@ -180,8 +182,10 @@
               <label v-for="tg in tagSuggest" :key="tg.tag" class="inline-flex items-center gap-1 mr-2 mb-1"><input v-model="tg.on" type="checkbox" /> {{ tg.tag }}</label>
               <div><button class="px-3 py-1 rounded-lg bg-pink-600" @click="saveSuggestedTags">Сохранить в заметку к арту</button></div>
             </div>
-            <div v-if="searchQ || (hints.length && !replaceHints())" class="flex flex-wrap gap-2 mb-2">
-              <button v-if="searchQ" class="px-3 py-1 rounded-full text-xs bg-sky-800" @click="openSearch">🔎 Искать: {{ searchQ }}</button>
+            <div v-if="searchQ && !ui.rpOnly" class="flex flex-wrap gap-2 mb-2">
+              <button class="px-3 py-1 rounded-full text-xs bg-sky-800" @click="openSearch">🔎 Искать: {{ searchQ }}</button>
+            </div>
+            <div v-if="hints.length && !replaceHints()" class="flex flex-wrap gap-2 mb-2">
               <button v-for="(h, hi) in (replaceHints() ? [] : hints)" :key="'h' + hi" class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="send(h)">{{ h }}</button>
             </div>
             <div v-if="authorSuggest.length" class="flex flex-wrap gap-2 mb-2">
@@ -190,6 +194,18 @@
             <div v-if="ui.rpOnly" class="mb-2 space-y-2">
               <button class="w-full flex items-center justify-between px-3 py-1 rounded-lg bg-gray-800 text-xs text-gray-300" @click="toggleRpPanel">🎛 Кнопки РП <span>{{ rpPanelOpen ? '▾' : '▸' }}</span></button>
               <div v-show="rpPanelOpen" class="space-y-2">
+                <div v-show="rpShown('msg')" class="flex flex-wrap gap-2">
+                  <template v-if="hasRole">
+                    <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
+                    <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
+                    <template v-if="lastAssistant >= 0">
+                      <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="redoLast">↩︎ Переделать</button>
+                      <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="editLast">✎ Править ответ</button>
+                      <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="illustrate">🖼 Иллюстрация</button>
+                    </template>
+                  </template>
+                  <button v-if="searchQ" class="px-3 py-1 rounded-full bg-sky-800" @click="openSearch">🔎 Искать: {{ searchQ }}</button>
+                </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                   <button class="px-3 py-1 rounded-full bg-gray-800" @click="rpEdit = !rpEdit">{{ rpEdit ? '✔ Готово' : '✎ Скрыть или показать кнопки' }}</button>
                 </div>
