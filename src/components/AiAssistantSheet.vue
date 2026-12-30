@@ -123,22 +123,44 @@
               <button v-if="m.role !== 'user' && !m.check && !m.compare && !m.checking && cfg.key" class="self-end text-[11px] text-gray-400 px-1" @click="checkMsg(i)">🔍</button>
             </div>
     <div v-if="bookOpen" class="fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-3" @click.self="closeBook">
-      <div class="relative w-full max-w-md" style="aspect-ratio: 736 / 490">
-        <img :src="bookBg" alt="" class="absolute inset-0 w-full h-full select-none pointer-events-none" draggable="false" />
-        <div class="absolute overflow-auto text-stone-800 text-sm" style="left:6%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
-          <div class="font-bold mb-1">Задания</div>
-          <div v-if="!rpState.quests || !rpState.quests.length" class="text-stone-500 mb-2">Заданий нет</div>
-          <ul v-else class="list-disc pl-4 space-y-1 mb-3"><li v-for="(q, qi) in rpState.quests" :key="'q' + qi">{{ q }}</li></ul>
-          <div class="font-bold mb-1">Данные</div>
-          <div v-if="rpState.status" class="mb-1">Состояние: {{ rpState.status }}</div>
-          <div v-if="rpState.clock" class="mb-1">Время: {{ rpState.clock }}</div>
-          <div v-if="rpState.goals" class="mb-1">Цель: {{ rpState.goals }}</div>
-          <div v-for="(st, si) in (rpState.stats || [])" :key="'s' + si" class="mb-1">{{ st }}</div>
+      <div class="relative w-full max-w-md">
+        <div class="flex gap-1 mb-1 px-2 flex-wrap">
+          <button v-for="t in bookTabs" :key="t.id" class="px-3 py-1 rounded-t-lg text-sm text-stone-800" :class="bookTab === t.id ? 'bg-amber-50' : 'bg-amber-200/70'" @click="bookTab = t.id">{{ t.label }}</button>
         </div>
-        <div class="absolute overflow-auto text-stone-800 text-sm" style="left:54%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
-          <div class="font-bold mb-1">Инвентарь</div>
-          <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
-          <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }}</li></ul>
+        <div class="relative" style="aspect-ratio: 736 / 490">
+          <img :src="bookBg" alt="" class="absolute inset-0 w-full h-full select-none pointer-events-none" draggable="false" />
+          <div class="absolute overflow-auto text-stone-800 text-sm" style="left:6%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
+            <template v-if="bookTab === 'inv'">
+              <div class="font-bold mb-1">Инвентарь</div>
+              <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
+              <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }}</li></ul>
+            </template>
+            <template v-else-if="bookTab === 'quests'">
+              <div class="font-bold mb-1">Задания</div>
+              <div v-if="!rpState.quests || !rpState.quests.length" class="text-stone-500">Заданий нет</div>
+              <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(q, qi) in rpState.quests" :key="'q' + qi">{{ q }}</li></ul>
+            </template>
+            <template v-else-if="bookTab === 'stats'">
+              <div class="font-bold mb-1">Характеристики</div>
+              <div v-if="!rpState.stats || !rpState.stats.length" class="text-stone-500">Пока не заданы</div>
+              <div v-for="(st, si) in (rpState.stats || [])" :key="'s' + si" class="mb-1">{{ st }}</div>
+            </template>
+            <template v-else>
+              <div class="font-bold mb-1">Отношения</div>
+              <div v-if="!rpState.links || !rpState.links.length" class="text-stone-500 mb-2">Связей пока нет</div>
+              <div v-for="(l, li) in (rpState.links || [])" :key="'l' + li" class="mb-1">{{ l }}</div>
+              <div v-if="rpState.moods && rpState.moods.length" class="font-bold mt-2 mb-1">Настроение</div>
+              <div v-for="(m, mi) in (rpState.moods || [])" :key="'m' + mi" class="mb-1">{{ m }}</div>
+            </template>
+          </div>
+          <div class="absolute overflow-auto text-stone-800 text-sm" style="left:54%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
+            <div class="font-bold mb-1">Сейчас</div>
+            <div v-if="rpState.status" class="mb-1">Состояние: {{ rpState.status }}</div>
+            <div v-if="rpState.clock" class="mb-1">Время: {{ rpState.clock }}</div>
+            <div v-if="rpState.goals" class="mb-1">Цель: {{ rpState.goals }}</div>
+            <div v-if="rpState.actor" class="mb-1">Действует: {{ rpState.actor }}</div>
+            <div v-if="rpState.present && rpState.present.length" class="mb-1">В сцене: {{ rpState.present.join(', ') }}</div>
+          </div>
         </div>
       </div>
     </div>
@@ -400,7 +422,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }], archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     presentNames() { return (this.rpState.present || []).filter(Boolean).slice(0, 8); },
