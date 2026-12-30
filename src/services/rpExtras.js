@@ -121,7 +121,7 @@ export function loadRpPrefs() {
       userName: String(o.userName || '').trim().slice(0, 40),
       pov: o.pov === 'first' || o.pov === 'third' ? o.pov : '',
       partner: String(o.partner || '').slice(0, 800),
-      authorNote: String(o.authorNote || '').slice(0, 600),
+      authorNote: String(o.authorNote || '').slice(0, 2400),
       guide: String(o.guide || '').slice(0, 600),
       idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
       checkEveryH: [0, 1, 6, 24].includes(o.checkEveryH) ? o.checkEveryH : 0,
