@@ -988,6 +988,11 @@ export default {
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (this.ui.rpOnly && r.say) { const prevA = this.messages[this.lastAssistant]; if (prevA && similar(prevA.text, r.say)) text2 = '⚠ Похоже на предыдущий ответ.\n\n' + text2; }
         if (savedScen) text2 += `\n\nСценарий «${savedScen.title}» добавлен в список.`;
+        if (r.newCast && r.newCast.length) {
+          const have = (this.rpPrefs.cast || []).map(x => x.split(':')[0].trim().toLowerCase());
+          const fresh = r.newCast.filter(x => { const n = x.split(':')[0].trim().toLowerCase(); return n && !have.includes(n); });
+          if (fresh.length) { this.rpPrefs = { ...this.rpPrefs, cast: [...(this.rpPrefs.cast || []), ...fresh].slice(0, 20) }; saveRpPrefs(this.rpPrefs); }
+        }
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
         // Reply options (quick answers) everywhere, except in eco mode
         // In roleplay there are always 3 to 4 answer choices, even in eco mode
