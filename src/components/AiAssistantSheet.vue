@@ -194,6 +194,10 @@
             <div v-if="ui.rpOnly" class="mb-2 space-y-2">
               <button class="w-full flex items-center justify-between px-3 py-1 rounded-lg bg-gray-800 text-xs text-gray-300" @click="toggleRpPanel">🎛 Кнопки РП <span>{{ rpPanelOpen ? '▾' : '▸' }}</span></button>
               <div v-show="rpPanelOpen" class="space-y-2">
+                <div v-show="rpShown('actor')" class="flex flex-wrap gap-2 items-center">
+                  <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-1 text-sm flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
+                  <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
+                </div>
                 <div v-show="rpShown('msg')" class="flex flex-wrap gap-2">
                   <template v-if="hasRole">
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
@@ -216,6 +220,7 @@
                 <span class="px-2 py-1 rounded bg-gray-800">❤ {{ rel }}/100</span>
                 <span v-if="rpState.clock" class="px-2 py-1 rounded bg-gray-800">🕰 {{ rpState.clock }}</span>
                 <span v-if="rpState.goals" class="px-2 py-1 rounded bg-gray-800">🎯 {{ rpState.goals }}</span>
+                <span v-if="rpState.actor" class="px-2 py-1 rounded bg-indigo-900">🔀 {{ rpState.actor }}</span>
                 <span v-if="rpState.stats && rpState.stats.length" class="px-2 py-1 rounded bg-gray-800" :title="rpState.stats.join('\n')" @click="statsOpen = !statsOpen">📊 {{ statsOpen ? rpState.stats.join(' · ') : 'параметры (' + rpState.stats.length + ')' }}</span>
                 <span v-if="rpState.present && rpState.present.length" class="px-2 py-1 rounded bg-gray-800">👥 {{ rpState.present.join(' · ') }}</span>
                 <span v-if="rpState.status || rpState.inv.length" class="px-2 py-1 rounded bg-gray-800">🎒 {{ rpState.status || '—' }}<span v-if="rpState.inv.length"> · {{ rpState.inv.join(', ') }}</span></span>
@@ -364,7 +369,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, statsOpen: false, actorDraft: '', archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
@@ -609,6 +614,14 @@ export default {
     pickOption(o) { this.draft = String(o || ''); this.options = []; },
     setLen(id) { this.rpLen = id; saveRpLen(id); },
     rpShown(id) { return !this.rpHidden.includes(id); },
+    switchActor() {
+      const name = (this.actorDraft || '').trim().slice(0, 40);
+      if (!name) return;
+      this.rpState = { ...this.rpState, actor: name };
+      saveRpState(this.rpState);
+      this.actorDraft = '';
+      return this.send(`Переключаемся: теперь действует ${name}. Опиши её ход и что с ней происходит дальше, а не действия других персонажей.`, '', `🔀 ${name}`);
+    },
     toggleRpGroup(id) { this.rpHidden = this.rpHidden.includes(id) ? this.rpHidden.filter(x => x !== id) : [...this.rpHidden, id]; saveRpHidden(this.rpHidden); },
     toggleRpPanel() { this.rpPanelOpen = !this.rpPanelOpen; try { localStorage.setItem(profileKey('booru-ai-rp-panel'), this.rpPanelOpen ? '1' : '0'); } catch { /* ignore */ } },
     retryFailed() { const t = this.failedText; this.failedText = ''; if (this.messages.length && this.messages[this.messages.length - 1].role === 'user') this.messages.pop(); this.send(t); },
@@ -873,7 +886,7 @@ export default {
         if (ex.dict && ex.dict.length) addDictLines(ex.dict);
         if (ex.state) {
           const old = this.rpState;
-          this.rpState = { status: ex.state.status || old.status, inv: ex.state.inv.length ? ex.state.inv : old.inv, present: ex.state.present.length ? ex.state.present : old.present, clock: ex.state.clock || old.clock, goals: ex.state.goals || old.goals, stats: ex.state.stats && ex.state.stats.length ? ex.state.stats : (old.stats || []) };
+          this.rpState = { actor: old.actor || '', status: ex.state.status || old.status, inv: ex.state.inv.length ? ex.state.inv : old.inv, present: ex.state.present.length ? ex.state.present : old.present, clock: ex.state.clock || old.clock, goals: ex.state.goals || old.goals, stats: ex.state.stats && ex.state.stats.length ? ex.state.stats : (old.stats || []) };
           saveRpState(this.rpState);
         }
         if (ex.note) { this.rpNote = ex.note; saveRpNote(ex.note); }
