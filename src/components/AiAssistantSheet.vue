@@ -195,6 +195,7 @@
               <button class="w-full flex items-center justify-between px-3 py-1 rounded-lg bg-gray-800 text-xs text-gray-300" @click="toggleRpPanel">🎛 Кнопки РП <span>{{ rpPanelOpen ? '▾' : '▸' }}</span></button>
               <div v-show="rpPanelOpen" class="space-y-2">
                 <div v-show="rpShown('actor')" class="flex flex-wrap gap-2 items-center">
+                  <button v-for="nm in presentNames" :key="'a' + nm" class="px-2 py-1 rounded-full bg-gray-800" :disabled="busy" @click="actorDraft = nm; switchActor()">🔀 {{ nm }}</button>
                   <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-1 text-sm flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
                   <button class="px-3 py-1 rounded-full bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
                 </div>
@@ -374,6 +375,7 @@ export default {
     return { chatMenu: false, statsOpen: false, actorDraft: '', archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
+    presentNames() { return (this.rpState.present || []).filter(Boolean).slice(0, 8); },
     sortedChronicle() { return [...this.chronicle].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0)); },
     sceneReplies() {
       let n = 0;
