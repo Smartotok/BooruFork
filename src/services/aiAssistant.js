@@ -3,7 +3,7 @@
 // of actions, and `applyAiActions` maps them to the same tag lists the round
 // tag menu uses (liked / boosted / disliked / blacklist / favorite authors).
 import { loadUi, buildRole, loadScene } from './aiUi.js';
-import { loadRel, relLine, loadRpLen, rpLenLine, D20_LINE, CONSEQUENCE_LINE, CHARACTER_LINE, SCENE_LINE, loadRpState, stateLine, loadRpPrefs, rpPrefsLines, choicesLine } from './rpExtras.js';
+import { loadRel, relLine, loadRpLen, rpLenLine, D20_LINE, CONSEQUENCE_LINE, CHARACTER_LINE, SCENE_LINE, RP_OPTIONS_LINE, loadRpState, stateLine, loadRpPrefs, rpPrefsLines, choicesLine } from './rpExtras.js';
 import { profileKey } from './profileKey.js';
 import { getActiveProfile } from './ProfileService.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
@@ -518,7 +518,7 @@ async function askRp(cfg, messages, image, ui) {
   const rules = loadRules();
   const role = buildRole(ui);
   const scene = loadScene();
-  const extra = `\n\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${CONSEQUENCE_LINE}\n${CHARACTER_LINE}\n${SCENE_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
+  const extra = `\n\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${CONSEQUENCE_LINE}\n${RP_OPTIONS_LINE}\n${CHARACTER_LINE}\n${SCENE_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
   const system = `${rulesFirst(rules)}${RP_SYSTEM}${extra}${webSearchOn() ? '\n\nЕсли можешь, поищи в интернете картинку под сцену, сравни найденные теги с тегами booru и верни в "search" лучшие booru-теги.' : ''}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);

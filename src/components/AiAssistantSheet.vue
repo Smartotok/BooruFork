@@ -977,10 +977,9 @@ export default {
         // Reply options (quick answers) everywhere, except in eco mode
         // In roleplay there are always 3 to 4 answer choices, even in eco mode
         if (buildRole(this.ui)) {
-          const RP_FALLBACK = ['Продолжить', 'Спросить, что дальше', 'Промолчать'];
-          const opts = (r.options || []).map(String).filter(Boolean).slice(0, 4);
-          for (const f of RP_FALLBACK) { if (opts.length >= 3) break; if (!opts.includes(f)) opts.push(f); }
-          this.options = opts;
+          const core = ['Продолжить', 'Спросить, что делать', 'Промолчать'];
+          const extra = (r.options || []).map(String).filter(o => o && !core.some(c => c.toLowerCase() === o.trim().toLowerCase())).slice(0, 1);
+          this.options = [...core, ...extra];
         } else {
           this.options = this.eco ? [] : (r.options || []);
         }

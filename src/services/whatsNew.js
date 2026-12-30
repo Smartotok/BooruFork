@@ -2,6 +2,12 @@
 // Add a new block at the top for every build: title 'Build N · DD.MM.YYYY' (N = GitHub run number). Also keep the «Итог за …» block at the top current.
 export const WHATS_NEW = [
   {
+    title: 'Build 290 · 30.12.2026',
+    items: [
+      'РП: в каждом ответе всегда есть «Продолжить», «Спросить, что делать», «Промолчать» и один вариант по сцене',
+    ],
+  },
+  {
     title: 'Build 289 · 30.12.2026',
     items: [
       'РП: лимит заметки автора увеличен в 4 раза (до 2400 символов), текст больше не обрывается',
