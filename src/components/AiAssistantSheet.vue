@@ -236,16 +236,16 @@
             </div>
             <div v-if="ui.rpOnly" class="mb-2 space-y-2">
               <button class="w-full flex items-center justify-between px-3 py-1 rounded-lg bg-gray-800 text-xs text-gray-300" @click="toggleRpPanel">🎛 Кнопки РП <span>{{ rpPanelOpen ? '▾' : '▸' }}</span></button>
+              <div class="flex flex-wrap gap-2">
+                <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Продолжить')">Продолжить</button>
+                <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Спросить, что делать')">Спросить, что делать</button>
+                <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Промолчать')">Промолчать</button>
+              </div>
               <div v-show="rpPanelOpen" class="space-y-2">
                 <div v-show="rpShown('actor')" class="flex flex-wrap gap-2 items-center">
                   <button v-for="nm in presentNames" :key="'a' + nm" class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="actorDraft = nm; switchActor()">🔀 {{ nm }}</button>
                   <input v-model="actorDraft" class="bg-black/30 rounded-lg px-2 py-0.5 text-xs flex-1 min-w-0" placeholder="Кто действует: Зайна, Элайна…" @keyup.enter="switchActor" />
                   <button class="px-2 py-0.5 rounded-full text-xs bg-indigo-800" :disabled="busy || !actorDraft.trim()" @click="switchActor">🔀 Переключить</button>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Продолжить')">Продолжить</button>
-                  <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Спросить, что делать')">Спросить, что делать</button>
-                  <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Промолчать')">Промолчать</button>
                 </div>
                 <div v-show="rpShown('msg')" class="flex flex-wrap gap-2">
                   <button class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneSummary">📋 Итог сцены</button>
