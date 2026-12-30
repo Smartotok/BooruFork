@@ -969,6 +969,11 @@ export default {
         if (ex.dict && ex.dict.length) addDictLines(ex.dict);
         if (ex.state) {
           const old = this.rpState;
+          if (ex.state.newCast && ex.state.newCast.length) {
+            const have = (this.rpPrefs.cast || []).map(x => x.split(':')[0].trim().toLowerCase());
+            const fresh = ex.state.newCast.filter(x => { const n = x.split(':')[0].trim().toLowerCase(); return n && !have.includes(n); });
+            if (fresh.length) { this.rpPrefs = { ...this.rpPrefs, cast: [...(this.rpPrefs.cast || []), ...fresh].slice(0, 20) }; saveRpPrefs(this.rpPrefs); }
+          }
           this.rpState = { actor: old.actor || '', links: ex.state.links.length ? ex.state.links : (old.links || []), moods: ex.state.moods.length ? ex.state.moods : (old.moods || []), memories: [...(old.memories || []), ...ex.state.memories].slice(-30), quests: ex.state.quests.length ? ex.state.quests : (old.quests || []), places: ex.state.places.length ? ex.state.places : (old.places || []), decisions: [...(old.decisions || []), ...ex.state.decisions].slice(-30), status: ex.state.status || old.status, inv: ex.state.inv.length ? ex.state.inv : old.inv, present: ex.state.present.length ? ex.state.present : old.present, clock: ex.state.clock || old.clock, goals: ex.state.goals || old.goals, stats: ex.state.stats && ex.state.stats.length ? ex.state.stats : (old.stats || []) };
           saveRpState(this.rpState);
         }
