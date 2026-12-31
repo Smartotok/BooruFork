@@ -260,3 +260,20 @@ export function parseRpExtras(raw) {
   const dict = Array.isArray(obj.dict) ? obj.dict.filter(x => typeof x === 'string' && x.includes('—')).map(x => x.trim().slice(0, 120)).slice(0, 5) : [];
   return { rel, scenario, state, note, dict };
 }
+
+// Likes: a reply the user liked, with the reason. Future RP replies copy the spirit, not the wording.
+const LIKES_KEY = 'booru-ai-likes';
+export function loadLikes() {
+  try { const a = JSON.parse(localStorage.getItem(LIKES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+export function addLike(say, why) {
+  const list = [...loadLikes(), { say: String(say || '').slice(0, 200), why: String(why || '').slice(0, 200), at: Date.now() }].slice(-15);
+  try { localStorage.setItem(LIKES_KEY, JSON.stringify(list)); } catch { /* storage full */ }
+  return list;
+}
+export function likesLine() {
+  const l = loadLikes();
+  if (!l.length) return '';
+  const parts = l.slice(-6).map(x => (x.why ? x.why : 'понравилось') + ' (например: «' + x.say + '»)');
+  return 'Пользователю нравилось: ' + parts.join('; ') + '. Держись такого духа, но каждый ответ пиши по-новому: не повторяй фразы, приёмы и концовки из прошлых ответов.';
+}

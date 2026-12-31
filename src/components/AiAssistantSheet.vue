@@ -121,6 +121,7 @@
                   </template>
                 </template></div>
               <button v-if="m.role !== 'user' && !m.check && !m.compare && !m.checking && cfg.key" class="self-end text-[11px] text-gray-400 px-1" @click="checkMsg(i)">🔍</button>
+              <button v-if="m.role !== 'user' && ui.rpOnly" class="self-end text-[11px] text-gray-400 px-1" @click="likeMsg(i)">👍</button>
             </div>
     <div v-if="bookOpen" class="fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-3" @click.self="closeBook">
       <div class="relative w-full max-w-md">
@@ -402,7 +403,7 @@ const NEEDS_APP = /настро|включи|выключи|отключи|пр�
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
-import { loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { addLike, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
@@ -769,6 +770,14 @@ export default {
     starChapter(c) { toggleStar(c.id); this.chronicle = loadChronicle(); },
     recap() { this.send('Коротко перескажи, что произошло до этого момента, в 3–4 предложениях, от лица рассказчика.'); },
     dropChapter(c) { if (!window.confirm('Удалить главу?')) return; removeChapter(c.id); this.chronicle = loadChronicle(); },
+    likeMsg(i) {
+      const m = this.messages[i];
+      if (!m) return;
+      const why = window.prompt('Почему понравилось? (можно оставить пустым)', '');
+      if (why === null) return;
+      addLike(m.text, why.trim());
+      this.notice = 'Запомнил: буду писать разнообразнее в этом духе';
+    },
     async checkMsg(i) {
       const m = this.messages[i];
       if (!m || m.checking) return;
