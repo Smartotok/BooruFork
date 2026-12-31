@@ -135,10 +135,10 @@
           <div :key="'L' + bookTab" class="book-turn absolute overflow-auto text-stone-800 text-sm" style="left:6%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
             <template v-if="bookTab === 'inv'">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Инвентарь</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('inv')">✎</button></div>
-              <div class="mb-1 text-xs"><button class="w-full text-left" @click="editCap">Рюкзак: {{ invCount() }} / {{ invCap }} ✎</button><div class="h-2 rounded bg-stone-300 overflow-hidden"><div class="h-2 bg-amber-700" :style="{ width: Math.min(100, invCount() / invCap * 100) + '%' }"></div></div></div>
+              <div class="mb-1 text-xs"><button class="w-full text-left" @click="editCap">Рюкзак: {{ invCount() }} / {{ invCap + upgBonus() }} ✎</button><div class="h-2 rounded bg-stone-300 overflow-hidden"><div class="h-2 bg-amber-700" :style="{ width: Math.min(100, invCount() / (invCap + upgBonus()) * 100) + '%' }"></div></div></div>
               <div v-if="wallet().length" class="mb-1 font-bold">Кошелёк: {{ wallet().join(', ') }}</div>
               <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
-              <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }} <button class="px-1 text-amber-800" @click="useItem(ii)">▸ использовать</button> <button class="px-1 text-red-700" @click="dropItem(ii)">✕</button></li></ul>
+              <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }} <button class="px-1 text-amber-800" @click="useItem(ii)">▸ использовать</button> <button class="px-1 text-stone-600" @click="toggleNoCount(it)">{{ isNoCount(it) ? 'в рюкзак' : 'не в рюкзак' }}</button> <button class="px-1 text-red-700" @click="dropItem(ii)">✕</button></li></ul>
             </template>
             <template v-else-if="bookTab === 'magic' && rpPrefs.magic">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Магия</span><button class="px-2 rounded bg-amber-200/80" @click="editMagic('skills')">✎ скиллы</button></div>
@@ -149,6 +149,14 @@
                 <button class="w-full text-left" @click="editMagic('power')">Сила против торговца: {{ magic.power }}/10 ✎</button>
                 <button class="w-full text-left" @click="editMagic('fear')">Страх: {{ magic.fear || 'нет' }} ✎</button>
               </div>
+            </template>
+            <template v-else-if="bookTab === 'upg'">
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Улучшения</span><button class="px-2 rounded bg-amber-200/80" @click="upgAdd">＋</button></div>
+              <div v-if="!upgrades.length" class="text-stone-500">Таблица пуста — добавьте своё улучшение</div>
+              <table v-else class="w-full text-xs"><thead><tr class="text-left"><th>Улучшение</th><th>+вес</th><th>Цена</th><th>Ур.</th><th></th></tr></thead><tbody>
+                <tr v-for="(u, ui) in upgrades" :key="'u' + ui" class="border-t border-stone-400/40"><td>{{ u.name }} <button class="px-1 text-amber-800" @click="upgEdit(ui)">✎</button> <button class="px-1 text-red-700" @click="upgDel(ui)">✕</button></td><td>+{{ u.bonus }}</td><td>{{ upgCost(u) }} {{ u.currency }}</td><td>{{ u.level }}</td><td><button class="px-2 rounded bg-amber-200/80" @click="upgBuy(ui)">купить</button></td></tr>
+              </tbody></table>
+              <div class="text-xs mt-1">Бонус к вместимости: +{{ upgBonus() }}. Каждая следующая покупка дорожает примерно на 10%.</div>
             </template>
             <template v-else-if="bookTab === 'quests'">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Задания</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('quests')">✎</button></div>
@@ -279,7 +287,7 @@
               <button v-for="(a, ai) in authorSuggest" :key="'a' + ai" class="px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="followAuthor(a)">⭐ Подписаться: {{ a.replace(/_/g, ' ') }}</button>
             </div>
             <div v-if="ui.rpOnly" class="mb-2 space-y-2">
-              <div class="rounded-lg bg-gray-900/60 p-2 space-y-2">
+              <div class="rounded-lg bg-gray-900/60 p-2 space-y-2 max-h-64 overflow-y-auto">
               <button class="w-full flex items-center justify-between px-3 py-1 rounded-lg bg-gray-800 text-xs text-gray-300" @click="toggleRpPanel">🎛 Кнопки РП <span>{{ rpPanelOpen ? '▾' : '▸' }}</span></button>
                 <div class="flex flex-wrap gap-2">
                 <button class="px-2 py-0.5 rounded-full text-xs bg-emerald-900" :disabled="busy" @click="pickOption('Продолжить')">Продолжить</button>
@@ -451,6 +459,7 @@ import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
 import { loadMagic, saveMagic } from '../services/rpExtras';
+import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
@@ -478,9 +487,9 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, weatherDraft: loadWeather(), magic: loadMagic(), bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'magic', label: 'Магия' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
+    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, weatherDraft: loadWeather(), magic: loadMagic(), upgrades: loadUpgrades(), nocount: loadNoCount(), bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'upg', label: 'Улучшения' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'magic', label: 'Магия' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
       equip: loadEquip(), bestiary: loadBestiary(), shop: loadShop(), pinned: loadPinned(),
-      invCap: (() => { try { return Number(localStorage.getItem('booru-ai-rp-invcap')) || 10; } catch { return 10; } })(),
+      invCap: (() => { try { return Number(localStorage.getItem('booru-ai-rp-invcap')) || 100; } catch { return 100; } })(),
       userNotes: (() => { try { return localStorage.getItem('booru-ai-rp-usernotes') || ''; } catch { return ''; } })(), archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
@@ -829,9 +838,44 @@ export default {
       const text = `КНИГА ПЕРСОНАЖА\n\n${sec('Инвентарь', r.inv)}${sec('Экипировка', eq)}${sec('Задания', r.quests)}${sec('Характеристики', r.stats)}${sec('Отношения', r.links)}${sec('Журнал выборов', r.decisions)}${sec('Карта', r.places)}${sec('Бестиарий', this.bestiary.map(b => b.name + (b.note ? ': ' + b.note : '')))}${sec('Магазин', this.shop.map(g => g.name + ' — ' + g.price))}${sec('Заметки', this.userNotes ? [this.userNotes] : [])}`;
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'rp-book.txt'; a.click();
     },
-    invCount() { return (this.rpState.inv || []).reduce((sum, x) => { const m = String(x).match(/×\s*(\d+)/); return sum + (m ? Number(m[1]) : 1); }, 0); },
+    isNoCount(x) { return this.nocount.includes(itemBase(x).toLowerCase()); },
+    toggleNoCount(x) { const b = itemBase(x).toLowerCase(); this.nocount = this.nocount.includes(b) ? this.nocount.filter(y => y !== b) : [...this.nocount, b]; saveNoCount(this.nocount); },
+    upgBonus() { return this.upgrades.reduce((s, u) => s + u.level * u.bonus, 0); },
+    upgCost(u) { return upgradeCost(u.base, u.level); },
+    upgSave() { saveUpgrades(this.upgrades); },
+    upgAdd() {
+      if (this.upgrades.length >= 12) { this.notice = 'Максимум 12 улучшений'; return; }
+      const name = window.prompt('Название улучшения (например, «Вес»):', ''); if (!name || !name.trim()) return;
+      const bonus = parseInt(window.prompt('Сколько даёт +к вместимости за одну покупку:', '5'), 10); if (!Number.isFinite(bonus) || bonus < 0) return;
+      const currency = window.prompt('Чем платим (название предмета, например «камушек»):', ''); if (!currency || !currency.trim()) return;
+      const base = parseInt(window.prompt('Цена первой покупки (в этом предмете):', '5'), 10); if (!Number.isFinite(base) || base < 1) return;
+      this.upgrades = [...this.upgrades, { name: name.trim().slice(0, 60), bonus: Math.min(1000, bonus), currency: currency.trim().slice(0, 60), base: Math.min(100000, base), level: 0 }];
+      this.upgSave();
+    },
+    upgEdit(i) {
+      const u = this.upgrades[i];
+      const name = window.prompt('Название:', u.name); if (name === null) return;
+      const bonus = parseInt(window.prompt('+ вместимость за покупку:', String(u.bonus)), 10); if (!Number.isFinite(bonus) || bonus < 0) return;
+      const currency = window.prompt('Предмет-валюта:', u.currency); if (currency === null) return;
+      const base = parseInt(window.prompt('Цена первой покупки:', String(u.base)), 10); if (!Number.isFinite(base) || base < 1) return;
+      this.upgrades = this.upgrades.map((x, k) => k === i ? { ...x, name: name.trim().slice(0, 60), bonus: Math.min(1000, bonus), currency: currency.trim().slice(0, 60), base: Math.min(100000, base) } : x);
+      this.upgSave();
+    },
+    upgDel(i) { if (!window.confirm('Удалить улучшение из таблицы? Уже купленный бонус пропадёт.')) return; this.upgrades = this.upgrades.filter((_, k) => k !== i); this.upgSave(); },
+    upgBuy(i) {
+      const u = this.upgrades[i];
+      const cost = upgradeCost(u.base, u.level);
+      const have = (this.rpState.inv || []).filter(x => itemBase(x).toLowerCase() === u.currency.toLowerCase()).reduce((s, x) => s + itemQty(x), 0);
+      if (have < cost) { this.notice = `Не хватает: ${u.currency} ${have} из ${cost}`; return; }
+      this.rpState = { ...this.rpState, inv: takeFromInv(this.rpState.inv || [], u.currency, cost) };
+      saveRpState(this.rpState);
+      this.upgrades = this.upgrades.map((x, k) => k === i ? { ...x, level: x.level + 1 } : x);
+      this.upgSave();
+      this.notice = `Куплено: ${u.name}, вместимость +${u.bonus}`;
+    },
+    invCount() { return (this.rpState.inv || []).filter(x => !this.isNoCount(x)).reduce((sum, x) => sum + itemQty(x), 0); },
     wallet() { return (this.rpState.inv || []).filter(x => /\bSP\b/i.test(x)); },
-    editCap() { const t = window.prompt('Вместимость рюкзака (сколько слотов):', String(this.invCap)); const n = parseInt(t, 10); if (!n || n < 1) return; this.invCap = Math.min(200, n); try { localStorage.setItem('booru-ai-rp-invcap', String(this.invCap)); } catch { /* ignore */ } },
+    editCap() { const t = window.prompt('Вместимость рюкзака (сколько слотов):', String(this.invCap)); const n = parseInt(t, 10); if (!n || n < 1) return; this.invCap = Math.min(1000, n); try { localStorage.setItem('booru-ai-rp-invcap', String(this.invCap)); } catch { /* ignore */ } },
     saveUserNotes() { try { localStorage.setItem('booru-ai-rp-usernotes', this.userNotes); } catch { /* ignore */ } },
     switchActor() {
       const name = (this.actorDraft || '').trim().slice(0, 40);

@@ -321,6 +321,50 @@ export function magicLine() {
   return `Магия и характеристики персонажа (ведёшь по ним сам, учитывай в боях, переговорах и реакциях): активные скиллы: ${m.skills.length ? m.skills.join(', ') : 'нет'}. Харизма ${m.charisma}/10 — влияет на переговоры и отношение NPC. Сила против торговца ${m.power}/10: 5 — равный торговцу, выше — персонаж сильнее и может давить на цену, ниже — торговец сильнее. Страх персонажа: ${m.fear || 'нет'} — показывай его в сценах, где он важен. Не придумывай новых скиллов, если игрок не добавил их сам.\n`;
 }
 
+// Item helpers: "name ×N" format
+export function itemBase(x) { return String(x).replace(/×\s*\d+\s*$/, '').trim(); }
+export function itemQty(x) { const m = String(x).match(/×\s*(\d+)/); return m ? Number(m[1]) : 1; }
+export function takeFromInv(inv, name, n) {
+  let left = n;
+  const key = String(name).toLowerCase();
+  const out = [];
+  for (const x of inv) {
+    if (left > 0 && itemBase(x).toLowerCase() === key) {
+      const q = itemQty(x);
+      const use = Math.min(q, left);
+      left -= use;
+      const rest = q - use;
+      if (rest > 0) out.push(rest > 1 ? `${itemBase(x)} ×${rest}` : itemBase(x));
+    } else out.push(x);
+  }
+  return out;
+}
+// Price of the next purchase: starts at base, each purchase +10% (rounded)
+export function upgradeCost(base, level) {
+  let c = Math.max(1, Math.round(base));
+  for (let i = 0; i < level; i++) c = Math.round(c * 1.1);
+  return c;
+}
+const UPG_KEY = () => profileKey('booru-ai-rp-upgrades');
+export function loadUpgrades() {
+  try {
+    const o = JSON.parse(localStorage.getItem(UPG_KEY()) || '[]');
+    return Array.isArray(o) ? o.slice(0, 12).map(u => ({
+      name: String(u.name || '').slice(0, 60),
+      bonus: Math.max(0, Math.round(Number(u.bonus) || 0)),
+      currency: String(u.currency || '').slice(0, 60),
+      base: Math.max(1, Math.round(Number(u.base) || 1)),
+      level: Math.max(0, Math.round(Number(u.level) || 0)),
+    })) : [];
+  } catch { return []; }
+}
+export function saveUpgrades(list) { try { localStorage.setItem(UPG_KEY(), JSON.stringify(list)); } catch { /* ignore */ } }
+const NOCOUNT_KEY = () => profileKey('booru-ai-rp-nocount');
+export function loadNoCount() {
+  try { const o = JSON.parse(localStorage.getItem(NOCOUNT_KEY()) || '[]'); return Array.isArray(o) ? o.map(x => String(x).toLowerCase()) : []; } catch { return []; }
+}
+export function saveNoCount(list) { try { localStorage.setItem(NOCOUNT_KEY(), JSON.stringify(list)); } catch { /* ignore */ } }
+
 // Living-world options (each has its own switch in RP settings)
 export function worldLine() {
   const e = loadRpPrefs().ext;
