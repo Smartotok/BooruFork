@@ -953,7 +953,7 @@ export default {
         if (m) {
           const rest = m[1].trim();
           const name = rest.split(/[,:—–-]|\s+с\s|\s+как\s/)[0].trim().slice(0, 40);
-          const desc = rest.slice(rest.indexOf(name) + name.length).replace(/^[\s,:—–-]+/, '').trim().slice(0, 160);
+          const desc = rest.slice(rest.indexOf(name) + name.length).replace(/^[\s,:—–-]+/, '').trim().slice(0, 1000);
           if (name) {
             const have = (this.rpPrefs.cast || []).map(x => x.split(':')[0].trim().toLowerCase());
             if (have.includes(name.toLowerCase())) { this.notice = `${name} уже в составе сцены`; }

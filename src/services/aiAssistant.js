@@ -101,7 +101,7 @@ export function parseAiReply(text) {
   const next = (Array.isArray(obj.next) ? obj.next : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 40)).slice(0, 3);
   const addTags = (Array.isArray(obj.addTags) ? obj.addTags : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().toLowerCase().replace(/\s+/g, '_').slice(0, 50)).slice(0, 10);
   const authors = (Array.isArray(obj.authors) ? obj.authors : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().toLowerCase().replace(/\s+/g, '_').slice(0, 60)).slice(0, 3);
-  const newCast = (Array.isArray(obj.newCast) ? obj.newCast : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 200)).slice(0, 5);
+  const newCast = (Array.isArray(obj.newCast) ? obj.newCast : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 1200)).slice(0, 5);
   return { say: clip(obj.say, 4000), actions, ask, remember, rules, show, scene, options, search, next, addTags, authors, newCast };
 }
 

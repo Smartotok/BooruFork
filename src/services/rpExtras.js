@@ -124,7 +124,7 @@ export function loadRpPrefs() {
       userName: String(o.userName || '').trim().slice(0, 40),
       pov: o.pov === 'first' || o.pov === 'third' ? o.pov : '',
       partner: String(o.partner || '').slice(0, 800),
-      cast: Array.isArray(o.cast) ? o.cast.map(x => String(x).slice(0, 200)).filter(Boolean).slice(0, 20) : [],
+      cast: Array.isArray(o.cast) ? o.cast.map(x => String(x).slice(0, 1200)).filter(Boolean).slice(0, 20) : [],
       authorNote: String(o.authorNote || '').slice(0, 2400),
       guide: String(o.guide || '').slice(0, 600),
       idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
@@ -255,7 +255,7 @@ export function parseRpExtras(raw) {
   const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
   const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
   const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
-  const state = obj.state && typeof obj.state === 'object' ? { newCast: Array.isArray(obj.state.newCast) ? obj.state.newCast.map(x => String(x).slice(0, 200)).filter(Boolean) : [], quests: Array.isArray(obj.state.quests) ? obj.state.quests.map(String) : [], warn: Array.isArray(obj.state.warn) ? obj.state.warn.map(String) : [], places: Array.isArray(obj.state.places) ? obj.state.places.map(String) : [], decisions: Array.isArray(obj.state.decisions) ? obj.state.decisions.map(String) : [], links: Array.isArray(obj.state.links) ? obj.state.links.map(String) : [], moods: Array.isArray(obj.state.moods) ? obj.state.moods.map(String) : [], memories: Array.isArray(obj.state.memories) ? obj.state.memories.map(String) : [], status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [], clock: String(obj.state.clock || ''), goals: String(obj.state.goals || ''), stats: Array.isArray(obj.state.stats) ? obj.state.stats.map(String) : [] } : null;
+  const state = obj.state && typeof obj.state === 'object' ? { newCast: Array.isArray(obj.state.newCast) ? obj.state.newCast.map(x => String(x).slice(0, 1200)).filter(Boolean) : [], quests: Array.isArray(obj.state.quests) ? obj.state.quests.map(String) : [], warn: Array.isArray(obj.state.warn) ? obj.state.warn.map(String) : [], places: Array.isArray(obj.state.places) ? obj.state.places.map(String) : [], decisions: Array.isArray(obj.state.decisions) ? obj.state.decisions.map(String) : [], links: Array.isArray(obj.state.links) ? obj.state.links.map(String) : [], moods: Array.isArray(obj.state.moods) ? obj.state.moods.map(String) : [], memories: Array.isArray(obj.state.memories) ? obj.state.memories.map(String) : [], status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [], clock: String(obj.state.clock || ''), goals: String(obj.state.goals || ''), stats: Array.isArray(obj.state.stats) ? obj.state.stats.map(String) : [] } : null;
   const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '';
   const dict = Array.isArray(obj.dict) ? obj.dict.filter(x => typeof x === 'string' && x.includes('—')).map(x => x.trim().slice(0, 120)).slice(0, 5) : [];
   return { rel, scenario, state, note, dict };

@@ -366,7 +366,7 @@ export default {
     delDiary(at) { removeDiary(at); this.diary = loadDiary(); },
     setLovedOnly,
     saveRelNow() { saveRel(this.rel); },
-    castSet(i, v) { const t = String(v || '').trim().slice(0, 200); const list = [...this.rpPrefs.cast]; if (t) list[i] = t; else list.splice(i, 1); this.rpPrefs.cast = list; this.savePrefsNow(); },
+    castSet(i, v) { const t = String(v || '').trim().slice(0, 1200); const list = [...this.rpPrefs.cast]; if (t) list[i] = t; else list.splice(i, 1); this.rpPrefs.cast = list; this.savePrefsNow(); },
   castAdd() { this.rpPrefs.cast = [...this.rpPrefs.cast, 'Новый персонаж: характер'].slice(0, 20); this.savePrefsNow(); },
   castDel(i) { this.rpPrefs.cast = this.rpPrefs.cast.filter((_, k) => k !== i); this.savePrefsNow(); },
     savePrefsNow() { saveRpPrefs(this.rpPrefs); },
