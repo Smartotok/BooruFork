@@ -2,6 +2,12 @@
 // Add a new block at the top for every build: title 'Build N · DD.MM.YYYY' (N = GitHub run number). Also keep the «Итог за …» block at the top current.
 export const WHATS_NEW = [
   {
+    title: 'Build 304 · 31.12.2026',
+    items: [
+      'Круговое меню тега в ленте: вторая шкала веса от -100 до +100 под процентами',
+    ],
+  },
+  {
     title: 'Build 303 · 31.12.2026',
     items: [
       'Любимые авторы и теги: шкала веса от -100 до +100 — минус показывает меньше (-100 ≈ 1 арт из 100), плюс ставит в начало порции',

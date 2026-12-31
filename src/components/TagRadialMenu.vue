@@ -28,6 +28,12 @@
         </div>
         <input type="range" min="0.1" max="100" step="0.1" :value="pct" class="w-full" @input="pct = Number($event.target.value)" @change="$emit('share', { kind: artist ? 'artists' : 'tags', name: tag, pct })" />
         <p class="text-[11px] text-gray-500 mt-1">Не больше этой доли арта в одной порции ленты. Меньше 1% — не чаще одного арта на порцию.</p>
+        <div class="flex items-center justify-between mt-3 mb-1">
+          <span class="text-gray-300">Вес: −100 меньше · +100 первым</span>
+          <span class="font-medium text-amber-300">{{ weight > 0 ? '+' : '' }}{{ weight }}</span>
+        </div>
+        <input type="range" min="-100" max="100" step="1" :value="weight" class="w-full" @input="weight = Number($event.target.value)" @change="saveWeight" />
+        <p class="text-[11px] text-gray-500 mt-1">{{ weightText }}</p>
       </div>
     </div>
   </Teleport>
@@ -35,7 +41,8 @@
 
 <script>
 import { TAG_ACTIONS, ARTIST_ACTION, FAVORITE_TAG_ACTION, CAP_ACTION } from '../services/tagActions';
-import { loadShare } from '../services/favoriteShare.js';
+import { loadShare, loadWeight, setWeight, weightCapPct } from '../services/favoriteShare.js';
+import { refreshFavMarks } from '../services/favMarks.js';
 
 const RADIUS = 104;
 const EDGE = RADIUS + 44;
@@ -49,13 +56,18 @@ export default {
     artist: { type: Boolean, default: false },
   },
   emits: ['pick', 'close', 'share'],
+  methods: {
+    saveWeight() { setWeight(this.artist ? 'artists' : 'tags', this.tag, this.weight); refreshFavMarks(true); },
+  },
   data() {
     const kind = this.artist ? 'artists' : 'tags';
     const cur = loadShare()[kind][String(this.tag).trim().toLowerCase()];
-    return { pct: cur || 10 };
+    const wcur = (loadWeight()[kind] || {})[String(this.tag).trim().toLowerCase()] || 0;
+    return { pct: cur || 10, weight: wcur };
   },
   computed: {
     shareText() { return this.pct >= 100 ? 'без ограничения' : `${Math.round(this.pct * 10) / 10}%`; },
+    weightText() { const w = this.weight; if (w < 0) return `показывать примерно ${Math.round(weightCapPct(w) * 10) / 10}% арта`; if (w > 0) return 'ставить в начало порции'; return 'обычный вес'; },
     items() { return [...TAG_ACTIONS, this.artist ? ARTIST_ACTION : FAVORITE_TAG_ACTION, CAP_ACTION]; },
     // Keep the whole circle on the screen
     cx() { return Math.min(Math.max(this.x, EDGE), Math.max(EDGE, window.innerWidth - EDGE)); },
