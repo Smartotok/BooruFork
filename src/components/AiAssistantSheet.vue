@@ -126,17 +126,19 @@
     <div v-if="bookOpen" class="fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-3" @click.self="closeBook">
       <div class="relative w-full max-w-md">
         <div class="flex gap-1 mb-1 px-2 flex-wrap">
-          <button v-for="t in bookTabs" :key="t.id" class="px-3 py-1 rounded-t-lg text-sm text-stone-800" :class="bookTab === t.id ? 'bg-amber-50' : 'bg-amber-200/70'" @click="bookTab = t.id">{{ t.label }}</button>
+          <button v-for="t in bookTabs" :key="t.id" class="px-3 py-1 rounded-t-lg text-sm text-stone-800" :class="bookTab === t.id ? 'bg-amber-50' : 'bg-amber-200/70'" @click="setBookTab(t.id)">{{ pinned.includes(t.id) ? '★ ' : '' }}{{ t.label }}</button>
+          <button class="px-2 py-1 rounded-t-lg text-xs bg-amber-950 text-amber-200" @click="togglePin">★ закладка</button>
+          <button class="px-2 py-1 rounded-t-lg text-xs bg-amber-950 text-amber-200" @click="exportBook">⤓ экспорт</button>
         </div>
         <div class="relative" style="aspect-ratio: 736 / 490">
           <img :src="bookBg" alt="" class="absolute inset-0 w-full h-full select-none pointer-events-none" draggable="false" />
-          <div class="absolute overflow-auto text-stone-800 text-sm" style="left:6%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
+          <div :key="'L' + bookTab" class="book-turn absolute overflow-auto text-stone-800 text-sm" style="left:6%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
             <template v-if="bookTab === 'inv'">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Инвентарь</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('inv')">✎</button></div>
               <div class="mb-1 text-xs"><button class="w-full text-left" @click="editCap">Рюкзак: {{ invCount() }} / {{ invCap }} ✎</button><div class="h-2 rounded bg-stone-300 overflow-hidden"><div class="h-2 bg-amber-700" :style="{ width: Math.min(100, invCount() / invCap * 100) + '%' }"></div></div></div>
               <div v-if="wallet().length" class="mb-1 font-bold">Кошелёк: {{ wallet().join(', ') }}</div>
               <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
-              <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }}</li></ul>
+              <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }} <button class="px-1 text-amber-800" @click="useItem(ii)">▸ использовать</button> <button class="px-1 text-red-700" @click="dropItem(ii)">✕</button></li></ul>
             </template>
             <template v-else-if="bookTab === 'quests'">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Задания</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('quests')">✎</button></div>
@@ -157,6 +159,20 @@
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Карта сцены</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('places')">✎</button></div>
               <div v-if="!rpState.places || !rpState.places.length" class="text-stone-500">Мест пока нет</div>
               <div v-for="(pl, pi) in (rpState.places || [])" :key="'p' + pi" class="mb-1">{{ pl }}</div>
+            </template>
+            <template v-else-if="bookTab === 'equip'">
+              <div class="font-bold mb-1">Экипировка</div>
+              <div v-for="[ek, el] in EQUIP_SLOTS" :key="'e' + ek" class="mb-1"><button class="text-left" @click="editEquip(ek, el)">{{ el }}: <span :class="equip[ek] ? '' : 'text-stone-500'">{{ equip[ek] || 'ничего' }}</span> ✎</button></div>
+            </template>
+            <template v-else-if="bookTab === 'best'">
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Бестиарий</span><button class="px-2 rounded bg-amber-200/80" @click="editBestiary">✎</button></div>
+              <div v-if="!bestiary.length" class="text-stone-500">Пока никого не встречали</div>
+              <div v-for="(b, bi) in bestiary" :key="'b' + bi" class="mb-1"><b>{{ b.name }}</b><span v-if="b.note">: {{ b.note }}</span></div>
+            </template>
+            <template v-else-if="bookTab === 'shop'">
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Магазин</span><button class="px-2 rounded bg-amber-200/80" @click="editShop">✎</button></div>
+              <div v-if="!shop.length" class="text-stone-500">Товаров нет</div>
+              <div v-for="(g, gi) in shop" :key="'g' + gi" class="mb-1 flex items-center gap-2"><span class="flex-1">{{ g.name }} — {{ g.price }}</span><button class="px-2 rounded bg-amber-800 text-amber-50 text-xs" @click="buyItem(g)">купить</button></div>
             </template>
             <template v-else-if="bookTab === 'notes'">
               <div class="font-bold mb-1">Мои заметки</div>
@@ -419,7 +435,7 @@ const NEEDS_APP = /настро|включи|выключи|отключи|пр�
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
-import { addLike, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
@@ -446,7 +462,8 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'notes', label: 'Заметки' }],
+    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
+      equip: loadEquip(), bestiary: loadBestiary(), shop: loadShop(), pinned: loadPinned(),
       invCap: (() => { try { return Number(localStorage.getItem('booru-ai-rp-invcap')) || 10; } catch { return 10; } })(),
       userNotes: (() => { try { return localStorage.getItem('booru-ai-rp-usernotes') || ''; } catch { return ''; } })(), archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
@@ -717,6 +734,59 @@ export default {
       return this.send('Сделай короткий итог сцены для новой сессии: кто где, что решено, что открыто, ключевые выборы пользователя (3-6 пунктов по одной строке).', '', '📋 Итог сцены', { talk: true });
     },
     closeBook() { this.bookOpen = false; },
+    setBookTab(id) { this.bookTab = id; this.playPage(); },
+    playPage() {
+      try {
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+        const ctx = this._ac || (this._ac = new C());
+        const len = Math.floor(ctx.sampleRate * 0.18);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * 0.25;
+        const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start();
+      } catch { /* sound is optional */ }
+    },
+    togglePin() { const id = this.bookTab; this.pinned = this.pinned.includes(id) ? this.pinned.filter(x => x !== id) : [...this.pinned, id]; savePinned(this.pinned); },
+    editEquip(key, label) {
+      const t = window.prompt(label + ' (что надето):', this.equip[key] || '');
+      if (t === null) return;
+      this.equip = { ...this.equip, [key]: t.trim().slice(0, 120) }; saveEquip(this.equip);
+    },
+    editBestiary() {
+      const cur = this.bestiary.map(b => b.name + (b.note ? ': ' + b.note : '')).join('\n');
+      const t = window.prompt('Монстры, по строке: «Имя: заметка»', cur);
+      if (t === null) return;
+      this.bestiary = t.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const [n, ...r] = x.split(':'); return { name: n.trim().slice(0, 60), note: r.join(':').trim().slice(0, 200) }; });
+      saveBestiary(this.bestiary);
+    },
+    editShop() {
+      const cur = this.shop.map(g => g.name + ' — ' + g.price).join('\n');
+      const t = window.prompt('Товары, по строке: «Название — цена»', cur);
+      if (t === null) return;
+      this.shop = t.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const [n, ...r] = x.split('—'); return { name: n.trim().slice(0, 80), price: r.join('—').trim().slice(0, 40) || '?' }; });
+      saveShop(this.shop);
+    },
+    buyItem(g) {
+      if (!window.confirm(`Купить ${g.name} за ${g.price}?`)) return;
+      this.bookOpen = false;
+      return this.send(`Покупаю: ${g.name} за ${g.price}. Спиши цену и добавь предмет в инвентарь, если хватает денег.`, '', '🛒 ' + g.name, { talk: true });
+    },
+    useItem(i) {
+      const it = (this.rpState.inv || [])[i]; if (!it) return;
+      if (!window.confirm('Использовать: ' + it + '?')) return;
+      this.bookOpen = false;
+      return this.send(`Использую предмет: ${it}. Опиши, что это даёт, и убери предмет, если он расходуется.`, '', '🎒 ' + it, { talk: true });
+    },
+    dropItem(i) {
+      if (!window.confirm('Выбросить этот предмет?')) return;
+      this.rpState = { ...this.rpState, inv: (this.rpState.inv || []).filter((_, k) => k !== i) };
+      saveRpState(this.rpState);
+    },
+    exportBook() {
+      const r = this.rpState; const sec = (t, a) => (a && a.length ? `${t}:\n- ${a.join('\n- ')}\n\n` : '');
+      const e = this.equip; const eq = EQUIP_SLOTS.filter(([k]) => e[k]).map(([k, l]) => `${l}: ${e[k]}`);
+      const text = `КНИГА ПЕРСОНАЖА\n\n${sec('Инвентарь', r.inv)}${sec('Экипировка', eq)}${sec('Задания', r.quests)}${sec('Характеристики', r.stats)}${sec('Отношения', r.links)}${sec('Журнал выборов', r.decisions)}${sec('Карта', r.places)}${sec('Бестиарий', this.bestiary.map(b => b.name + (b.note ? ': ' + b.note : '')))}${sec('Магазин', this.shop.map(g => g.name + ' — ' + g.price))}${sec('Заметки', this.userNotes ? [this.userNotes] : [])}`;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'rp-book.txt'; a.click();
+    },
     invCount() { return (this.rpState.inv || []).reduce((sum, x) => { const m = String(x).match(/×\s*(\d+)/); return sum + (m ? Number(m[1]) : 1); }, 0); },
     wallet() { return (this.rpState.inv || []).filter(x => /\bSP\b/i.test(x)); },
     editCap() { const t = window.prompt('Вместимость рюкзака (сколько слотов):', String(this.invCap)); const n = parseInt(t, 10); if (!n || n < 1) return; this.invCap = Math.min(200, n); try { localStorage.setItem('booru-ai-rp-invcap', String(this.invCap)); } catch { /* ignore */ } },

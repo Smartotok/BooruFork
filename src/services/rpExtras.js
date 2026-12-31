@@ -282,3 +282,26 @@ export function likesLine() {
 export function userNotesLine() {
   try { const n = (localStorage.getItem('booru-ai-rp-usernotes') || '').trim(); return n ? 'Заметки пользователя для сцены (учитывай, но не пересказывай дословно): ' + n.slice(0, 1500) : ''; } catch { return ''; }
 }
+
+// RP book extras kept on this device: equipment, bestiary, shop, bookmarks.
+const jget = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch { return fallback; } };
+const jset = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full */ } };
+export const EQUIP_SLOTS = [['weapon', 'Оружие'], ['armor', 'Броня'], ['accessory', 'Аксессуар']];
+export const loadEquip = () => ({ weapon: '', armor: '', accessory: '', ...jget('booru-ai-rp-equip', {}) });
+export const saveEquip = v => jset('booru-ai-rp-equip', v);
+export const loadBestiary = () => (Array.isArray(jget('booru-ai-rp-bestiary', [])) ? jget('booru-ai-rp-bestiary', []) : []);
+export const saveBestiary = v => jset('booru-ai-rp-bestiary', v.slice(0, 60));
+export const loadShop = () => (Array.isArray(jget('booru-ai-rp-shop', [])) ? jget('booru-ai-rp-shop', []) : []);
+export const saveShop = v => jset('booru-ai-rp-shop', v.slice(0, 40));
+export const loadPinned = () => (Array.isArray(jget('booru-ai-rp-pinned', [])) ? jget('booru-ai-rp-pinned', []) : []);
+export const savePinned = v => jset('booru-ai-rp-pinned', v.slice(0, 10));
+// Equipment and bestiary go into the RP prompt, so the story respects what is worn and known.
+export function bookLine() {
+  const e = loadEquip();
+  const worn = EQUIP_SLOTS.filter(([k]) => e[k]).map(([k, l]) => `${l}: ${e[k]}`);
+  const beasts = loadBestiary().slice(0, 20).map(b => b.name + (b.note ? ' (' + b.note + ')' : ''));
+  const parts = [];
+  if (worn.length) parts.push('Экипировка персонажа (учитывай её в бою и бросках): ' + worn.join('; ') + '.');
+  if (beasts.length) parts.push('Известные монстры (пользователь их уже видел): ' + beasts.join('; ') + '.');
+  return parts.join(' ');
+}
