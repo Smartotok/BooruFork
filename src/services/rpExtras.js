@@ -126,6 +126,7 @@ export function loadRpPrefs() {
       partner: String(o.partner || '').slice(0, 800),
       cast: Array.isArray(o.cast) ? o.cast.map(x => String(x).slice(0, 1200)).filter(Boolean).slice(0, 20) : [],
       authorNote: String(o.authorNote || '').slice(0, 2400),
+      magic: o.magic !== false,
       guide: String(o.guide || '').slice(0, 600),
       idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
       checkEveryH: [0, 1, 6, 24].includes(o.checkEveryH) ? o.checkEveryH : 0,
@@ -298,6 +299,27 @@ export const savePinned = v => jset('booru-ai-rp-pinned', v.slice(0, 10));
 // Equipment and bestiary go into the RP prompt, so the story respects what is worn and known.
 export const loadWeather = () => { try { return localStorage.getItem('booru-ai-rp-weather') || ''; } catch { return ''; } };
 export const saveWeather = v => { try { localStorage.setItem('booru-ai-rp-weather', String(v || '').slice(0, 160)); } catch { /* ignore */ } };
+// Magic sheet: active skills and stats the AI must respect (per chat profile)
+const MAGIC_KEY = () => profileKey('booru-ai-rp-magic');
+const clampStat = (v, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(10, Math.max(1, Math.round(n))) : d; };
+export function loadMagic() {
+  try {
+    const o = JSON.parse(localStorage.getItem(MAGIC_KEY()) || 'null') || {};
+    return {
+      skills: Array.isArray(o.skills) ? o.skills.map(x => String(x).slice(0, 60)).slice(0, 12) : [],
+      charisma: clampStat(o.charisma, 5),
+      power: clampStat(o.power, 5),
+      fear: String(o.fear || '').slice(0, 200),
+    };
+  } catch { return { skills: [], charisma: 5, power: 5, fear: '' }; }
+}
+export function saveMagic(m) { try { localStorage.setItem(MAGIC_KEY(), JSON.stringify(m)); } catch { /* storage full or blocked */ } }
+export function magicLine() {
+  if (!loadRpPrefs().magic) return '';
+  const m = loadMagic();
+  return `Магия и характеристики персонажа (ведёшь по ним сам, учитывай в боях, переговорах и реакциях): активные скиллы: ${m.skills.length ? m.skills.join(', ') : 'нет'}. Харизма ${m.charisma}/10 — влияет на переговоры и отношение NPC. Сила против торговца ${m.power}/10: 5 — равный торговцу, выше — персонаж сильнее и может давить на цену, ниже — торговец сильнее. Страх персонажа: ${m.fear || 'нет'} — показывай его в сценах, где он важен. Не придумывай новых скиллов, если игрок не добавил их сам.\n`;
+}
+
 export function bookLine() {
   const e = loadEquip();
   const weather = loadWeather();

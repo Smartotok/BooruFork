@@ -126,7 +126,7 @@
     <div v-if="bookOpen" class="fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-3" @click.self="closeBook">
       <div class="relative w-full max-w-md">
         <div class="flex gap-1 mb-1 px-2 flex-wrap">
-          <button v-for="t in bookTabs" :key="t.id" class="px-3 py-1 rounded-t-lg text-sm text-stone-800" :class="bookTab === t.id ? 'bg-amber-50' : 'bg-amber-200/70'" @click="setBookTab(t.id)">{{ pinned.includes(t.id) ? '★ ' : '' }}{{ t.label }}</button>
+          <button v-for="t in bookTabsShown()" :key="t.id" class="px-3 py-1 rounded-t-lg text-sm text-stone-800" :class="bookTab === t.id ? 'bg-amber-50' : 'bg-amber-200/70'" @click="setBookTab(t.id)">{{ pinned.includes(t.id) ? '★ ' : '' }}{{ t.label }}</button>
           <button class="px-2 py-1 rounded-t-lg text-xs bg-amber-950 text-amber-200" @click="togglePin">★ закладка</button>
           <button class="px-2 py-1 rounded-t-lg text-xs bg-amber-950 text-amber-200" @click="exportBook">⤓ экспорт</button>
         </div>
@@ -139,6 +139,16 @@
               <div v-if="wallet().length" class="mb-1 font-bold">Кошелёк: {{ wallet().join(', ') }}</div>
               <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
               <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }} <button class="px-1 text-amber-800" @click="useItem(ii)">▸ использовать</button> <button class="px-1 text-red-700" @click="dropItem(ii)">✕</button></li></ul>
+            </template>
+            <template v-else-if="bookTab === 'magic'">
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Магия</span><button class="px-2 rounded bg-amber-200/80" @click="editMagic('skills')">✎ скиллы</button></div>
+              <div v-if="!magic.skills.length" class="text-stone-500 mb-1">Активных скиллов нет</div>
+              <ul v-else class="list-disc pl-4 mb-2 space-y-1"><li v-for="(sk, ski) in magic.skills" :key="'m' + ski">{{ sk }}</li></ul>
+              <div class="text-xs space-y-1">
+                <button class="w-full text-left" @click="editMagic('charisma')">Харизма: {{ magic.charisma }}/10 ✎</button>
+                <button class="w-full text-left" @click="editMagic('power')">Сила против торговца: {{ magic.power }}/10 ✎</button>
+                <button class="w-full text-left" @click="editMagic('fear')">Страх: {{ magic.fear || 'нет' }} ✎</button>
+              </div>
             </template>
             <template v-else-if="bookTab === 'quests'">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Задания</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('quests')">✎</button></div>
@@ -439,6 +449,7 @@ const NEEDS_APP = /настро|включи|выключи|отключи|пр�
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
+import { loadMagic, saveMagic } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
@@ -466,7 +477,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, weatherDraft: loadWeather(), bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
+    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, weatherDraft: loadWeather(), magic: loadMagic(), bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'magic', label: 'Магия' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
       equip: loadEquip(), bestiary: loadBestiary(), shop: loadShop(), pinned: loadPinned(),
       invCap: (() => { try { return Number(localStorage.getItem('booru-ai-rp-invcap')) || 10; } catch { return 10; } })(),
       userNotes: (() => { try { return localStorage.getItem('booru-ai-rp-usernotes') || ''; } catch { return ''; } })(), archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
@@ -742,6 +753,27 @@ export default {
     startCombat() { return this.send('Начинаем бой по раундам: определи инициативу всех участников (d20 + ловкость или навык), покажи порядок ходов, затем веди раунды — в каждом ходе один действие на участника, в конце раунда короткий итог и что изменилось.', '', '⚔ Бой по раундам', { talk: true }); },
     nextRound() { return this.send('Следующий раунд боя: проведи ходы по порядку инициативы, учти последствия прошлого раунда и заверши коротким итогом.', '', '⚔ Следующий раунд', { talk: true }); },
     rumor() { return this.send('Пусть в этом месте пользователь услышит слух. Реши сам, правдивый он или ложный, но не раскрывай это в тексте. Если слух важен, запиши его в state.quests как «Слух: …».', '', '👂 Слух', { talk: true }); },
+    bookTabsShown() { return this.bookTabs.filter(t => t.id !== 'magic' || this.rpPrefs.magic); },
+    editMagic(key) {
+      const m = this.magic;
+      if (key === 'skills') {
+        const t = window.prompt('Активные скиллы, по строке на скилл:', m.skills.join('\n'));
+        if (t === null) return;
+        m.skills = t.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12).map(x => x.slice(0, 60));
+      } else if (key === 'fear') {
+        const t = window.prompt('Страх персонажа (коротко):', m.fear);
+        if (t === null) return;
+        m.fear = t.trim().slice(0, 200);
+      } else {
+        const t = window.prompt(key === 'charisma' ? 'Харизма от 1 до 10:' : 'Сила против торговца от 1 до 10 (5 — равный):', m[key]);
+        if (t === null) return;
+        const n = parseInt(t, 10);
+        if (!Number.isFinite(n)) return;
+        m[key] = Math.min(10, Math.max(1, n));
+      }
+      this.magic = { ...m };
+      saveMagic(this.magic);
+    },
     setBookTab(id) { this.bookTab = id; this.playPage(); },
     playPage() {
       try {
