@@ -948,6 +948,24 @@ export default {
       const t = String(text || '').trim();
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
+      {
+        const m = t.match(/^(?:добавь|добавить|внеси|внести)\s+(?:в\s+(?:состав|сцену)\s+)?(?:персонажа\s+|персонажей\s+)?(.+)$/i);
+        if (m) {
+          const rest = m[1].trim();
+          const name = rest.split(/[,:—–-]|\s+с\s|\s+как\s/)[0].trim().slice(0, 40);
+          const desc = rest.slice(rest.indexOf(name) + name.length).replace(/^[\s,:—–-]+/, '').trim().slice(0, 160);
+          if (name) {
+            const have = (this.rpPrefs.cast || []).map(x => x.split(':')[0].trim().toLowerCase());
+            if (have.includes(name.toLowerCase())) { this.notice = `${name} уже в составе сцены`; }
+            else if ((this.rpPrefs.cast || []).length >= 20) { this.notice = 'Состав сцены заполнен (20)'; }
+            else {
+              this.rpPrefs = { ...this.rpPrefs, cast: [...(this.rpPrefs.cast || []), `${name}: ${desc || 'характер не задан'}`] };
+              saveRpPrefs(this.rpPrefs);
+              this.notice = `Добавлено в состав сцены: ${name}`;
+            }
+          }
+        }
+      }
       { const la = this.messages[this.lastAssistant]; if (this.ui.rpOnly && la && Array.isArray(la.options) && la.options.includes(t)) addChoice(t); }
       this.lastUserAt = Date.now();
       const msg = { role: 'user', text: t, shown };

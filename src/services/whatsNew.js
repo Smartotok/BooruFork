@@ -2,6 +2,12 @@
 // Add a new block at the top for every build: title 'Build N · DD.MM.YYYY' (N = GitHub run number). Also keep the «Итог за …» block at the top current.
 export const WHATS_NEW = [
   {
+    title: 'Build 299 · 31.12.2026',
+    items: [
+      'Чат: «добавь Имя: описание» сразу сохраняет персонажа в состав сцены, без ответа ИИ',
+    ],
+  },
+  {
     title: 'Build 298 · 30.12.2026',
     items: [
       'ИИ-помощник может добавить персонажа в состав сцены РП, если вы попросите',
