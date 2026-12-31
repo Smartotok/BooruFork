@@ -95,6 +95,11 @@
           <label class="flex items-center justify-between text-sm"><span>Жанр истории</span><select v-model="rpPrefs.genre" class="bg-black/30 rounded-lg px-2 py-1" @change="savePrefsNow"><option v-for="g in genres" :key="g" :value="g">{{ g || 'без жанра' }}</option></select></label>
           <label class="flex items-center justify-between text-sm"><span>Тон ответов: {{ tones[rpPrefs.tone - 1] }}</span><input v-model.number="rpPrefs.tone" type="range" min="1" max="5" class="w-32" @change="savePrefsNow" /></label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.magic" type="checkbox" @change="savePrefsNow" /> Вкладка «Магия» в книге и её учёт ИИ</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.ext.letters" type="checkbox" @change="savePrefsNow" /> Письма и записки: предметы и подсказки в инвентарь</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.ext.move" type="checkbox" @change="savePrefsNow" /> Переезд в другой город меняет задания</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.ext.tick" type="checkbox" @change="savePrefsNow" /> Кнопка «⏳ Мир живёт»: ход мира без участия персонажа</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.ext.hints" type="checkbox" @change="savePrefsNow" /> Подсказки новичку при первом использовании механик</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.ext.shared" type="checkbox" @change="savePrefsNow" /> Общие мир и погода для всех персонажей в составе</label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.endings" type="checkbox" @change="savePrefsNow" /> Предлагать концовки, когда сцена подходит к развязке</label>
           <label class="flex items-center gap-2 text-sm"><input v-model="rpPrefs.dialogOnly" type="checkbox" @change="savePrefsNow" /> Только реплики, без описаний обстановки</label>
           <div class="rounded-xl bg-gray-800 overflow-hidden">

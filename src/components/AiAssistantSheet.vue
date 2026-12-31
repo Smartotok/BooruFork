@@ -298,6 +298,7 @@
                   <button class="px-2 py-0.5 rounded-full text-xs bg-red-900" :disabled="busy" @click="startCombat">⚔ Бой по раундам</button>
                   <button class="px-2 py-0.5 rounded-full text-xs bg-red-900" :disabled="busy" @click="nextRound">⚔ Следующий раунд</button>
                   <button class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="rumor">👂 Слух</button>
+                  <button v-if="rpPrefs.ext.tick" class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="worldTick">⏳ Мир живёт</button>
                   <template v-if="hasRole">
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
@@ -753,6 +754,7 @@ export default {
     startCombat() { return this.send('Начинаем бой по раундам: определи инициативу всех участников (d20 + ловкость или навык), покажи порядок ходов, затем веди раунды — в каждом ходе один действие на участника, в конце раунда короткий итог и что изменилось.', '', '⚔ Бой по раундам', { talk: true }); },
     nextRound() { return this.send('Следующий раунд боя: проведи ходы по порядку инициативы, учти последствия прошлого раунда и заверши коротким итогом.', '', '⚔ Следующий раунд', { talk: true }); },
     rumor() { return this.send('Пусть в этом месте пользователь услышит слух. Реши сам, правдивый он или ложный, но не раскрывай это в тексте. Если слух важен, запиши его в state.quests как «Слух: …».', '', '👂 Слух', { talk: true }); },
+    worldTick() { return this.send('Мир живёт сам: без участия персонажа сделай ход — новость, встреча или смену погоды — и коротко опиши. Если это важно, запиши в state.quests.'); },
     bookTabsShown() { return this.bookTabs.filter(t => t.id !== 'magic' || this.rpPrefs.magic); },
     editMagic(key) {
       const m = this.magic;

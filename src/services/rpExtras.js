@@ -127,6 +127,7 @@ export function loadRpPrefs() {
       cast: Array.isArray(o.cast) ? o.cast.map(x => String(x).slice(0, 1200)).filter(Boolean).slice(0, 20) : [],
       authorNote: String(o.authorNote || '').slice(0, 2400),
       magic: o.magic !== false,
+      ext: { letters: o.ext?.letters !== false, move: o.ext?.move !== false, tick: o.ext?.tick !== false, hints: o.ext?.hints !== false, shared: o.ext?.shared !== false },
       guide: String(o.guide || '').slice(0, 600),
       idleMin: [0, 5, 15, 30, 60].includes(o.idleMin) ? o.idleMin : 0,
       checkEveryH: [0, 1, 6, 24].includes(o.checkEveryH) ? o.checkEveryH : 0,
@@ -318,6 +319,18 @@ export function magicLine() {
   if (!loadRpPrefs().magic) return '';
   const m = loadMagic();
   return `Магия и характеристики персонажа (ведёшь по ним сам, учитывай в боях, переговорах и реакциях): активные скиллы: ${m.skills.length ? m.skills.join(', ') : 'нет'}. Харизма ${m.charisma}/10 — влияет на переговоры и отношение NPC. Сила против торговца ${m.power}/10: 5 — равный торговцу, выше — персонаж сильнее и может давить на цену, ниже — торговец сильнее. Страх персонажа: ${m.fear || 'нет'} — показывай его в сценах, где он важен. Не придумывай новых скиллов, если игрок не добавил их сам.\n`;
+}
+
+// Living-world options (each has its own switch in RP settings)
+export function worldLine() {
+  const e = loadRpPrefs().ext;
+  const parts = [];
+  if (e.letters) parts.push('Иногда персонажу приходит письмо или записка: пиши текст письма в тексте сцены, а предмет или подсказку добавляй в state.inv.');
+  if (e.move) parts.push('Если персонаж переехал в другой город, смени задания в state.quests на городские и покажи новые места; задания прежнего города остаются в прошлом.');
+  if (e.tick) parts.push('Если пользователь просит «Мир живёт», сделай ход мира без участия персонажа: новость, встреча или смена погоды, и коротко опиши это.');
+  if (e.hints) parts.push('Если пользователь впервые использует механику (бросок d20, баф, рюкзак, бой), в конце ответа одной короткой строкой в скобках подскажи, как ей пользоваться.');
+  if (e.shared) parts.push('Погода, время и новости мира общие для всех персонажей в составе, не заводи отдельную погоду для каждого.');
+  return parts.length ? parts.join(' ') + '\n' : '';
 }
 
 export function bookLine() {
