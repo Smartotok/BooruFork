@@ -133,6 +133,8 @@
           <div class="absolute overflow-auto text-stone-800 text-sm" style="left:6%;top:9%;width:40%;height:82%;font-family: Georgia, serif">
             <template v-if="bookTab === 'inv'">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Инвентарь</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('inv')">✎</button></div>
+              <div class="mb-1 text-xs"><button class="w-full text-left" @click="editCap">Рюкзак: {{ invCount() }} / {{ invCap }} ✎</button><div class="h-2 rounded bg-stone-300 overflow-hidden"><div class="h-2 bg-amber-700" :style="{ width: Math.min(100, invCount() / invCap * 100) + '%' }"></div></div></div>
+              <div v-if="wallet().length" class="mb-1 font-bold">Кошелёк: {{ wallet().join(', ') }}</div>
               <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
               <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }}</li></ul>
             </template>
@@ -145,6 +147,20 @@
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Характеристики</span><span class="flex gap-1"><button class="px-2 rounded bg-amber-200/80" @click="refreshStats">↻ обновить</button><button class="px-2 rounded bg-amber-200/80" @click="editStateList('stats')">✎</button></span></div>
               <div v-if="!rpState.stats || !rpState.stats.length" class="text-stone-500">Пока не заданы</div>
               <div v-for="(st, si) in (rpState.stats || [])" :key="'s' + si" class="mb-1">{{ st }}</div>
+            </template>
+            <template v-else-if="bookTab === 'journal'">
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Журнал выборов</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('decisions')">✎</button></div>
+              <div v-if="!rpState.decisions || !rpState.decisions.length" class="text-stone-500">Записей нет</div>
+              <ol v-else class="list-decimal pl-5 space-y-1"><li v-for="(d, di) in rpState.decisions" :key="'d' + di">{{ d }}</li></ol>
+            </template>
+            <template v-else-if="bookTab === 'map'">
+              <div class="flex justify-between items-center mb-1"><span class="font-bold">Карта сцены</span><button class="px-2 rounded bg-amber-200/80" @click="editStateList('places')">✎</button></div>
+              <div v-if="!rpState.places || !rpState.places.length" class="text-stone-500">Мест пока нет</div>
+              <div v-for="(pl, pi) in (rpState.places || [])" :key="'p' + pi" class="mb-1">{{ pl }}</div>
+            </template>
+            <template v-else-if="bookTab === 'notes'">
+              <div class="font-bold mb-1">Мои заметки</div>
+              <textarea v-model="userNotes" rows="10" class="w-full bg-transparent border border-amber-800/40 rounded p-1 text-sm" placeholder="Ваши планы и мысли для сцены" @input="saveUserNotes"></textarea>
             </template>
             <template v-else>
               <div class="font-bold mb-1">Отношения</div>
@@ -430,7 +446,9 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }], archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
+    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'notes', label: 'Заметки' }],
+      invCap: (() => { try { return Number(localStorage.getItem('booru-ai-rp-invcap')) || 10; } catch { return 10; } })(),
+      userNotes: (() => { try { return localStorage.getItem('booru-ai-rp-usernotes') || ''; } catch { return ''; } })(), archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
   },
   computed: {
     presentNames() {
@@ -699,6 +717,10 @@ export default {
       return this.send('Сделай короткий итог сцены для новой сессии: кто где, что решено, что открыто, ключевые выборы пользователя (3-6 пунктов по одной строке).', '', '📋 Итог сцены', { talk: true });
     },
     closeBook() { this.bookOpen = false; },
+    invCount() { return (this.rpState.inv || []).reduce((sum, x) => { const m = String(x).match(/×\s*(\d+)/); return sum + (m ? Number(m[1]) : 1); }, 0); },
+    wallet() { return (this.rpState.inv || []).filter(x => /\bSP\b/i.test(x)); },
+    editCap() { const t = window.prompt('Вместимость рюкзака (сколько слотов):', String(this.invCap)); const n = parseInt(t, 10); if (!n || n < 1) return; this.invCap = Math.min(200, n); try { localStorage.setItem('booru-ai-rp-invcap', String(this.invCap)); } catch { /* ignore */ } },
+    saveUserNotes() { try { localStorage.setItem('booru-ai-rp-usernotes', this.userNotes); } catch { /* ignore */ } },
     switchActor() {
       const name = (this.actorDraft || '').trim().slice(0, 40);
       if (!name) return;

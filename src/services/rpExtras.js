@@ -277,3 +277,8 @@ export function likesLine() {
   const parts = l.slice(-6).map(x => (x.why ? x.why : 'понравилось') + ' (например: «' + x.say + '»)');
   return 'Пользователю нравилось: ' + parts.join('; ') + '. Держись такого духа, но каждый ответ пиши по-новому: не повторяй фразы, приёмы и концовки из прошлых ответов.';
 }
+
+// The user's own notes from the RP book: the AI reads them, never edits them.
+export function userNotesLine() {
+  try { const n = (localStorage.getItem('booru-ai-rp-usernotes') || '').trim(); return n ? 'Заметки пользователя для сцены (учитывай, но не пересказывай дословно): ' + n.slice(0, 1500) : ''; } catch { return ''; }
+}
