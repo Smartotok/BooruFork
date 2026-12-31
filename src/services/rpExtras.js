@@ -365,6 +365,34 @@ export function loadNoCount() {
 }
 export function saveNoCount(list) { try { localStorage.setItem(NOCOUNT_KEY(), JSON.stringify(list)); } catch { /* ignore */ } }
 
+// Resources with current/max (mana, HP...): the user edits them, the AI only reads them
+const BARS_KEY = () => profileKey('booru-ai-rp-bars');
+export function loadBars() {
+  try {
+    const o = JSON.parse(localStorage.getItem(BARS_KEY()) || '[]');
+    return Array.isArray(o) ? o.slice(0, 12).map(b => {
+      const max = Math.min(1000000000, Math.max(1, Math.round(Number(b.max)) || 1));
+      const cur = Math.min(max, Math.max(0, Math.round(Number(b.cur)) || 0));
+      return { name: String(b.name || '').slice(0, 40), cur, max };
+    }) : [];
+  } catch { return []; }
+}
+export function saveBars(list) { try { localStorage.setItem(BARS_KEY(), JSON.stringify(list)); } catch { /* ignore */ } }
+// What the AI sees about the backpack, upgrades and resources (read-only for the AI)
+export function inventoryLine() {
+  const inv = loadRpState().inv || [];
+  const nc = loadNoCount();
+  const cap = Number(localStorage.getItem('booru-ai-rp-invcap')) || 100;
+  const ups = loadUpgrades();
+  const bonus = ups.reduce((s, u) => s + u.level * u.bonus, 0);
+  const counted = inv.filter(x => !nc.includes(itemBase(x).toLowerCase())).reduce((s, x) => s + itemQty(x), 0);
+  let out = `Рюкзак: ${counted} из ${cap + bonus} (предметы, помеченные «не в рюкзак», не считаются). `;
+  if (ups.length) out += `Таблица улучшений: ${ups.map(u => `${u.name}: куплено ${u.level}, +${u.bonus} к вместимости за покупку, следующая стоит ${upgradeCost(u.base, u.level)} ${u.currency}`).join('; ')}. `;
+  const bars = loadBars();
+  if (bars.length) out += `Ресурсы персонажа (${bars.map(b => `${b.name} ${b.cur}/${b.max}`).join(', ')}): их меняет только пользователь, ты не пересчитываешь и не меняешь эти числа, но учитываешь их в описании. `;
+  return out + '\n';
+}
+
 // Living-world options (each has its own switch in RP settings)
 export function worldLine() {
   const e = loadRpPrefs().ext;

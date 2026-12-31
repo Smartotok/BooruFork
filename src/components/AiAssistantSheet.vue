@@ -139,6 +139,13 @@
               <div v-if="wallet().length" class="mb-1 font-bold">Кошелёк: {{ wallet().join(', ') }}</div>
               <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
               <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }} <button class="px-1 text-amber-800" @click="useItem(ii)">▸ использовать</button> <button class="px-1 text-stone-600" @click="toggleNoCount(it)">{{ isNoCount(it) ? 'в рюкзак' : 'не в рюкзак' }}</button> <button class="px-1 text-red-700" @click="dropItem(ii)">✕</button></li></ul>
+              <div class="font-bold mt-2 mb-1">Ресурсы</div>
+              <div v-for="(b, bi) in bars" :key="'b' + bi" class="mb-2 text-xs">
+                <div class="flex justify-between"><span>{{ b.name }}</span><span>{{ b.cur }} / {{ b.max }}</span></div>
+                <div class="h-2 rounded bg-stone-300 overflow-hidden"><div class="h-2 bg-sky-700" :style="{ width: Math.min(100, b.cur / b.max * 100) + '%' }"></div></div>
+                <div class="flex flex-wrap gap-1 mt-0.5"><button class="px-2 rounded bg-amber-200/80" @click="barSpend(bi)">− потратить</button><button class="px-2 rounded bg-amber-200/80" @click="barRestore(bi)">+ восстановить</button><button class="px-2 rounded bg-amber-200/80" @click="barEdit(bi)">✎</button><button class="px-2 rounded text-red-700" @click="barDel(bi)">✕</button></div>
+              </div>
+              <button class="px-2 rounded bg-amber-200/80 text-xs" @click="barAdd">＋ ресурс</button>
             </template>
             <template v-else-if="bookTab === 'magic' && rpPrefs.magic">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Магия</span><button class="px-2 rounded bg-amber-200/80" @click="editMagic('skills')">✎ скиллы</button></div>
@@ -459,7 +466,7 @@ import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
 import { loadMagic, saveMagic } from '../services/rpExtras';
-import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount } from '../services/rpExtras';
+import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount, loadBars, saveBars } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
@@ -487,7 +494,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, weatherDraft: loadWeather(), magic: loadMagic(), upgrades: loadUpgrades(), nocount: loadNoCount(), bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'upg', label: 'Улучшения' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'magic', label: 'Магия' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
+    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, weatherDraft: loadWeather(), magic: loadMagic(), upgrades: loadUpgrades(), nocount: loadNoCount(), bars: loadBars(), bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'upg', label: 'Улучшения' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'magic', label: 'Магия' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
       equip: loadEquip(), bestiary: loadBestiary(), shop: loadShop(), pinned: loadPinned(),
       invCap: (() => { try { return Number(localStorage.getItem('booru-ai-rp-invcap')) || 100; } catch { return 100; } })(),
       userNotes: (() => { try { return localStorage.getItem('booru-ai-rp-usernotes') || ''; } catch { return ''; } })(), archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
@@ -837,6 +844,35 @@ export default {
       const e = this.equip; const eq = EQUIP_SLOTS.filter(([k]) => e[k]).map(([k, l]) => `${l}: ${e[k]}`);
       const text = `КНИГА ПЕРСОНАЖА\n\n${sec('Инвентарь', r.inv)}${sec('Экипировка', eq)}${sec('Задания', r.quests)}${sec('Характеристики', r.stats)}${sec('Отношения', r.links)}${sec('Журнал выборов', r.decisions)}${sec('Карта', r.places)}${sec('Бестиарий', this.bestiary.map(b => b.name + (b.note ? ': ' + b.note : '')))}${sec('Магазин', this.shop.map(g => g.name + ' — ' + g.price))}${sec('Заметки', this.userNotes ? [this.userNotes] : [])}`;
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'rp-book.txt'; a.click();
+    },
+    barSave() { saveBars(this.bars); },
+    barAdd() {
+      if (this.bars.length >= 12) { this.notice = 'Максимум 12 ресурсов'; return; }
+      const name = window.prompt('Название ресурса (например, «мана»):', ''); if (!name || !name.trim()) return;
+      const max = parseInt(window.prompt('Максимум:', '100'), 10); if (!Number.isFinite(max) || max < 1) return;
+      this.bars = [...this.bars, { name: name.trim().slice(0, 40), cur: Math.min(max, 1000000000), max: Math.min(1000000000, max) }];
+      this.barSave();
+    },
+    barEdit(i) {
+      const b = this.bars[i];
+      const name = window.prompt('Название:', b.name); if (name === null) return;
+      const max = parseInt(window.prompt('Максимум:', String(b.max)), 10); if (!Number.isFinite(max) || max < 1) return;
+      this.bars = this.bars.map((x, k) => k === i ? { name: name.trim().slice(0, 40), max: Math.min(1000000000, max), cur: Math.min(x.cur, max) } : x);
+      this.barSave();
+    },
+    barDel(i) { if (!window.confirm('Удалить ресурс?')) return; this.bars = this.bars.filter((_, k) => k !== i); this.barSave(); },
+    barSpend(i) {
+      const b = this.bars[i];
+      const n = parseInt(window.prompt(`Сколько потратить из «${b.name}» (сейчас ${b.cur}):`, '0'), 10); if (!Number.isFinite(n) || n <= 0) return;
+      if (n > b.cur) this.notice = `Не хватает «${b.name}»: ${b.cur} из ${n}`;
+      this.bars = this.bars.map((x, k) => k === i ? { ...x, cur: Math.max(0, x.cur - n) } : x);
+      this.barSave();
+    },
+    barRestore(i) {
+      const b = this.bars[i];
+      const n = parseInt(window.prompt(`Сколько восстановить «${b.name}» (сейчас ${b.cur} из ${b.max}):`, '0'), 10); if (!Number.isFinite(n) || n <= 0) return;
+      this.bars = this.bars.map((x, k) => k === i ? { ...x, cur: Math.min(x.max, x.cur + n) } : x);
+      this.barSave();
     },
     isNoCount(x) { return this.nocount.includes(itemBase(x).toLowerCase()); },
     toggleNoCount(x) { const b = itemBase(x).toLowerCase(); this.nocount = this.nocount.includes(b) ? this.nocount.filter(y => y !== b) : [...this.nocount, b]; saveNoCount(this.nocount); },
