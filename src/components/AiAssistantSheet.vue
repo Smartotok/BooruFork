@@ -140,7 +140,7 @@
               <div v-if="!rpState.inv || !rpState.inv.length" class="text-stone-500">Пусто</div>
               <ul v-else class="list-disc pl-4 space-y-1"><li v-for="(it, ii) in rpState.inv" :key="'i' + ii">{{ it }} <button class="px-1 text-amber-800" @click="useItem(ii)">▸ использовать</button> <button class="px-1 text-red-700" @click="dropItem(ii)">✕</button></li></ul>
             </template>
-            <template v-else-if="bookTab === 'magic'">
+            <template v-else-if="bookTab === 'magic' && rpPrefs.magic">
               <div class="flex justify-between items-center mb-1"><span class="font-bold">Магия</span><button class="px-2 rounded bg-amber-200/80" @click="editMagic('skills')">✎ скиллы</button></div>
               <div v-if="!magic.skills.length" class="text-stone-500 mb-1">Активных скиллов нет</div>
               <ul v-else class="list-disc pl-4 mb-2 space-y-1"><li v-for="(sk, ski) in magic.skills" :key="'m' + ski">{{ sk }}</li></ul>
@@ -449,7 +449,7 @@ import { setPendingSearch } from '../services/searchSession.js';
 const NEEDS_APP = /настро|включи|выключи|отключи|правил|открой|перейд|экран|режим|тег|скрой|скрыв|блок|чаще|реже|не показ|нрав|удали|забудь|добав|измен|постав|убери|лент|новизн|жест|меню|рейтинг|автор|любим|похож|сравн|подбор/i;
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
-import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
+import { saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
 import { loadMagic, saveMagic } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
