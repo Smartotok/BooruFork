@@ -296,12 +296,18 @@ export const saveShop = v => jset('booru-ai-rp-shop', v.slice(0, 40));
 export const loadPinned = () => (Array.isArray(jget('booru-ai-rp-pinned', [])) ? jget('booru-ai-rp-pinned', []) : []);
 export const savePinned = v => jset('booru-ai-rp-pinned', v.slice(0, 10));
 // Equipment and bestiary go into the RP prompt, so the story respects what is worn and known.
+export const loadWeather = () => { try { return localStorage.getItem('booru-ai-rp-weather') || ''; } catch { return ''; } };
+export const saveWeather = v => { try { localStorage.setItem('booru-ai-rp-weather', String(v || '').slice(0, 160)); } catch { /* ignore */ } };
 export function bookLine() {
   const e = loadEquip();
+  const weather = loadWeather();
+  const sceneRules = 'Погода и сезон влияют на описания и на броски d20. Квесты со сроком пиши с пометкой (срок: день N) и напоминай о сроке, когда он близко. Тайные флаги ведём в state.memories с префиксом «скрыто:» — пользователю их не раскрывай, пока сцена сама не покажет.';
   const worn = EQUIP_SLOTS.filter(([k]) => e[k]).map(([k, l]) => `${l}: ${e[k]}`);
   const beasts = loadBestiary().slice(0, 20).map(b => b.name + (b.note ? ' (' + b.note + ')' : ''));
   const parts = [];
   if (worn.length) parts.push('Экипировка персонажа (учитывай её в бою и бросках): ' + worn.join('; ') + '.');
   if (beasts.length) parts.push('Известные монстры (пользователь их уже видел): ' + beasts.join('; ') + '.');
+  if (weather) parts.push('Погода и сезон сейчас: ' + weather + '.');
+  parts.push(sceneRules);
   return parts.join(' ');
 }

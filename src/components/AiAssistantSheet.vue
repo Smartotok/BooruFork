@@ -192,6 +192,7 @@
             <div v-if="rpState.clock" class="mb-1">Время: {{ rpState.clock }}</div>
             <div v-if="rpState.goals" class="mb-1">Цель: {{ rpState.goals }}</div>
             <div v-if="rpState.actor" class="mb-1">Действует: {{ rpState.actor }}</div>
+            <div class="mb-1"><button class="text-left" @click="editWeather">Погода: {{ weatherDraft || 'не задана' }} ✎</button></div>
             <div v-if="rpState.present && rpState.present.length" class="mb-1">В сцене: {{ rpState.present.join(', ') }}</div>
           </div>
         </div>
@@ -284,6 +285,9 @@
                 </div>
                 <div v-show="rpShown('msg')" class="flex flex-wrap gap-2">
                   <button class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneSummary">📋 Итог сцены</button>
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-red-900" :disabled="busy" @click="startCombat">⚔ Бой по раундам</button>
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-red-900" :disabled="busy" @click="nextRound">⚔ Следующий раунд</button>
+                  <button class="px-2 py-0.5 rounded-full text-xs bg-gray-800" :disabled="busy" @click="rumor">👂 Слух</button>
                   <template v-if="hasRole">
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
                     <button class="px-3 py-1 rounded-full bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
@@ -435,7 +439,7 @@ const NEEDS_APP = /настро|включи|выключи|отключи|пр�
 import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { loadDict, saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
-import { addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
+import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
@@ -462,7 +466,7 @@ export default {
   emits: ['close'],
   data() {
     const cfg = loadCfg();
-    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
+    return { chatMenu: false, statsOpen: false, actorDraft: '', bookOpen: false, bookBg, EQUIP_SLOTS, weatherDraft: loadWeather(), bookTab: 'quests', bookTabs: [{ id: 'inv', label: 'Инвентарь' }, { id: 'quests', label: 'Задания' }, { id: 'stats', label: 'Характеристики' }, { id: 'rel', label: 'Отношения' }, { id: 'journal', label: 'Журнал' }, { id: 'map', label: 'Карта' }, { id: 'equip', label: 'Экипировка' }, { id: 'best', label: 'Бестиарий' }, { id: 'shop', label: 'Магазин' }, { id: 'notes', label: 'Заметки' }],
       equip: loadEquip(), bestiary: loadBestiary(), shop: loadShop(), pinned: loadPinned(),
       invCap: (() => { try { return Number(localStorage.getItem('booru-ai-rp-invcap')) || 10; } catch { return 10; } })(),
       userNotes: (() => { try { return localStorage.getItem('booru-ai-rp-usernotes') || ''; } catch { return ''; } })(), archived: [], authorSuggest: [], fullArt: null, boxes: [], activeTag: null, locateErr: '', tiles: false, cfg, backupCfg: { provider: 'openai', key: '', model: '', url: '', ...(cfg.backup || {}) }, setup: this.mode === 'chat' && !cfg.key, messages: loadChat(), asks: [], ui: loadUi(), options: [], hints: [], searchQ: '', typing: null, tagSuggest: [], eco: isEco(), quick: loadQuick(), quickEdit: false, talk: (() => { try { return localStorage.getItem('booru-ai-talk') === 'on'; } catch { return false; } })(), draft: '', busy: false, error: '', notice: '', picked: [], comparing: false, candidates: [], notes: loadNotes(), loved: loadLoved(), usage: usageTotals(readUsage()), noteDraft: '', pending: [], tool: 'pen', drawing: null, marking: false, marks: [], markVal: 1, markNote: '', imgUrl: '', imgError: '', imgData: '', providers: AI_PROVIDERS, answers: ASK_ANSWERS, rel: loadRel(), rpLen: loadRpLen(), rpLens: RP_LENGTHS, sceneChips: SCENE_CHIPS, reactions: ['😂 смех', '😠 злость', '😢 грусть', '😳 смущение'], sounds: ['[шёпот]', '[смех]', '[крик]', '[вздох]'], lastUserAt: Date.now(), rpHidden: loadRpHidden(), rpEdit: false, rpGroups: RP_BUTTON_GROUPS, rpPanelOpen: (() => { try { return localStorage.getItem(profileKey('booru-ai-rp-panel')) !== '0'; } catch { return true; } })(), failedText: '', idleTimer: null, dictBusy: false, rpPrefs: loadRpPrefs(), chronicle: loadChronicle(), chronOpen: false, chronBusy: false, rpState: loadRpState(), rpNote: loadRpNote(), savePoints: loadSavePoints(), timeChips: TIME_CHIPS, scenOpen: false, scenList: allScenarios() };
@@ -734,6 +738,10 @@ export default {
       return this.send('Сделай короткий итог сцены для новой сессии: кто где, что решено, что открыто, ключевые выборы пользователя (3-6 пунктов по одной строке).', '', '📋 Итог сцены', { talk: true });
     },
     closeBook() { this.bookOpen = false; },
+    editWeather() { const t = window.prompt('Погода и сезон сейчас (например: дождь, поздняя осень, холодно):', loadWeather()); if (t === null) return; saveWeather(t.trim()); this.weatherDraft = t.trim(); },
+    startCombat() { return this.send('Начинаем бой по раундам: определи инициативу всех участников (d20 + ловкость или навык), покажи порядок ходов, затем веди раунды — в каждом ходе один действие на участника, в конце раунда короткий итог и что изменилось.', '', '⚔ Бой по раундам', { talk: true }); },
+    nextRound() { return this.send('Следующий раунд боя: проведи ходы по порядку инициативы, учти последствия прошлого раунда и заверши коротким итогом.', '', '⚔ Следующий раунд', { talk: true }); },
+    rumor() { return this.send('Пусть в этом месте пользователь услышит слух. Реши сам, правдивый он или ложный, но не раскрывай это в тексте. Если слух важен, запиши его в state.quests как «Слух: …».', '', '👂 Слух', { talk: true }); },
     setBookTab(id) { this.bookTab = id; this.playPage(); },
     playPage() {
       try {
