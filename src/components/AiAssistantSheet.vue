@@ -34,7 +34,7 @@
 
         <!-- Tag pickers -->
         <div v-if="mode !== 'chat'" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" style="touch-action: pan-y">
-          <p class="text-sm text-gray-400 mb-2">{{ mode === 'dislike' ? 'Выберите, что именно не понравилось (можно не выбирать ничего — тогда просто оценка арта).' : 'Выберите, что именно очень нравится.' }}</p>
+          <p class="text-sm text-gray-400 mb-2">{{ mode === 'dislike' ? 'Выберите, что именно не понравилось (можно не выбирать ничего — тогда просто оценка арта).' : 'Почему понравился арт? Выберите, что именно очень нравится (можно не выбирать ничего).' }}</p>
           <div class="flex flex-wrap gap-2">
             <button v-for="(t, i) in tags" :key="t" :style="{ animationDelay: Math.min(i, 20) * 18 + 'ms' }" class="pop-in press px-3 py-1.5 rounded-full text-sm border" :class="picked.includes(t) ? (mode === 'dislike' ? 'bg-red-700 border-red-500' : 'bg-orange-600 border-orange-400') : 'bg-gray-800 border-gray-700'" @click="toggle(t)">{{ t }}</button>
           </div>
@@ -579,6 +579,7 @@ export default {
         const type = this.mode === 'dislike' ? 'dislike' : 'more';
         const actions = this.picked.map(tag => ({ type, tag }));
         actions.push({ type: 'ratePost', tag: '', value: this.mode === 'dislike' ? -1 : 1 });
+        if (this.mode === 'love') addLike(this.post ? (this.post.tags || '').slice(0, 160) : '', this.picked.length ? 'понравилось: ' + this.picked.join(', ') : '');
         await this.commit(actions);
         this.$emit('close');
       } finally { this.busy = false; }
