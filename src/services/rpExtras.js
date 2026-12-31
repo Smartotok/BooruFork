@@ -257,7 +257,7 @@ export function parseRpExtras(raw) {
   const rel = Math.min(10, Math.max(-10, Math.round(Number(obj.rel) || 0)));
   const sc = obj.scenario && typeof obj.scenario === 'object' ? obj.scenario : null;
   const scenario = sc && typeof sc.title === 'string' && typeof sc.prompt === 'string' ? { title: sc.title, desc: sc.desc, prompt: sc.prompt } : null;
-  const state = obj.state && typeof obj.state === 'object' ? { newCast: Array.isArray(obj.state.newCast) ? obj.state.newCast.map(x => String(x).slice(0, 1200)).filter(Boolean) : [], quests: Array.isArray(obj.state.quests) ? obj.state.quests.map(String) : [], warn: Array.isArray(obj.state.warn) ? obj.state.warn.map(String) : [], places: Array.isArray(obj.state.places) ? obj.state.places.map(String) : [], decisions: Array.isArray(obj.state.decisions) ? obj.state.decisions.map(String) : [], links: Array.isArray(obj.state.links) ? obj.state.links.map(String) : [], moods: Array.isArray(obj.state.moods) ? obj.state.moods.map(String) : [], memories: Array.isArray(obj.state.memories) ? obj.state.memories.map(String) : [], status: String(obj.state.status || ''), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [], clock: String(obj.state.clock || ''), goals: String(obj.state.goals || ''), stats: Array.isArray(obj.state.stats) ? obj.state.stats.map(String) : [] } : null;
+  const state = obj.state && typeof obj.state === 'object' ? { newCast: Array.isArray(obj.state.newCast) ? obj.state.newCast.map(x => String(x).slice(0, 1200)).filter(Boolean) : [], quests: Array.isArray(obj.state.quests) ? obj.state.quests.map(String) : [], warn: Array.isArray(obj.state.warn) ? obj.state.warn.map(String) : [], places: Array.isArray(obj.state.places) ? obj.state.places.map(String) : [], decisions: Array.isArray(obj.state.decisions) ? obj.state.decisions.map(String) : [], links: Array.isArray(obj.state.links) ? obj.state.links.map(String) : [], moods: Array.isArray(obj.state.moods) ? obj.state.moods.map(String) : [], memories: Array.isArray(obj.state.memories) ? obj.state.memories.map(String) : [], status: String(obj.state.status || ''), bars: parseBarOps(obj.state.bars), inv: Array.isArray(obj.state.inv) ? obj.state.inv.map(String) : [], present: Array.isArray(obj.state.present) ? obj.state.present.map(String) : [], clock: String(obj.state.clock || ''), goals: String(obj.state.goals || ''), stats: Array.isArray(obj.state.stats) ? obj.state.stats.map(String) : [] } : null;
   const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '';
   const dict = Array.isArray(obj.dict) ? obj.dict.filter(x => typeof x === 'string' && x.includes('—')).map(x => x.trim().slice(0, 120)).slice(0, 5) : [];
   return { rel, scenario, state, note, dict };
@@ -378,6 +378,35 @@ export function loadBars() {
   } catch { return []; }
 }
 export function saveBars(list) { try { localStorage.setItem(BARS_KEY(), JSON.stringify(list)); } catch { /* ignore */ } }
+// AI resource operations: {name, spend} or {name, restore}, arithmetic done here, not by the model
+export function parseBarOps(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(b => ({
+    name: String(b && b.name || '').trim().slice(0, 40),
+    spend: Math.max(0, Math.round(Number(b && b.spend) || 0)),
+    restore: Math.max(0, Math.round(Number(b && b.restore) || 0)),
+    max: Math.max(0, Math.round(Number(b && b.max) || 0)),
+  })).filter(b => b.name && (b.spend || b.restore || b.max)).slice(0, 12);
+}
+export function applyBarOps(ops) {
+  const bars = loadBars();
+  const failed = [];
+  for (const op of ops) {
+    const i = bars.findIndex(b => b.name.toLowerCase() === op.name.toLowerCase());
+    if (i < 0) {
+      if (op.max > 0 && bars.length < 12) bars.push({ name: op.name, max: Math.min(1000000000, op.max), cur: Math.min(1000000000, op.max) });
+      continue;
+    }
+    const b = bars[i];
+    if (op.spend) {
+      if (op.spend > b.cur) failed.push(`${b.name}: есть ${b.cur}, нужно ${op.spend}`);
+      else b.cur -= op.spend;
+    }
+    if (op.restore) b.cur = Math.min(b.max, b.cur + op.restore);
+  }
+  saveBars(bars);
+  return { failed };
+}
 // What the AI sees about the backpack, upgrades and resources (read-only for the AI)
 export function inventoryLine() {
   const inv = loadRpState().inv || [];
@@ -389,7 +418,7 @@ export function inventoryLine() {
   let out = `Рюкзак: ${counted} из ${cap + bonus} (предметы, помеченные «не в рюкзак», не считаются). `;
   if (ups.length) out += `Таблица улучшений: ${ups.map(u => `${u.name}: куплено ${u.level}, +${u.bonus} к вместимости за покупку, следующая стоит ${upgradeCost(u.base, u.level)} ${u.currency}`).join('; ')}. `;
   const bars = loadBars();
-  if (bars.length) out += `Ресурсы персонажа (${bars.map(b => `${b.name} ${b.cur}/${b.max}`).join(', ')}): их меняет только пользователь, ты не пересчитываешь и не меняешь эти числа, но учитываешь их в описании. `;
+  if (bars.length) out += `Ресурсы персонажа (${bars.map(b => `${b.name} ${b.cur}/${b.max}`).join(', ')}): ты можешь тратить и восстанавливать ресурсы сам: в state.bars пиши [{"name":"мана","spend":500}] или {"name":"мана","restore":200}, числа не пересчитывай, код сам вычтет. Перед заклинанием или действием, которое что-то стоит, сам оцени стоимость по описанию навыка и проверь, хватает ли ресурса. Если не хватает, не списывай и опиши, что не получилось. В тексте сцены одной фразой назови стоимость и остаток, например «заклинание стоит 500 маны, осталось 28000». Если ресурсы не менялись, state.bars не добавляй. `;
   return out + '\n';
 }
 

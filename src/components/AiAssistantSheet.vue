@@ -466,7 +466,7 @@ import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
 import { loadMagic, saveMagic } from '../services/rpExtras';
-import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount, loadBars, saveBars } from '../services/rpExtras';
+import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount, loadBars, saveBars, applyBarOps } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
@@ -1208,6 +1208,7 @@ export default {
         const raw = await askAi(this.cfg, this.messages, this.post, img, { ...opts, registry: (opts.talk || !NEEDS_APP.test(t)) ? '' : describeRegistry(useSettingsStore(), prefsNow) });
         const r = parseAiReply(raw);
         const ex = this.ui.rpOnly ? parseRpExtras(raw) : { rel: 0, scenario: null, dict: [] };
+        if (ex.state && ex.state.bars && ex.state.bars.length) { const br = applyBarOps(ex.state.bars); this.bars = loadBars(); if (br.failed.length) this.notice = 'Не хватает ресурса: ' + br.failed.join('; '); }
         if (ex.dict && ex.dict.length) addDictLines(ex.dict);
         if (ex.state) {
           const old = this.rpState;
