@@ -468,7 +468,7 @@ import AiChainEditor from './AiChainEditor.vue';
 import { checkReply, compareAnswers } from '../services/aiChecks';
 import { saveDict, addDictLines, DICT_SYSTEM, cardCheckAt, setCardCheckAt } from '../services/rpExtras';
 import { loadMagic, saveMagic } from '../services/rpExtras';
-import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount, loadBars, saveBars, applyBarOps, loadTaste, saveTaste } from '../services/rpExtras';
+import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount, loadBars, saveBars, applyBarOps, loadTaste, saveTaste, addLearnedMe, saveOpinion } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
@@ -1245,6 +1245,8 @@ export default {
         let text2 = r.say || (r.actions.length ? 'Готово.' : 'ИИ вернул пустой ответ. Попробуйте ещё раз или добавьте запасной ИИ в ⚙️.');
         if (this.ui.rpOnly && r.say) { const prevA = this.messages[this.lastAssistant]; if (prevA && similar(prevA.text, r.say)) text2 = '⚠ Похоже на предыдущий ответ.\n\n' + text2; }
         if (savedScen) text2 += `\n\nСценарий «${savedScen.title}» добавлен в список.`;
+        if (r.me && r.me.length) addLearnedMe(r.me);
+        if (r.meOpinion) saveOpinion(r.meOpinion);
         if (r.taste && r.taste.length) { const fresh = r.taste.filter(x => !this.taste.includes(x)); if (fresh.length) { this.taste = [...this.taste, ...fresh].slice(0, 40); saveTaste(this.taste); } }
         if (r.newCast && r.newCast.length) {
           const have = (this.rpPrefs.cast || []).map(x => x.split(':')[0].trim().toLowerCase());

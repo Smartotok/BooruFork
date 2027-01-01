@@ -443,8 +443,29 @@ const ME_KEY = () => profileKey('booru-ai-me-char');
 export function loadMeChar() { try { return String(localStorage.getItem(ME_KEY()) || '').slice(0, 600); } catch { return ''; } }
 export function saveMeChar(text) { try { localStorage.setItem(ME_KEY(), String(text || '').slice(0, 600)); } catch { /* ignore */ } }
 export function meCharLine() {
-  const t = loadMeChar().trim();
+  const learned = loadLearnedMe();
+  const op = loadOpinion();
+  const t = [loadMeChar().trim(), op ? 'Мнение ИИ о характере: ' + op : '', learned.length ? 'Наблюдения ИИ: ' + learned.join('; ') : ''].filter(Boolean).join('. ');
   return t ? `О характере пользователя (подстраивай тон, манеру и длину ответов под него, но не перечисляй это вслух): ${t}.\n` : '';
+}
+
+// Observations the AI writes about the user's manner (kept per profile, editable in settings)
+const LEARN_KEY = () => profileKey('booru-ai-me-learned');
+export function loadLearnedMe() {
+  try { const o = JSON.parse(localStorage.getItem(LEARN_KEY()) || '[]'); return Array.isArray(o) ? o.map(x => String(x).slice(0, 160)).filter(Boolean).slice(-30) : []; } catch { return []; }
+}
+export function addLearnedMe(items) {
+  const cur = loadLearnedMe();
+  const fresh = items.filter(x => !cur.includes(x));
+  if (!fresh.length) return;
+  try { localStorage.setItem(LEARN_KEY(), JSON.stringify([...cur, ...fresh].slice(-30))); } catch { /* ignore */ }
+}
+const OPINION_KEY = () => profileKey('booru-ai-me-opinion');
+export function loadOpinion() { try { return String(localStorage.getItem(OPINION_KEY()) || '').slice(0, 600); } catch { return ''; } }
+export function saveOpinion(text) { try { localStorage.setItem(OPINION_KEY(), String(text || '').slice(0, 600)); } catch { /* ignore */ } }
+export function saveLearnedMe(list) { try { localStorage.setItem(LEARN_KEY(), JSON.stringify(list.slice(-30))); } catch { /* ignore */ } }
+export function meLearnLine() {
+  return 'Наблюдай за манерой пользователя: если заметил устойчивую черту (тон, юмор, длину сообщений, любимые слова), добавь одну короткую запись в поле me. Не записывай здоровье, отношения, политику, сексуальные темы, личные обстоятельства и разовое настроение. Если ничего устойчивого нет, me — пустой массив. Раз в несколько ответов обновляй meOpinion: короткое мнение о характере пользователя, до 600 символов, переписывай его целиком с учётом новых наблюдений.\n';
 }
 
 // Living-world options (each has its own switch in RP settings)
