@@ -577,7 +577,7 @@ class RecommendationSystem {
     if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active && (useSettingsStore().onlyAiArts || (this.aiTurn = ((this.aiTurn || 0) + 1) % 10) < Number(useSettingsStore().aiFeedLevel ?? 10))) {
       try {
         const prefsAi = (await StorageService.getPreferences()) || {};
-        const { picked, cursor } = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 3);
+        const { picked, cursor } = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 5);
         this.aiCursor = cursor;
         if (picked.length) queries = picked.map(tags => ({ tags, type: 'ai-taste', intent: 'Looks like what the AI saw in your liked arts' }));
       } catch { /* keep the normal queries */ }

@@ -26,8 +26,8 @@
 import db from './db.js';
 
 export const RUNWAY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-export const RUNWAY_SAVE_LIMIT = 15;
-export const POOL_SAVE_LIMIT = 30;
+export const RUNWAY_SAVE_LIMIT = 40;
+export const POOL_SAVE_LIMIT = 120;
 
 const ENTRY_ID = 'singleton';
 const plain = value => JSON.parse(JSON.stringify(value));
