@@ -22,10 +22,13 @@ export async function runAutoBackup({ force = false, now = Date.now() } = {}) {
   const state = readBackupState();
   if (!force && !isBackupDue(state, now)) return null;
   const payload = await dumpAllProfiles({ light: true });
-  const result = saveTextFileNative(backupFileName(now), JSON.stringify(payload));
+  const text = JSON.stringify(payload);
+  // Never overwrite a good backup with an empty or near-empty dump
+  if (!payload.profiles || !payload.profiles.length || text.length < 200) return { ok: false, where: 'empty-dump-skipped' };
+  const result = saveTextFileNative(backupFileName(now), text);
   if (result.ok) {
     writeBackupState({ last: now });
-    saveTextFileNative('Boorufork-latest.json', JSON.stringify(payload)); // fixed name: easy to find
+    saveTextFileNative('Boorufork-latest.json', text); // fixed name: easy to find
   }
   return result;
 }

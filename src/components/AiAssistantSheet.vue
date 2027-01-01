@@ -263,10 +263,10 @@
             <div v-if="error" class="text-sm text-red-300 flex items-center gap-2"><span class="flex-1">⚠ {{ error }}</span><button v-if="failedText" class="px-3 py-1 rounded-lg bg-gray-700 text-white" @click="retryFailed">Повторить</button></div>
           </div>
           <div class="shrink-0 px-4 pb-4 pt-2 border-t border-gray-800">
-            <div v-if="hasRole && post" class="flex flex-wrap gap-2 mb-2">
+            <div v-if="ui.rpOnly && hasRole && post" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="continueByArt">🎬 Продолжить по арту</button>
             </div>
-            <div v-if="hasRole" class="flex flex-wrap gap-2 mb-2">
+            <div v-if="ui.rpOnly && hasRole" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="showScene">🖼 Показать сцену</button>
               <button v-if="ui.rpOnly" class="px-3 py-1 rounded-full text-xs bg-amber-900" @click="bookOpen = true">📖 Книга</button>
               <template v-if="!ui.rpOnly">
@@ -414,7 +414,7 @@
             </span>
             <button class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="addQuick">＋ Быстрый ответ</button>
             <button v-if="quick.length" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" @click="quickEdit = !quickEdit">{{ quickEdit ? 'Готово' : '✎ Убрать' }}</button></template>
-            <button v-if="hasRole" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="newScene">🎬 Новая сцена</button>
+            <button v-if="ui.rpOnly && hasRole" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-amber-800" :disabled="busy" @click="newScene">🎬 Новая сцена</button>
             <label v-if="show('vision')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="cfg.vision" @change="toggleVision" /> Видит арт</label>
             <label v-if="show('vision')" class="mb-2 mr-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-gray-800"><input type="checkbox" :checked="eco" @change="toggleEco" /> Экономия</label>
             <button v-if="show('vision') && post" class="mb-2 mr-2 px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="suggestTags">🏷 Теги от ИИ</button>
