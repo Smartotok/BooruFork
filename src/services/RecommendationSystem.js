@@ -29,6 +29,7 @@ import { whitelistMatches } from './whitelist';
 import { passesRules } from './tagRules';
 import { getAuthorPool } from './similarArtists';
 import { pickAiQueries } from './aiTaste.js';
+import { aiFeedPool } from './aiWishes.js';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -576,7 +577,7 @@ class RecommendationSystem {
     if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active && (useSettingsStore().onlyAiArts || (this.aiTurn = ((this.aiTurn || 0) + 1) % 10) < Number(useSettingsStore().aiFeedLevel ?? 10))) {
       try {
         const prefsAi = (await StorageService.getPreferences()) || {};
-        const { picked, cursor } = pickAiQueries(prefsAi.aiQueries, this.aiCursor || 0, 3);
+        const { picked, cursor } = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 3);
         this.aiCursor = cursor;
         if (picked.length) queries = picked.map(tags => ({ tags, type: 'ai-taste', intent: 'Looks like what the AI saw in your liked arts' }));
       } catch { /* keep the normal queries */ }

@@ -471,6 +471,7 @@ import { loadMagic, saveMagic } from '../services/rpExtras';
 import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount, loadBars, saveBars, applyBarOps, loadTaste, saveTaste, addLearnedMe, saveOpinion } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
+import { addWish, removeWish } from '../services/aiWishes';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
@@ -558,9 +559,16 @@ export default {
     async commit(actions) {
       const settings = useSettingsStore();
       const prefs = (await StorageService.getPreferences()) || {};
-      const tagActions = actions.filter(a => !CONFIG_TYPES.includes(a.type));
+      const wishActs = actions.filter(a => a.type === 'wish' || a.type === 'unwish');
+      const tagActions = actions.filter(a => !CONFIG_TYPES.includes(a.type) && a.type !== 'wish' && a.type !== 'unwish');
       const cfgActions = actions.filter(a => CONFIG_TYPES.includes(a.type));
       const res = applyAiActions(prefs, tagActions, settings.blacklistTags);
+      for (const a of wishActs) {
+        const what = a.tag.replace(/_/g, ' ');
+        if (a.type === 'unwish') { removeWish(what); res.summary.push(`пожелание «${what}» убрано`); continue; }
+        const r = await addWish(what);
+        res.summary.push(r.ok ? `пожелание «${what}»: учту в ленте` : `пожелание «${what}» не вышло: ${r.error}`);
+      }
       if (cfgActions.length) {
         const c = applyConfigActions(cfgActions, prefs.tagRules);
         Object.assign(res.prefs, c.prefsPatch);

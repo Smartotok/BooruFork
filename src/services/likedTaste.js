@@ -21,7 +21,12 @@ export function likedTasteText() {
   return readLikedTaste().text || '';
 }
 
-const SYSTEM = `Ты анализируешь вкус пользователя по списку артов. Арты с пометкой «ИЗБРАННОЕ» — сильная симпатия, «лайк» — лёгкая. Напиши короткий вывод (до 500 знаков) на русском: какие персонажи, сеттинги, настроение, поза, одежда, стиль нравятся. Без списков, без обращения к пользователю, только суть.`;
+/** Booru tags the AI picked for the user's taste ([] if none). */
+export function likedTasteTags() {
+  return readLikedTaste().tags || [];
+}
+
+const SYSTEM = `Ты анализируешь вкус пользователя по списку артов. Арты с пометкой «ИЗБРАННОЕ» — сильная симпатия, «лайк» — лёгкая. Напиши короткий вывод (до 500 знаков) на русском: какие персонажи, сеттинги, настроение, поза, одежда, стиль нравятся. Без списков, без обращения к пользователю, только суть. В самом конце отдельной строкой напиши «Теги: ...» — 3–5 booru-тегов на латинице через пробел, по которым в ленте искать такие арты.`;
 
 export async function maybeAnalyzeLiked() {
   if (running) return;
@@ -50,7 +55,10 @@ export async function maybeAnalyzeLiked() {
   running = true;
   try {
     const reply = await callAi(cfg, SYSTEM, [{ role: 'user', content: batch.map(fmt).join('\n') }], '', 250);
-    const text = String(reply || '').trim().slice(0, 600);
-    if (text) localStorage.setItem(STATE_KEY(), JSON.stringify({ text, count: all.length, at: Date.now() }));
+    const raw = String(reply || '').trim();
+    const m = raw.match(/^.*Теги:\s*(.+)$/im);
+    const tags = m ? m[1].split(/[,\s]+/).map(t => t.trim().toLowerCase()).filter(t => /^[a-z0-9_()'.:-]+$/.test(t)).slice(0, 5) : [];
+    const text = raw.replace(/^.*Теги:.*$/im, '').trim().slice(0, 600);
+    if (text) localStorage.setItem(STATE_KEY(), JSON.stringify({ text, tags, count: all.length, at: Date.now() }));
   } finally { running = false; }
 }

@@ -28,6 +28,7 @@ import { useInteractionsStore } from '../stores/interactions';
 import { useSettingsStore } from '../stores/settings';
 import { setSearchSession } from '../services/searchSession.js';
 import { pickAiQueries } from '../services/aiTaste.js';
+import { aiFeedPool } from '../services/aiWishes.js';
 import { seenKeys } from '../services/seenIds.js';
 import { readShown, addShown, pickFresh } from '../services/aiTiles.js';
 
@@ -44,7 +45,7 @@ export default {
       this.loading = true; this.error = '';
       try {
         const prefs = (await StorageService.getPreferences()) || {};
-        const pool = [...(prefs.aiQueries || []), ...(prefs.boostedTags || []), ...(prefs.likedTags || [])];
+        const pool = [...aiFeedPool(prefs.aiQueries || []), ...(prefs.boostedTags || []), ...(prefs.likedTags || [])];
         const { picked, cursor } = pickAiQueries(pool, this.cursor, 3);
         this.cursor = cursor;
         if (!picked.length) { this.error = 'Пока нечего предложить: отметьте несколько тегов как «нравится».'; this.loading = false; return; }

@@ -32,6 +32,14 @@
       <div class="flex flex-wrap gap-1.5 mt-2"><span v-for="q in queries" :key="q" class="px-2 py-0.5 rounded-full bg-gray-600 text-xs">{{ q }}</span></div>
       <div v-if="at" class="text-[11px] text-gray-400 mt-2">Обновлено: {{ new Date(at).toLocaleString('ru-RU') }}</div>
     </div>
+    <div v-if="wishes.length || tasteText" class="text-sm bg-gray-700 rounded p-3">
+      <div class="font-medium mb-1">Что ИИ учитывает в ленте</div>
+      <div v-for="w in wishes" :key="w.text" class="flex items-center justify-between gap-2 py-0.5">
+        <span>Пожелание: {{ w.text }} <span class="text-gray-400 text-xs">({{ w.tags }})</span></span>
+        <button class="text-xs text-red-300" @click="dropWish(w.text)">убрать</button>
+      </div>
+      <div v-if="tasteText" class="text-gray-300 mt-1"><b>Вкус по лайкам и избранному:</b> {{ tasteText }}</div>
+    </div>
     <p class="text-[11px] text-gray-500">Один анализ — один запрос с несколькими маленькими картинками. Автоматически повторяется не чаще раза в 12 часов, пока режим включён.</p>
   </div>
 </template>
@@ -40,10 +48,12 @@
 import StorageService from '../services/StorageService';
 import { useSettingsStore } from '../stores/settings';
 import { syncAiTaste, ANALYZE_COUNTS } from '../services/aiTaste';
+import { loadWishes, removeWish } from '../services/aiWishes';
+import { readLikedTaste } from '../services/likedTaste';
 
 export default {
   name: 'AiModeCard',
-  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS }; },
+  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
   computed: { store() { return useSettingsStore(); } },
   async mounted() {
     const p = (await StorageService.getPreferences()) || {};
@@ -55,6 +65,7 @@ export default {
       this.store.saveSettings();
       if (e.target.checked && !this.queries.length) await this.run();
     },
+    dropWish(text) { removeWish(text); this.wishes = loadWishes(); },
     setOnlyAi(e) { this.store.$patch({ onlyAiArts: e.target.checked }); this.store.saveSettings(); },
     setLevel(e) { this.store.$patch({ aiFeedLevel: Number(e.target.value) }); this.store.saveSettings(); },
     setCount(e) { this.store.$patch({ aiAnalyzeCount: Number(e.target.value) }); this.store.saveSettings(); },
