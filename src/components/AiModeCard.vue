@@ -13,6 +13,12 @@
         <option v-for="n in counts" :key="n" :value="n">{{ n }}</option>
       </select>
     </label>
+    <label class="flex items-center justify-between gap-3 text-sm">
+      <span>Доля ИИ в ленте</span>
+      <select class="bg-gray-700 rounded px-2 py-1" :value="store.aiFeedLevel" @change="setLevel">
+        <option :value="0">выкл</option><option :value="2">2/10</option><option :value="5">5/10</option><option :value="8">8/10</option><option :value="10">каждый</option>
+      </select>
+    </label>
     <button class="w-full py-2 rounded bg-pink-600 text-sm disabled:opacity-50" :disabled="busy" @click="run">{{ busy ? 'ИИ смотрит арты…' : '🔄 Посмотреть арты и обновить' }}</button>
     <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
     <div v-if="summary" class="text-sm bg-gray-700 rounded p-3 fade-in">
@@ -45,6 +51,7 @@ export default {
       this.store.saveSettings();
       if (e.target.checked && !this.queries.length) await this.run();
     },
+    setLevel(e) { this.store.$patch({ aiFeedLevel: Number(e.target.value) }); this.store.saveSettings(); },
     setCount(e) { this.store.$patch({ aiAnalyzeCount: Number(e.target.value) }); this.store.saveSettings(); },
     async run() {
       this.busy = true; this.error = '';

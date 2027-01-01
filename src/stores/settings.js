@@ -17,6 +17,7 @@ export const useSettingsStore = defineStore('settings', {
         // Full AI mode: feed driven by what the AI sees in the liked arts
         aiMode: false,
         aiAnalyzeCount: 6,
+        aiFeedLevel: 10,
         // Feed modes: saved bundles of feed settings (empty = built-in ones)
         feedModes: [],
         activeModeId: 'normal',
@@ -257,6 +258,7 @@ export const useSettingsStore = defineStore('settings', {
                     freezeRecommendations: this.freezeRecommendations,
                     aiMode: this.aiMode,
                     aiAnalyzeCount: this.aiAnalyzeCount,
+                    aiFeedLevel: this.aiFeedLevel,
                     feedModes: this.feedModes,
                     modeSchedule: this.modeSchedule,
                     activeModeId: this.activeModeId,

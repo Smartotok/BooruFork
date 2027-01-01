@@ -422,6 +422,17 @@ export function inventoryLine() {
   return out + '\n';
 }
 
+// Taste list kept in the book: what the user likes (the AI reads it)
+const TASTE_KEY = () => profileKey('booru-ai-taste');
+export function loadTaste() {
+  try { const o = JSON.parse(localStorage.getItem(TASTE_KEY()) || '[]'); return Array.isArray(o) ? o.map(x => String(x).slice(0, 160)).filter(Boolean).slice(0, 40) : []; } catch { return []; }
+}
+export function saveTaste(list) { try { localStorage.setItem(TASTE_KEY(), JSON.stringify(list)); } catch { /* ignore */ } }
+export function tasteLine() {
+  const t = loadTaste();
+  return t.length ? `Что нравится пользователю (список из книги, учитывай при описаниях и подборе, но не навязывай): ${t.join('; ')}.\n` : '';
+}
+
 // Living-world options (each has its own switch in RP settings)
 export function worldLine() {
   const e = loadRpPrefs().ext;
