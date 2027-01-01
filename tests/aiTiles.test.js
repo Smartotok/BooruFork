@@ -176,12 +176,12 @@ describe('likedSimilarTags', () => {
 
 import { splitSearchTags, matchesLocalTags } from '../src/services/tagLimit.js';
 describe('tagLimit', () => {
-  it('sends 2 tags and checks the rest locally', () => {
-    const r = splitSearchTags(['a', 'b', 'c', '-d']);
-    expect(r.server).toEqual(['a', 'b']);
-    expect(r.local).toEqual(['c', '-d']);
-    expect(matchesLocalTags({ tag_string: 'a b c' }, r.local)).toBe(true);
-    expect(matchesLocalTags({ tag_string: 'a b c d' }, r.local)).toBe(false);
+  it('sends 3 tags and checks the rest locally', () => {
+    const r = splitSearchTags(['a', 'b', 'c', 'd', '-e']);
+    expect(r.server).toEqual(['a', 'b', 'c']);
+    expect(r.local).toEqual(['d', '-e']);
+    expect(matchesLocalTags({ tag_string: 'a b c d' }, r.local)).toBe(true);
+    expect(matchesLocalTags({ tag_string: 'a b c d e' }, r.local)).toBe(false);
   });
 });
 

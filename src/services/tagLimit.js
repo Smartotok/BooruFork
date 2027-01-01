@@ -1,6 +1,6 @@
-// Danbooru free accounts accept only 2 search tags. The app sends the first
+// Danbooru accepts 3 search tags for everyone (6 for premium). The app sends the first
 // ones to the server and checks the remaining ones on the phone, page by page.
-export const SERVER_TAG_LIMIT = 2;
+export const SERVER_TAG_LIMIT = 3; // Danbooru: 3 tags for everyone, 6 for premium
 const plain = t => t && !/^[-~]/.test(t) && !t.includes('*') && !t.includes(':') && !t.includes('{');
 
 /** { server: [...], local: [...] }: what to send and what to check locally. */
