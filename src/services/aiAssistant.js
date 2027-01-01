@@ -492,6 +492,14 @@ export function loadQuick() {
 export function saveQuick(list) { try { localStorage.setItem(QUICK_KEY(), JSON.stringify(list.slice(0, 20))); } catch { /* ignore */ } }
 
 /** Finds arts the AI asked to show: full-size file, in the user's ratings, without blacklisted tags. */
+
+// Arts the user kept: the AI works out what in them may appear to please him and reflects it in the RP
+function lovedRpLine() {
+  const list = loadLoved();
+  if (!list.length) return '';
+  return `Запомненные арты пользователя (он отметил их как важные): ${describeLoved(list, 12)}. Проанализируй их: что в них могло понравиться пользователю (персонажи, поза, одежда, настроение, сеттинг, стиль) и отражай это в описаниях сцены, персонажах и вариантах ответа. Это твои предположения: не говори пользователю «вам нравится X» без прямого повода, просто учитывай.\n`;
+}
+
 export async function fetchShowArts(items, { ratings = [], blacklist = [] } = {}) {
   const { default: BooruService } = await import('./BooruService.js');
   const codes = { general: 'g', sensitive: 's', questionable: 'q', explicit: 'e' };
@@ -537,7 +545,7 @@ async function askRp(cfg, messages, image, ui) {
   const rules = loadRules();
   const role = buildRole(ui);
   const scene = loadScene();
-  const extra = `\n\n${influenceLine()}${meCharLine()}${likesLine()}${dislikeLine()}${tasteLine()}\n${userNotesLine()}\n${bookLine()}\n${magicLine()}\n${worldLine()}\n${inventoryLine()}\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${CONSEQUENCE_LINE}\n${RP_OPTIONS_LINE}\n${CAST_LINE}\n${CHARACTER_LINE}\n${SCENE_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
+  const extra = `\n\n${lovedRpLine()}${influenceLine()}${meCharLine()}${likesLine()}${dislikeLine()}${tasteLine()}\n${userNotesLine()}\n${bookLine()}\n${magicLine()}\n${worldLine()}\n${inventoryLine()}\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${CONSEQUENCE_LINE}\n${RP_OPTIONS_LINE}\n${CAST_LINE}\n${CHARACTER_LINE}\n${SCENE_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
   const system = `${rulesFirst(rules)}${RP_SYSTEM}${extra}${webSearchOn() ? '\n\nЕсли можешь, поищи в интернете картинку под сцену, сравни найденные теги с тегами booru и верни в "search" лучшие booru-теги.' : ''}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);
