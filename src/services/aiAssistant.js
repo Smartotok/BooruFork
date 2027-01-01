@@ -7,7 +7,7 @@ import { likesLine, userNotesLine, bookLine, loadRel, relLine, loadRpLen, rpLenL
 import { profileKey } from './profileKey.js';
 import { getActiveProfile } from './ProfileService.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
-import StorageService from './StorageService.js';
+import { likedTasteText } from './likedTaste.js';
 import { httpFetch } from './httpClient.js';
 import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl, vendorOf } from './aiChain.js';
 export { getVia } from './aiChain.js';
@@ -494,19 +494,11 @@ export function saveQuick(list) { try { localStorage.setItem(QUICK_KEY(), JSON.s
 
 /** Finds arts the AI asked to show: full-size file, in the user's ratings, without blacklisted tags. */
 
-// Likes (mild) and favorites (strong) from the feed: tags of recent arts, for the RP prompt
+// Likes (mild) and favorites (strong): the short taste note the background job stored
 async function likedRpLine() {
-  let likes = [];
-  let favs = [];
-  try { likes = await StorageService.getInteractions('like'); } catch { /* none yet */ }
-  try { favs = await StorageService.getInteractions('favorite'); } catch { /* none yet */ }
-  const take = arr => [...(arr || [])].filter(i => i && i.metadata && i.metadata.post)
-    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 8).map(i => i.metadata.post);
-  const fmt = p => `- ${[p.tag_string_artist && `автор ${p.tag_string_artist}`, p.tag_string_character, (p.tag_string_general || p.tag_string || '').split(' ').slice(0, 20).join(' ')].filter(Boolean).join('; ')}`;
-  const fav = take(favs);
-  const lk = take(likes);
-  if (!fav.length && !lk.length) return '';
-  return `\n\nАрты в ИЗБРАННОМ у пользователя (сильная симпатия):\n${fav.map(fmt).join('\n') || '- нет'}\nАрты с ЛАЙКОМ из ленты (лёгкая симпатия):\n${lk.map(fmt).join('\n') || '- нет'}\nИзбранное весит заметно больше лайка. Это твои предположения о вкусе: не говори о них прямо, отражай в сцене и персонажах.`;
+  const t = likedTasteText();
+  if (!t) return '';
+  return `\n\nВывод о вкусе пользователя по его избранному (сильная симпатия) и лайкам (лёгкая): ${t}. Это твои предположения: не говори о них прямо, отражай в сцене и персонажах.`;
 }
 
 // Arts the user kept: the AI works out what in them may appear to please him and reflects it in the RP

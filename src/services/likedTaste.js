@@ -1,0 +1,56 @@
+// Background taste note from likes (mild) and favorites (strong).
+// Runs after every 3 new liked/favorited arts, sends at most 8 unique arts as text,
+// and stores a short conclusion that the RP prompt reads instead of the arts themselves.
+import { profileKey } from './profileKey.js';
+import StorageService from './StorageService.js';
+import { postKey } from './postKey.js';
+import { callAi } from './aiAssistant.js';
+import { readAiConfig } from './aiTaste.js';
+
+const STATE_KEY = () => profileKey('booru-ai-liked-taste');
+export const LIKED_STEP = 3;
+export const LIKED_BATCH = 8;
+let running = false;
+
+export function readLikedTaste() {
+  try { return { text: '', count: 0, at: 0, ...JSON.parse(localStorage.getItem(STATE_KEY()) || '{}') }; } catch { return { text: '', count: 0, at: 0 }; }
+}
+
+/** The stored conclusion for the RP prompt ('' if none yet). */
+export function likedTasteText() {
+  return readLikedTaste().text || '';
+}
+
+const SYSTEM = `Ты анализируешь вкус пользователя по списку артов. Арты с пометкой «ИЗБРАННОЕ» — сильная симпатия, «лайк» — лёгкая. Напиши короткий вывод (до 500 знаков) на русском: какие персонажи, сеттинги, настроение, поза, одежда, стиль нравятся. Без списков, без обращения к пользователю, только суть.`;
+
+export async function maybeAnalyzeLiked() {
+  if (running) return;
+  const cfg = readAiConfig();
+  if (!cfg.key) return;
+  const likes = (await StorageService.getInteractions('like').catch(() => [])) || [];
+  const favs = (await StorageService.getInteractions('favorite').catch(() => [])) || [];
+  const byKey = new Map();
+  const pick = (arr, fav) => [...arr].filter(i => i && i.value > 0 && i.metadata && i.metadata.post)
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+    .forEach(i => {
+      const k = postKey(i.metadata.post);
+      const prev = byKey.get(k);
+      if (!prev) byKey.set(k, { post: i.metadata.post, fav, ts: i.timestamp || 0 });
+      else if (fav && !prev.fav) { prev.fav = true; }
+    });
+  pick(favs, true);
+  pick(likes, false);
+  const all = [...byKey.values()];
+  const state = readLikedTaste();
+  if (all.length === 0 || Math.abs(all.length - state.count) < LIKED_STEP) return;
+
+  // Favorites first, then newest likes; a post in both lists counts once (as favorite)
+  const batch = [...all.filter(x => x.fav).sort((a, b) => b.ts - a.ts), ...all.filter(x => !x.fav).sort((a, b) => b.ts - a.ts)].slice(0, LIKED_BATCH);
+  const fmt = x => `- ${x.fav ? '[ИЗБРАННОЕ] ' : '[лайк] '}${[x.post.tag_string_artist && `автор ${x.post.tag_string_artist}`, x.post.tag_string_character, (x.post.tag_string_general || x.post.tag_string || '').split(' ').slice(0, 25).join(' ')].filter(Boolean).join('; ')}`;
+  running = true;
+  try {
+    const reply = await callAi(cfg, SYSTEM, [{ role: 'user', content: batch.map(fmt).join('\n') }], '', 250);
+    const text = String(reply || '').trim().slice(0, 600);
+    if (text) localStorage.setItem(STATE_KEY(), JSON.stringify({ text, count: all.length, at: Date.now() }));
+  } finally { running = false; }
+}
