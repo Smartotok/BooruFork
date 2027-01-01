@@ -39,6 +39,15 @@ export function addChar(name) {
   store(o); load(ch);
   return ch;
 }
+// Turns the character off: back to the plain assistant. The character's chat is saved first.
+export function deactivateChar() {
+  snapshotActive();
+  const o = loadChars();
+  o.active = '';
+  store(o);
+  load({ card: {}, role: '', scene: '', chat: [] });
+  return true;
+}
 export function switchChar(id) {
   snapshotActive();
   const o = loadChars();

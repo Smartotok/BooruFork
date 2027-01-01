@@ -271,7 +271,7 @@ import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi,
 import AiChainEditor from '../components/AiChainEditor.vue';
 import { loadDiary, removeDiary } from '../services/aiDiary.js';
 import { isLovedOnly, setLovedOnly } from '../services/lovedOnly.js';
-import { loadChars, addChar, switchChar, deleteChar, snapshotActive } from '../services/aiChars';
+import { loadChars, addChar, switchChar, deleteChar, snapshotActive, deactivateChar } from '../services/aiChars';
 import { loadArchive, saveAndStartNew, openArchived, deleteArchived } from '../services/aiArchive';
 import { loadCardTemplates, saveCardTemplate, deleteCardTemplate, applyCardTemplate } from '../services/cardTemplates';
 import { checkRules } from '../services/aiChecks';
@@ -423,7 +423,11 @@ export default {
     removeSaved(id) { if (window.confirm('Удалить сохранённый разговор?')) { deleteArchived(id); this.refreshArchive(); } },
     refreshChars() { this.chars = loadChars(); this.ui = loadUi(); this.scene = loadScene(); },
     newChar() { if (addChar(this.charName)) { this.charName = ''; this.refreshChars(); } },
-    pickChar(id) { if (switchChar(id)) this.refreshChars(); },
+    pickChar(id) {
+      // Tapping the active character again turns it off
+      const ok = id === this.chars.active ? deactivateChar() : switchChar(id);
+      if (ok) this.refreshChars();
+    },
     dropChar(id) { if (window.confirm('Удалить персонажа вместе с его чатом?')) { deleteChar(id); this.refreshChars(); } },
     setAvatar(v) { this.ui.card.avatar = v; this.saveUiNow(); snapshotActive(); },
     async avatarFromLoved(l) {

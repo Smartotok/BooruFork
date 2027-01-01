@@ -269,10 +269,6 @@
             <div v-if="ui.rpOnly && hasRole" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="showScene">🖼 Показать сцену</button>
               <button v-if="ui.rpOnly" class="px-3 py-1 rounded-full text-xs bg-amber-900" @click="bookOpen = true">📖 Книга</button>
-              <template v-if="!ui.rpOnly">
-                <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="sceneTimeline">📜 Что было</button>
-                <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="anotherVariant">🔁 Другой вариант</button>
-              </template>
             </div>
             <div v-if="hasRole && lastAssistant >= 0 && !ui.rpOnly" class="flex flex-wrap gap-2 mb-2">
               <button class="px-3 py-1 rounded-full text-xs bg-gray-800" :disabled="busy" @click="redoLast">↩︎ Переделать</button>
