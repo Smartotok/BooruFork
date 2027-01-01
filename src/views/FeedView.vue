@@ -59,6 +59,11 @@
             data-why-chip
           >{{ whyChip.text }}</div>
         </transition>
+        <div
+          v-if="aiModeOn && !focusMode"
+          class="absolute left-2 top-2 z-10 pointer-events-none rounded-full bg-black/45 text-white/90 text-[10px] leading-4 px-2 ring-1 ring-white/10"
+          data-ai-feed-chip
+        >🤖 ИИ-лента · тратит токены</div>
         <!-- Plugin overlays (api.ui.addToSlot('feed.post')). Taps reach the
              post unless a plugin element takes them. -->
         <PluginSlot name="feed.post" class="absolute inset-0 z-10 pointer-events-none" :slot-props="{ post, current: getCompositeKey(post) === currentPostKey }" />
@@ -326,6 +331,7 @@ export default {
     postIndexes() {
       return new Map(this.posts.map((post, index) => [post, index]));
     },
+    aiModeOn() { return useSettingsStore().aiMode; },
     ...mapState(useSettingsStore, ['autoScroll', 'autoScrollSeconds', 'autoScrollWaitForVideo', 'disableScrollAnimation', 'autoplayVideos', 'loopVideos', 'debugMode', 'whitelistTags', 'blacklistTags', 'blacklistPaused', 'saveTraffic', 'mediaType', 'aiTaggingEnabled', 'showWhyChips', 'focusMode', 'avoidedTags']),
     ...mapState(usePlayerStore, ['volume', 'muted', 'defaultMuted']),
     // Override rules and enabled plugins; the watcher refills the feed when
