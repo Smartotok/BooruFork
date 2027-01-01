@@ -18,6 +18,7 @@ export const useSettingsStore = defineStore('settings', {
         aiMode: false,
         aiAnalyzeCount: 6,
         aiFeedLevel: 10,
+        onlyAiArts: false,
         // Feed modes: saved bundles of feed settings (empty = built-in ones)
         feedModes: [],
         activeModeId: 'normal',
@@ -259,6 +260,7 @@ export const useSettingsStore = defineStore('settings', {
                     aiMode: this.aiMode,
                     aiAnalyzeCount: this.aiAnalyzeCount,
                     aiFeedLevel: this.aiFeedLevel,
+                    onlyAiArts: this.onlyAiArts,
                     feedModes: this.feedModes,
                     modeSchedule: this.modeSchedule,
                     activeModeId: this.activeModeId,

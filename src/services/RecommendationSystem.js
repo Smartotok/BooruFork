@@ -573,7 +573,7 @@ class RecommendationSystem {
       queries = picked.map(tags => ({ tags, type: 'favorite-tag', intent: 'One of your favourite tags' }));
     }
     // Full AI mode: queries the AI wrote after looking at the liked arts
-    if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active && (this.aiTurn = ((this.aiTurn || 0) + 1) % 10) < Number(useSettingsStore().aiFeedLevel ?? 10)) {
+    if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active && (useSettingsStore().onlyAiArts || (this.aiTurn = ((this.aiTurn || 0) + 1) % 10) < Number(useSettingsStore().aiFeedLevel ?? 10))) {
       try {
         const prefsAi = (await StorageService.getPreferences()) || {};
         const { picked, cursor } = pickAiQueries(prefsAi.aiQueries, this.aiCursor || 0, 3);

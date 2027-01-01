@@ -164,6 +164,10 @@
           <p v-if="loved.length" class="text-[11px] text-gray-500">Нажмите на арт, чтобы посмотреть его и заметку ИИ.</p>
         </div>
         <div>
+          <div class="rounded-lg bg-gray-900/60 p-2 mb-3">
+            <div class="text-xs text-gray-400 mb-1">Ваш характер (ИИ подстраивает тон и манеру под это)</div>
+            <textarea :value="meCharText()" rows="3" maxlength="600" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Например: люблю юмор и короткие ответы, не люблю нравоучения, эмоциональный, но не драматичный" @change="e => meCharSave(e.target.value)"></textarea>
+          </div>
           <div class="rounded-lg bg-gray-900/60 p-2 text-xs text-gray-300 mb-3">
             <div class="text-gray-400 mb-1">Расход ИИ на этом устройстве</div>
             <div>Сегодня: {{ usageInfo().today.req }} запр., вход {{ usageInfo().today.inp }}, выход {{ usageInfo().today.out }} токенов</div>
@@ -271,6 +275,7 @@ import AiAssistantSheet from '../components/AiAssistantSheet.vue';
 import AiTiles from '../components/AiTiles.vue';
 import AiTasteNoteCard from '../components/AiTasteNoteCard.vue';
 import { loadRules, saveRules, addRules, loadNotes, saveNotes, loadAiConfig, callAi, readUsage, usageTotals } from '../services/aiAssistant';
+import { loadMeChar, saveMeChar } from '../services/rpExtras';
 import { loadLoved, removeLoved, updateLovedLinks } from '../services/lovedArts';
 import { AI_UI_ITEMS, CARD_FIELDS, MEMORY_CHOICES, loadScene, saveScene, loadUi, saveUi, loadPresets, savePreset, deletePreset, applyPreset, isBuiltin } from '../services/aiUi';
 import AiChainEditor from '../components/AiChainEditor.vue';
@@ -429,6 +434,8 @@ export default {
     refreshChars() { this.chars = loadChars(); this.ui = loadUi(); this.scene = loadScene(); },
     newChar() { if (addChar(this.charName)) { this.charName = ''; this.refreshChars(); } },
     usageInfo() { return usageTotals(readUsage()); },
+    meCharText() { return loadMeChar(); },
+    meCharSave(v) { saveMeChar(v); },
     pickChar(id) {
       // Tapping the active character again turns it off
       const ok = id === this.chars.active ? deactivateChar() : switchChar(id);

@@ -438,6 +438,15 @@ export function tasteLine() {
   return t.length ? `Что нравится пользователю (список из книги, учитывай при описаниях и подборе, но не навязывай): ${t.join('; ')}.\n` : '';
 }
 
+// The user's own character: the AI adapts tone and manner to it
+const ME_KEY = () => profileKey('booru-ai-me-char');
+export function loadMeChar() { try { return String(localStorage.getItem(ME_KEY()) || '').slice(0, 600); } catch { return ''; } }
+export function saveMeChar(text) { try { localStorage.setItem(ME_KEY(), String(text || '').slice(0, 600)); } catch { /* ignore */ } }
+export function meCharLine() {
+  const t = loadMeChar().trim();
+  return t ? `О характере пользователя (подстраивай тон, манеру и длину ответов под него, но не перечисляй это вслух): ${t}.\n` : '';
+}
+
 // Living-world options (each has its own switch in RP settings)
 export function worldLine() {
   const e = loadRpPrefs().ext;
