@@ -304,7 +304,6 @@
 
       <TasteReportCard />
       <HideChildCard />
-      <AiModeCard />
       <TagRulesCard />
       <ChangeLogCard @reverted="loadPrefs" />
 
@@ -346,12 +345,11 @@ import TagOverridesCard from '../components/TagOverridesCard.vue';
 import TasteReportCard from '../components/TasteReportCard.vue';
 import HideChildCard from '../components/HideChildCard.vue';
 import TagRulesCard from '../components/TagRulesCard.vue';
-import AiModeCard from '../components/AiModeCard.vue';
 import ChangeLogCard from '../components/ChangeLogCard.vue';
 
 export default {
   name: 'RecommendationSettingsView',
-  components: { FavoriteShareCard, TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard, AiModeCard },
+  components: { FavoriteShareCard, TasteReportCard, HideChildCard, TagInput, TagOverridesCard, TagRulesCard, ChangeLogCard },
   data() {
     // Score-first toggle (see scoreSort.js)
     const scoreFirstOn = scoreFirst();

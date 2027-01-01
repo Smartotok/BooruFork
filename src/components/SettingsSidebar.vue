@@ -5,6 +5,7 @@
   >
   <div class="p-4" style="padding-top: calc(1rem + env(safe-area-inset-top, 0)); padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0));">
       <h2 class="text-xl font-bold mb-4">Settings</h2>
+      <AiModeCard class="mb-3" />
       <DeepDiveControls :post="post" @started="$emit('deep-dive-started')" />
       <!-- Plugin controls (api.ui.addToSlot('feed.sidebar')) -->
       <PluginSlot name="feed.sidebar" class="mb-4 space-y-4" :slot-props="{ post }" />
@@ -155,6 +156,7 @@
 </template>
 
 <script>
+import AiModeCard from './AiModeCard.vue';
 import { mapState, mapWritableState, mapActions } from 'pinia';
 import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
@@ -167,7 +169,7 @@ import FeedModesCard from './FeedModesCard.vue';
 
 export default {
   name: 'SettingsSidebar',
-  components: { DeepDiveControls, PluginSlot, ToggleRow, TagInput, FeedModesCard },
+  components: { DeepDiveControls, PluginSlot, ToggleRow, TagInput, FeedModesCard, AiModeCard },
   props: {
     show: Boolean,
     post: { type: Object, default: null },

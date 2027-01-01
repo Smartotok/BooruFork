@@ -83,7 +83,8 @@
       </section>
 
       <section class="bf-card p-4 rounded-2xl space-y-3">
-        <div class="font-medium">🎭 Ролевая игра (РП)</div>
+        <button class="w-full flex items-center justify-between font-medium" @click="rpCollapsed = !rpCollapsed">🎭 Ролевая игра (РП) <span class="text-gray-400">{{ rpCollapsed ? '▸' : '▾' }}</span></button>
+        <div v-show="!rpCollapsed" class="space-y-3">
           <label class="flex items-center justify-between gap-3 text-sm bg-amber-900/30 rounded-xl p-3">
             <span><b>Режим РП</b><span class="block text-xs text-gray-400">ИИ только играет роль: без настроек приложения, тегов и действий, все лишние кнопки скрыты</span></span>
             <input type="checkbox" :checked="ui.rpOnly" @change="ui.rpOnly = !ui.rpOnly; saveUiNow()" />
@@ -199,6 +200,7 @@
           <div class="text-xs text-gray-400 mb-1">Роль ИИ (для отыгрыша). Пусто — обычный помощник</div>
           <textarea v-model="ui.role" rows="4" class="w-full bg-black/30 rounded-lg px-3 py-2 text-sm" placeholder="Ты — Лаймалиция, весёлая и дерзкая. Говоришь коротко, всегда в образе…" @change="saveUiNow"></textarea>
         </div>
+      </div>
       </section>
 
       <AiTasteNoteCard />
@@ -300,6 +302,7 @@ export default {
   components: { AiAssistantSheet, AiTiles, AiTasteNoteCard, AiChainEditor },
   data() {
     return {
+      rpCollapsed: false,
       rotateOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-rotate')) === '1'; } catch { return false; } })(),
       webOn: (() => { try { return localStorage.getItem(profileKey('booru-ai-web')) === '1'; } catch { return false; } })(),
       replaceHints: (() => { try { return localStorage.getItem(profileKey('booru-ai-replace-hints')) === '1'; } catch { return false; } })(),

@@ -4,6 +4,18 @@ import { loadUi, saveUi, loadScene, saveScene } from './aiUi.js';
 import { loadChat, saveChat } from './aiAssistant.js';
 
 const KEY = () => profileKey('booru-ai-chars');
+const BASE_KEY = () => profileKey('booru-ai-base-slot');
+// The plain assistant's own card, role, scene and chat, kept while a character is active
+function saveBase() {
+  try {
+    const ui = loadUi();
+    const base = { card: ui.card, role: ui.role, scene: loadScene(), chat: loadChat().slice(-30).map(m => ({ role: m.role, text: m.text, shown: m.shown || '', art: m.art || '' })) };
+    localStorage.setItem(BASE_KEY(), JSON.stringify(base));
+  } catch { /* ignore */ }
+}
+function readBase() {
+  try { const b = JSON.parse(localStorage.getItem(BASE_KEY()) || 'null'); return b && typeof b === 'object' ? b : null; } catch { return null; }
+}
 const EMPTY_CARD = { name: '', look: '', character: '', speech: '', callMe: '', limits: '', avatar: '' };
 
 export function loadChars() {
@@ -15,7 +27,7 @@ function store(o) { try { localStorage.setItem(KEY(), JSON.stringify(o)); } catc
 export function snapshotActive() {
   const o = loadChars();
   const ch = o.list.find(c => c.id === o.active);
-  if (!ch) return;
+  if (!ch) { saveBase(); return; }
   const ui = loadUi();
   ch.card = ui.card; ch.role = ui.role; ch.scene = loadScene();
   ch.chat = loadChat().slice(-30).map(m => ({ role: m.role, text: m.text, shown: m.shown || '', art: m.art || '' }));
@@ -45,7 +57,7 @@ export function deactivateChar() {
   const o = loadChars();
   o.active = '';
   store(o);
-  load({ card: {}, role: '', scene: '', chat: [] });
+  load(readBase() || { card: {}, role: '', scene: '', chat: [] });
   return true;
 }
 export function switchChar(id) {
