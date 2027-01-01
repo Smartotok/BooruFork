@@ -268,13 +268,18 @@ const LIKES_KEY = 'booru-ai-likes';
 export function loadLikes() {
   try { const a = JSON.parse(localStorage.getItem(LIKES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
 }
+export function dislikeLine() {
+  const d = loadLikes().filter(x => String(x.why || '').startsWith('не понравилось')).slice(-4);
+  if (!d.length) return '';
+  return 'Пользователю НЕ понравилось (учитывай, этого не предлагай): ' + d.map(x => x.why.replace(/^не понравилось:\s*/, '') + ' (арт: «' + x.say + '»)').join('; ') + '.\n';
+}
 export function addLike(say, why) {
   const list = [...loadLikes(), { say: String(say || '').slice(0, 200), why: String(why || '').slice(0, 200), at: Date.now() }].slice(-15);
   try { localStorage.setItem(LIKES_KEY, JSON.stringify(list)); } catch { /* storage full */ }
   return list;
 }
 export function likesLine() {
-  const l = loadLikes();
+  const l = loadLikes().filter(x => !String(x.why || '').startsWith('не понравилось'));
   if (!l.length) return '';
   const parts = l.slice(-6).map(x => (x.why ? x.why : 'понравилось') + ' (например: «' + x.say + '»)');
   return 'Пользователю нравилось: ' + parts.join('; ') + '. Держись такого духа, но каждый ответ пиши по-новому: не повторяй фразы, приёмы и концовки из прошлых ответов.';

@@ -42,6 +42,7 @@
 <script>
 import { TAG_ACTIONS, ARTIST_ACTION, FAVORITE_TAG_ACTION, CAP_ACTION } from '../services/tagActions';
 import { loadShare, loadWeight, setWeight, weightCapPct } from '../services/favoriteShare.js';
+import StorageService from '../services/StorageService';
 import { refreshFavMarks } from '../services/favMarks.js';
 
 const RADIUS = 104;
@@ -56,6 +57,18 @@ export default {
     artist: { type: Boolean, default: false },
   },
   emits: ['pick', 'close', 'share'],
+  async mounted() {
+    // Suggest a share from how the user treated THIS tag only; no match or a manual value keeps the current one
+    if (this.artist || loadShare().tags[String(this.tag).trim().toLowerCase()]) return;
+    try {
+      const prefs = (await StorageService.getPreferences()) || {};
+      const t = String(this.tag).trim().toLowerCase();
+      const has = list => (Array.isArray(list) ? list : []).some(x => String(x).trim().toLowerCase() === t);
+      if (has(prefs.boostedTags)) this.pct = 30;
+      else if (has(prefs.likedTags)) this.pct = 15;
+      else if (has(prefs.dislikedTags)) this.pct = 3;
+    } catch { /* keep current */ }
+  },
   methods: {
     saveWeight() { setWeight(this.artist ? 'artists' : 'tags', this.tag, this.weight); refreshFavMarks(true); },
   },
