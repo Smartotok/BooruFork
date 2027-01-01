@@ -33,6 +33,7 @@
       <TagInput :key="kindId" :category="kindId" :placeholder="currentKind.placeholder" button-label="Искать" @submit="addTag" />
       <button v-if="tags.length" type="button" class="w-full py-2 rounded-xl bg-gray-800 text-sm text-pink-300" @click="saveThisSearch">{{ savedNote || '⭐ Сохранить этот поиск (будет на странице «Для вас»)' }}</button>
       <SourceChips v-model="selectedSources" @update:model-value="tags.length && search()" />
+      <button v-if="searchArtist" type="button" class="w-full py-2 rounded-xl bg-pink-700 text-sm" @click="followArtist">{{ followedNote || "＋ Подписаться на " + searchArtist }}</button>
       <button type="button" class="w-full py-2 rounded-xl bg-gray-800 text-sm text-gray-200" @click="showMass = true">⬇ Массовая загрузка</button>
       <div class="flex flex-wrap gap-2">
         <button v-for="tag in tags" :key="tag" class="px-3 py-1 rounded-full bg-pink-600/20 text-pink-300 text-sm" @click="removeTag(tag)">{{ tag }} ✕</button>
@@ -90,7 +91,8 @@ export default {
   name: 'TagSearchView',
   components: { PostGrid, TagInput, SourceChips, AiTiles, MassDownloadSheet },
   data() {
-    return { sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false, showMass: false, savedNote: '' };
+    return {
+      followedNote: '', sorts: SORTS, kindId: '', kinds: SEARCH_KINDS, tags: [], posts: [], page: 1, done: false, loading: false, searched: false, error: '', selectedSources: [], sortId: 'new', showAiTiles: false, showMass: false, savedNote: '' };
   },
   mounted() {
     const wanted = takePendingSearch();
@@ -124,9 +126,20 @@ export default {
     last = { vm: this, scroll: this.$el && this.$el.scrollTop, tags: this.tags, posts: this.posts, page: this.page, done: this.done, searched: this.searched, selectedSources: this.selectedSources, sortId: this.sortId, kindId: this.kindId };
   },
   computed: {
+    searchArtist() { const t = (this.tags || []).find(x => /^artist:/i.test(x)); return t ? t.replace(/^artist:/i, '').trim() : ''; },
     currentKind() { return SEARCH_KINDS.find(k => k.id === this.kindId) || SEARCH_KINDS[0]; },
   },
   methods: {
+    async followArtist() {
+      if (!this.searchArtist) return;
+      try {
+        const prefs = (await StorageService.getPreferences()) || {};
+        const list = Array.isArray(prefs.favoriteArtists) ? prefs.favoriteArtists : [];
+        if (list.includes(this.searchArtist)) { this.followedNote = 'Уже в подписках'; return; }
+        await StorageService.storePreferences({ favoriteArtists: [...list, this.searchArtist].slice(0, 50) });
+        this.followedNote = 'Подписка добавлена';
+      } catch { this.followedNote = 'Не удалось подписаться'; }
+    },
     async saveThisSearch() {
       try {
         const prefs = (await StorageService.getPreferences()) || {};

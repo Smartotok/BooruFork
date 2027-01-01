@@ -126,6 +126,7 @@ export function loadRpPrefs() {
       partner: String(o.partner || '').slice(0, 800),
       cast: Array.isArray(o.cast) ? o.cast.map(x => String(x).slice(0, 1200)).filter(Boolean).slice(0, 20) : [],
       authorNote: String(o.authorNote || '').slice(0, 2400),
+      influence: Number.isInteger(o.influence) && o.influence >= 1 && o.influence <= 5 ? o.influence : 5,
       magic: o.magic !== false,
       ext: { letters: o.ext?.letters !== false, move: o.ext?.move !== false, tick: o.ext?.tick !== false, hints: o.ext?.hints !== false, shared: o.ext?.shared !== false },
       guide: String(o.guide || '').slice(0, 600),
@@ -466,6 +467,19 @@ export function saveOpinion(text) { try { localStorage.setItem(OPINION_KEY(), St
 export function saveLearnedMe(list) { try { localStorage.setItem(LEARN_KEY(), JSON.stringify(list.slice(-30))); } catch { /* ignore */ } }
 export function meLearnLine() {
   return 'Наблюдай за манерой пользователя: если заметил устойчивую черту (тон, юмор, длину сообщений, любимые слова), добавь одну короткую запись в поле me. Не записывай здоровье, отношения, политику, сексуальные темы, личные обстоятельства и разовое настроение. Если ничего устойчивого нет, me — пустой массив. Раз в несколько ответов обновляй meOpinion: короткое мнение о характере пользователя, до 600 символов, переписывай его целиком с учётом новых наблюдений.\n';
+}
+
+// How much the AI drives the story (1 = the user leads, 5 = the AI leads most of it)
+const INFLUENCE_LINES = {
+  1: 'Пользователь ведёт сюжет: ты описываешь мир, NPC и реакции, но не продвигаешь события сам.',
+  2: 'Пользователь ведёт сюжет: ты описываешь мир и реакции, изредка предлагаешь повороты.',
+  3: 'Сюжет ведёте вместе: ты часто продвигаешь события, пользователь решает ключевые моменты.',
+  4: 'Ты ведёшь сюжет большую часть: сам продвигаешь события и предлагаешь развитие, пользователь влияет на детали.',
+  5: 'Ты ведёшь сюжет большую часть: сам продвигаешь события, задаёшь развитие и развязки; пользователь влияет немного, его решения меняют детали, но не весь ход истории.',
+};
+export function influenceLine() {
+  const lvl = loadRpPrefs().influence || 5;
+  return INFLUENCE_LINES[lvl] + '\n';
 }
 
 // Living-world options (each has its own switch in RP settings)
