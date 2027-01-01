@@ -7,6 +7,7 @@ import { likesLine, userNotesLine, bookLine, loadRel, relLine, loadRpLen, rpLenL
 import { profileKey } from './profileKey.js';
 import { getActiveProfile } from './ProfileService.js';
 import { loadLoved, describeLoved } from './lovedArts.js';
+import StorageService from './StorageService.js';
 import { httpFetch } from './httpClient.js';
 import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl, vendorOf } from './aiChain.js';
 export { getVia } from './aiChain.js';
@@ -493,6 +494,21 @@ export function saveQuick(list) { try { localStorage.setItem(QUICK_KEY(), JSON.s
 
 /** Finds arts the AI asked to show: full-size file, in the user's ratings, without blacklisted tags. */
 
+// Likes (mild) and favorites (strong) from the feed: tags of recent arts, for the RP prompt
+async function likedRpLine() {
+  let likes = [];
+  let favs = [];
+  try { likes = await StorageService.getInteractions('like'); } catch { /* none yet */ }
+  try { favs = await StorageService.getInteractions('favorite'); } catch { /* none yet */ }
+  const take = arr => [...(arr || [])].filter(i => i && i.metadata && i.metadata.post)
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 8).map(i => i.metadata.post);
+  const fmt = p => `- ${[p.tag_string_artist && `автор ${p.tag_string_artist}`, p.tag_string_character, (p.tag_string_general || p.tag_string || '').split(' ').slice(0, 20).join(' ')].filter(Boolean).join('; ')}`;
+  const fav = take(favs);
+  const lk = take(likes);
+  if (!fav.length && !lk.length) return '';
+  return `\n\nАрты в ИЗБРАННОМ у пользователя (сильная симпатия):\n${fav.map(fmt).join('\n') || '- нет'}\nАрты с ЛАЙКОМ из ленты (лёгкая симпатия):\n${lk.map(fmt).join('\n') || '- нет'}\nИзбранное весит заметно больше лайка. Это твои предположения о вкусе: не говори о них прямо, отражай в сцене и персонажах.`;
+}
+
 // Arts the user kept: the AI works out what in them may appear to please him and reflects it in the RP
 function lovedRpLine() {
   const list = loadLoved();
@@ -545,7 +561,8 @@ async function askRp(cfg, messages, image, ui) {
   const rules = loadRules();
   const role = buildRole(ui);
   const scene = loadScene();
-  const extra = `\n\n${lovedRpLine()}${influenceLine()}${meCharLine()}${likesLine()}${dislikeLine()}${tasteLine()}\n${userNotesLine()}\n${bookLine()}\n${magicLine()}\n${worldLine()}\n${inventoryLine()}\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${CONSEQUENCE_LINE}\n${RP_OPTIONS_LINE}\n${CAST_LINE}\n${CHARACTER_LINE}\n${SCENE_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
+  const liked = await likedRpLine();
+  const extra = `\n\n${lovedRpLine()}${liked}${influenceLine()}${meCharLine()}${likesLine()}${dislikeLine()}${tasteLine()}\n${userNotesLine()}\n${bookLine()}\n${magicLine()}\n${worldLine()}\n${inventoryLine()}\n${relLine(loadRel())}\n${rpLenLine(loadRpLen())}\n${D20_LINE}\n${CONSEQUENCE_LINE}\n${RP_OPTIONS_LINE}\n${CAST_LINE}\n${CHARACTER_LINE}\n${SCENE_LINE}\n${stateLine(loadRpState())}\n${rpPrefsLines(loadRpPrefs())}\n${choicesLine()}\nВ теге арта перечисляй всех участников сцены (например 1girl 1boy), а не только одного персонажа. Теги оставляй короткими и общими.\nВ поле "options" всегда ровно 3 или 4 коротких варианта ответа пользователя, по-русски, от первого лица.\nЕсли в сцене появилось новое имя или место, добавь поле "dict": ["Имя — кто или что"]; иначе это поле не добавляй.`;
   const system = `${rulesFirst(rules)}${RP_SYSTEM}${extra}${webSearchOn() ? '\n\nЕсли можешь, поищи в интернете картинку под сцену, сравни найденные теги с тегами booru и верни в "search" лучшие booru-теги.' : ''}${role ? `\n\nТВОЯ РОЛЬ:\n${role}` : ''}${scene ? `\n\nКОНСПЕКТ СЦЕНЫ (опирайся на него):\n${scene}` : ''}`;
   const history = messages.slice(-(isEco() ? 4 : (ui.memory || 12))).map(m => ({ role: m.role, content: m.text }));
   return callAi(cfg, system + (isEco() ? ECO_LINE : ''), history, image, isEco() ? 700 : 1800);
