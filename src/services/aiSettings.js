@@ -88,7 +88,7 @@ export const COMMAND_ROUTES = {
 const POST_COMMANDS = { postDownload: 'скачать этот арт', postFavorite: 'избранное для этого арта', postLike: 'лайк этому арту', postDislike: 'дизлайк этому арту', postLater: 'смотреть этот арт позже', postHideAuthor: 'скрыть автора этого арта' };
 export const DANGER_COMMANDS = { clearHistory: 'очистить историю просмотров', resetRecommendations: 'сбросить рекомендации (профиль вкусов начнётся заново)' };
 const GESTURES = ['doubleTap', 'swipeRight', 'swipeLeft', 'longPress'];
-const GESTURE_VALUES = ['none', 'like', 'dislike', 'favorite', 'download', 'menu', 'ai', 'later', 'hideAuthor', 'next', 'previous'];
+const GESTURE_VALUES = ['none', 'like', 'dislike', 'favorite', 'download', 'menu', 'ai', 'strike', 'later', 'hideAuthor', 'next', 'previous'];
 
 export function normalizeCommand(a) {
   const name = String(a.name || '');

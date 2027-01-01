@@ -7,6 +7,7 @@ export const GESTURE_ACTIONS = [
   { id: 'download', label: 'Скачать' },
   { id: 'menu', label: 'Меню арта' },
   { id: 'ai', label: 'ИИ помощник' },
+  { id: 'strike', label: 'Быстрое зачеркивание' },
   { id: 'later', label: 'Смотреть позже' },
   { id: 'hideAuthor', label: 'Скрыть автора' },
   { id: 'next', label: 'Следующий арт' },
@@ -64,6 +65,7 @@ export const EVENT_FOR_ACTION = {
   download: 'post-download-request',
   menu: 'post-menu-request',
   ai: 'post-ai-request',
+  strike: 'post-strike-request',
   later: 'post-later-request',
   hideAuthor: 'post-hide-author-request',
 };

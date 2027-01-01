@@ -103,8 +103,8 @@
           <input v-model="markNote" class="mt-3 w-full bg-gray-800 rounded-xl px-3 py-2 text-sm" placeholder="Пояснение (необязательно)" />
           <div class="flex gap-2 mt-3">
             <button class="px-4 py-3 rounded-xl bg-gray-800" @click="marks.pop()">↩︎</button>
-            <button class="flex-1 py-3 rounded-xl bg-blue-600 font-semibold" :disabled="!imgUrl || !marks.length || busy" @click="sendMarks">Отправить ИИ</button>
-            <button class="px-4 py-3 rounded-xl bg-gray-800" @click="marking = false">Назад</button>
+            <button class="flex-1 py-3 rounded-xl bg-blue-600 font-semibold" :disabled="!imgUrl || !marks.length || busy" @click="sendMarks">{{ mode === 'strike' ? 'Готово' : 'Отправить ИИ' }}</button>
+            <button class="px-4 py-3 rounded-xl bg-gray-800" @click="mode === 'strike' ? $emit('close') : (marking = false)">Назад</button>
           </div>
         </div>
 
@@ -472,6 +472,7 @@ import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
 import { addWish, removeWish } from '../services/aiWishes';
+import { strikeInBackground } from '../services/quickStrike';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
 import { loadUi, isHidden, buildRole, saveScene, loadScene } from '../services/aiUi';
@@ -522,7 +523,7 @@ export default {
     lastAssistant() { for (let i = this.messages.length - 1; i >= 0; i--) if (this.messages[i].role === 'assistant') return i; return -1; },
     taps() { return this.marks.filter(m => !m.pts); },
     strokes() { return this.marks.filter(m => m.pts); },
-    title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : '🤖 ИИ-помощник'; },
+    title() { return this.mode === 'dislike' ? '👎 Не нравится' : this.mode === 'love' ? '🔥 Очень нравится' : this.mode === 'strike' ? '✏️ Быстрое зачеркивание' : '🤖 ИИ-помощник'; },
     tags() {
       const p = this.post || {};
       const list = s => String(s || '').split(/\s+/).filter(Boolean);
@@ -539,6 +540,7 @@ export default {
   },
   beforeUnmount() { if (this.idleTimer) clearInterval(this.idleTimer); },
   mounted() {
+    if (this.mode === 'strike') this.openMarks();
     this.idleTimer = setInterval(() => this.idleTick(), 60000);
     this.cardCheckTick();
     this.archived = loadArchive();
@@ -1180,6 +1182,7 @@ export default {
       }
       const text = `${describeMarks(this.marks)}${this.markNote ? `\nКомментарий: ${this.markNote}` : ''}`;
       const marks = this.marks.length;
+      if (this.mode === 'strike') { this.$emit('close'); strikeInBackground(text, c.toDataURL('image/jpeg', 0.85)); return; }
       this.marking = false; this.marks = []; this.markNote = '';
       await this.send(text, c.toDataURL('image/jpeg', 0.85), `🖍️ Отметок: ${marks}${text.includes('Комментарий') ? ' + комментарий' : ''}`);
     },

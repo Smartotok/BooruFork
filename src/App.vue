@@ -71,7 +71,7 @@
             @post-dislike-request="onPostDislikeRequest"
             @post-download-request="onPostDownloadRequest"
             @post-menu-request="p => { if (p) showMoreMenu = true }"
-            @post-ai-request="p => { if (p) aiMode = 'chat' }"
+            @post-ai-request="p => { if (p) aiMode = 'chat' }" @post-strike-request="p => { if (p) aiMode = 'strike' }"
             @post-later-request="onPostLaterRequest"
             @post-hide-author-request="onPostHideAuthorRequest"
             @seek-gesture="handleSeekGesture"
@@ -1139,6 +1139,7 @@ export default {
       const post = this.currentPost; if (!post) return;
       if (c.action === 'menu') { this.showMoreMenu = true; return; }
       if (c.action === 'ai') { this.aiMode = 'chat'; return; }
+      if (c.action === 'strike') { this.aiMode = 'strike'; return; }
       if (String(c.action).startsWith('m_')) {
         const map = {
           browser: () => { const url = this.currentPost.post_url || `https://danbooru.donmai.us/posts/${this.currentPost.id}`; (async () => { try { if (isTauri()) { const { openUrl } = await import('@tauri-apps/plugin-opener'); await openUrl(url); return; } } catch { /* fall back */ } window.open(url, '_blank', 'noopener'); })(); },
