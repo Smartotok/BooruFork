@@ -12,6 +12,7 @@ import { chainOf, sleepInfo, markFailed, setVia, normalizeUrl, vendorOf } from '
 export { getVia } from './aiChain.js';
 import { nextTagLists } from './tagActions.js';
 import { normalizeConfigAction, CONFIG_TYPES } from './aiSettings.js';
+import { matchesLocalTags } from './tagLimit.js';
 
 export const AI_PROVIDERS = {
   openai: { label: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', kind: 'openai' },
@@ -93,7 +94,7 @@ export function parseAiReply(text) {
   const show = (Array.isArray(obj.show) ? obj.show : [])
     .map(x => ({ raw: x, tags: String(showTags(x)).trim() }))
     .filter(x => x.tags)
-    .map(x => ({ tags: x.tags.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 3).join(' '), n: Math.min(3, Math.max(1, Number((x.raw && x.raw.n) || 1))) }))
+    .map(x => ({ tags: x.tags.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5).join(' '), n: Math.min(3, Math.max(1, Number((x.raw && x.raw.n) || 1))) }))
     .slice(0, 2);
   const scene = typeof obj.scene === 'string' ? clip(obj.scene.trim(), 1200) : '';
   const options = (Array.isArray(obj.options) ? obj.options : []).filter(x => typeof x === 'string' && x.trim()).map(x => clip(x.trim(), 80)).slice(0, 3);
@@ -499,6 +500,20 @@ export async function fetchShowArts(items, { ratings = [], blacklist = [] } = {}
   const black = new Set(blacklist);
   for (const item of items || []) {
     try {
+      // 4-5 tags: the server gets the first three, the rest are checked here page by page; more than 5 are ignored
+      const parts0 = item.tags.split(' ').filter(Boolean);
+      if (parts0.length >= 4) {
+        const server = parts0.slice(0, 3), local = parts0.slice(3);
+        const found = [];
+        for (let page = 1; page <= 5 && found.length < (item.n || 1); page++) {
+          const rs = await BooruService.getPosts({ tags: `${server.join(' ')}${rc.length && rc.length < 4 ? ` rating:${rc.join(',')}` : ''}`, page, limit: 30, skipSort: true });
+          if (!(rs || []).length) break;
+          found.push(...rs.filter(p => (p.file_url || p.large_file_url) && matchesLocalTags(p, local) && !String(p.tag_string || '').split(' ').some(t => black.has(t))));
+        }
+        found.sort(() => Math.random() - 0.5);
+        for (const p of found.slice(0, item.n || 1)) out.push(p);
+        continue;
+      }
       const tags = `${item.tags}${rc.length && rc.length < 4 ? ` rating:${rc.join(',')}` : ''}`;
       let rows = await BooruService.getPosts({ tags, page: 1 + Math.floor(Math.random() * 3), limit: 30, skipSort: true });
       // Nothing with all the tags: try the first tag alone

@@ -613,7 +613,7 @@ describe('ai show arts', () => {
   it('parses the show field', async () => {
     const { parseAiReply } = await import('../src/services/aiAssistant.js');
     const r = parseAiReply('{"say":"держи","actions":[],"show":[{"tags":"cat animated extra more","n":9}]}');
-    expect(r.show).toEqual([{ tags: 'cat animated extra', n: 3 }]);
+    expect(r.show).toEqual([{ tags: 'cat animated extra more', n: 3 }]);
   });
 });
 
