@@ -402,6 +402,7 @@
       <LessLikeThisSheet v-if="showLess && currentPost" :key="'l' + currentPost.id" :post="currentPost" @close="showLess = false" />
       <ScreenHint v-if="screenHint" :text="screenHint" @close="screenHint = null" />
       <DislikeReasonMenu v-if="dislikeMenuPost" :key="'dm' + dislikeMenuPost.id" :post="dislikeMenuPost" @close="dislikeMenuPost = null" />
+      <FavoriteWhySheet v-if="favoriteWhyPost" :key="favoriteWhyPost.id" :post="favoriteWhyPost" @close="favoriteWhyPost = null" />
       <DislikeAskSheet v-if="dislikeAskPost" :key="dislikeAskPost.id" :post="dislikeAskPost" @close="dislikeAskPost = null" />
       <CollectionPickSheet v-if="showCollectionPick && currentPost" :post="currentPost" @close="showCollectionPick = false" />
       <AiAssistantSheet v-if="aiMode && currentPost" :post="currentPost" :mode="aiMode" @close="aiMode = ''" />
@@ -492,6 +493,7 @@ import PostMenuSheet from './components/PostMenuSheet.vue';
 import AiAssistantSheet from './components/AiAssistantSheet.vue';
 import CollectionPickSheet from './components/CollectionPickSheet.vue';
 import DislikeAskSheet from './components/DislikeAskSheet.vue';
+import FavoriteWhySheet from './components/FavoriteWhySheet.vue';
 import DislikeReasonMenu from './components/DislikeReasonMenu.vue';
 import ScreenHint from './components/ScreenHint.vue';
 import TtTabs from './components/TtTabs.vue';
@@ -553,6 +555,7 @@ export default {
     AiAssistantSheet,
     CollectionPickSheet,
     DislikeAskSheet,
+    FavoriteWhySheet,
     DislikeReasonMenu,
     ScreenHint,
     TtTabs,
@@ -597,6 +600,7 @@ export default {
       showWhy: false,
       cmp: null,
       dislikeAskPost: null,
+      favoriteWhyPost: null,
       dislikeMenuPost: null,
       screenHint: null,
       lastDislikeAskAt: 0,
@@ -1250,6 +1254,8 @@ export default {
     toggleFavorite(post) {
         if (!post) return;
         post.favorited = !post.favorited;
+        // Ask why it was liked, every time a favorite is added
+        if (post.favorited) this.favoriteWhyPost = post;
 
         this.logInteraction({
             postId: post.id,
