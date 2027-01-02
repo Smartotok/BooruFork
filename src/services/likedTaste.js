@@ -64,7 +64,7 @@ export async function maybeAnalyzeLiked() {
     .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 6);
   const skipLines = skipped.map(i => `- [ПРОЛИСТАНО БЫСТРО] ${[i.metadata.post.tag_string_artist && `автор ${i.metadata.post.tag_string_artist}`, i.metadata.post.tag_string_character, (i.metadata.post.tag_string_general || i.metadata.post.tag_string || '').split(' ').slice(0, 25).join(' ')].filter(Boolean).join('; ')}`);
   // Reasons the user wrote for likes/favorites ('понравилось: …') count as taste, not just the tags
-  const reasonLines = loadLikes().filter(x => String(x.why || '').startsWith('понравилось')).slice(-6)
+  const reasonLines = loadLikes().filter(x => String(x.why || '').startsWith('понравилось')).slice(-20)
     .map(x => `- [ПРИЧИНА] ${String(x.why).replace(/^понравилось:\s*/, '').slice(0, 200)}`);
   running = true;
   try {
