@@ -29,7 +29,7 @@ import { whitelistMatches } from './whitelist';
 import { passesRules } from './tagRules';
 import { getAuthorPool } from './similarArtists';
 import { pickAiQueries } from './aiTaste.js';
-import { aiFeedPool } from './aiWishes.js';
+import { aiFeedPool, loadWishes } from './aiWishes.js';
 import { isAiPaused, addBatchStats } from './aiPause.js';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
@@ -582,8 +582,11 @@ class RecommendationSystem {
     if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active && !isAiPaused() && (useSettingsStore().onlyAiArts || (this.aiTurn = ((this.aiTurn || 0) + 1) % 10) < Number(useSettingsStore().aiFeedLevel ?? 10))) {
       try {
         const prefsAi = (await StorageService.getPreferences()) || {};
-        const { picked, cursor } = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 5);
-        this.aiCursor = cursor;
+        const rotated = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 5);
+        this.aiCursor = rotated.cursor;
+        // Wishes go into every AI batch (up to 2), so they are not left waiting for the rotation to reach them
+        const wishNow = loadWishes().map(w => w.tags).filter(Boolean).slice(0, 2);
+        const picked = [...new Set([...wishNow, ...rotated.picked])].slice(0, 5);
         // Blacklisted tags never go into an AI query: the booru would return posts the feed then drops
         const blocked = new Set((blacklist || []).map(t => String(t).trim().toLowerCase()).filter(t => t && !/\s/.test(t)));
         const clean = picked
