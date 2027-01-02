@@ -100,10 +100,9 @@ class BooruAdapter {
     constructor(baseUrl, type) {
         this.baseUrl = baseUrl;
         this.type = type;
-        // Limit tags to 5 for all sources to prevent queries becoming too complex/strict for searches.
-        // Even if API allows 100 upload tags, search usually limits to ~6 terms or has complexity penalty.
-        // This forces "Hybrid Mode" (Client Side Filtering) in RecommendationSystem, ensuring we get posts.
-        this.tagLimit = type === 'danbooru' ? 2 : 5;
+        // Danbooru: 3 search tags for everyone (more is slow: the rest is checked on the phone).
+        // Other sources take as many tags as the user gives.
+        this.tagLimit = type === 'danbooru' ? 3 : 100;
     }
 
     async getPosts(query) {

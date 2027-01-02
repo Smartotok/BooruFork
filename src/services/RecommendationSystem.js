@@ -579,7 +579,9 @@ class RecommendationSystem {
         const prefsAi = (await StorageService.getPreferences()) || {};
         const { picked, cursor } = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 5);
         this.aiCursor = cursor;
-        if (picked.length) queries = picked.map(tags => ({ tags, type: 'ai-taste', intent: 'Looks like what the AI saw in your liked arts' }));
+        // Danbooru gets at most 3 tags per AI query; without it the limit is looser
+        const aiCap = (BooruService.adapters || []).some(a => a.type === 'danbooru') ? 3 : 10;
+        if (picked.length) queries = picked.map(tags => ({ tags: String(tags).split(/\s+/).filter(Boolean).slice(0, aiCap).join(' '), type: 'ai-taste', intent: 'Looks like what the AI saw in your liked arts' }));
       } catch { /* keep the normal queries */ }
     }
     if (modeGeneration !== deepDiveState.generation) return [];
