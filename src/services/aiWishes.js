@@ -3,6 +3,7 @@
 import { profileKey } from './profileKey.js';
 import { describeToQueries } from './aiTaste.js';
 import { likedTasteTags } from './likedTaste.js';
+import { loadLoved } from './lovedArts.js';
 
 const KEY = () => profileKey('booru-ai-wishes');
 export const MAX_WISHES = 12;
@@ -42,7 +43,13 @@ export function aiFeedPool(aiQueries = []) {
   const t = likedTasteTags();
   const taste = [];
   for (let i = 0; i < t.length; i += 2) taste.push(t.slice(i, i + 2).join(' '));
-  const mine = [...loadWishes().map(w => w.tags), ...taste];
+  // Remembered arts: their tags, two at a time, so the feed looks for arts like them
+  const remembered = [];
+  for (const x of loadLoved().slice(-12)) {
+    const tags = String(x.tags || '').split(/\s+/).filter(Boolean);
+    for (let i = 0; i < tags.length && i < 6; i += 2) remembered.push(tags.slice(i, i + 2).join(' '));
+  }
+  const mine = [...loadWishes().map(w => w.tags), ...taste, ...remembered.slice(0, 6)];
   const out = [];
   const n = Math.max(mine.length, aiQueries.length);
   for (let i = 0; i < n; i++) {

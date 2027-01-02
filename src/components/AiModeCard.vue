@@ -32,6 +32,10 @@
       <div class="flex flex-wrap gap-1.5 mt-2"><span v-for="q in queries" :key="q" class="px-2 py-0.5 rounded-full bg-gray-600 text-xs">{{ q }}</span></div>
       <div v-if="at" class="text-[11px] text-gray-400 mt-2">Обновлено: {{ new Date(at).toLocaleString('ru-RU') }}</div>
     </div>
+    <div v-if="remembered.length" class="text-sm bg-gray-700 rounded p-3">
+      <div class="font-medium mb-1">Запомненные арты: ИИ ищет похожие</div>
+      <div v-for="x in remembered" :key="x.id" class="py-0.5 text-gray-300 text-xs">#{{ x.id }}{{ x.artist ? ' · ' + x.artist : '' }}{{ x.tags ? ' · ' + x.tags.split(' ').slice(0, 4).join(' ') : '' }}</div>
+    </div>
     <div v-if="wishes.length || tasteText" class="text-sm bg-gray-700 rounded p-3">
       <div class="font-medium mb-1">Что ИИ учитывает в ленте</div>
       <div v-for="w in wishes" :key="w.text" class="flex items-center justify-between gap-2 py-0.5">
@@ -50,10 +54,11 @@ import { useSettingsStore } from '../stores/settings';
 import { syncAiTaste, ANALYZE_COUNTS } from '../services/aiTaste';
 import { loadWishes, removeWish } from '../services/aiWishes';
 import { readLikedTaste } from '../services/likedTaste';
+import { loadLoved } from '../services/lovedArts';
 
 export default {
   name: 'AiModeCard',
-  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
+  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
   computed: { store() { return useSettingsStore(); } },
   async mounted() {
     const p = (await StorageService.getPreferences()) || {};
