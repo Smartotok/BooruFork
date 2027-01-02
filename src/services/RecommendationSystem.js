@@ -294,6 +294,10 @@ class RecommendationSystem {
     return this.callWorker('takeRecoveryPick', excludeKeys);
   }
 
+  async diversityStats() {
+    return this.callWorker('diversityStats');
+  }
+
   async summarizeTagScores(limit = 10) {
     return this.callWorker('summarizeTagScores', limit);
   }

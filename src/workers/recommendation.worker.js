@@ -11,7 +11,7 @@ import { DeepDiveInterest } from '../services/DeepDiveInterest.js';
 import { DwellBaseline, dwellEngagement, engagementLabel, focusPostOnTag, isVideoPost, SKIP_LABEL, TOGGLE_TYPES } from '../services/signals.js';
 import { EntityMemory } from '../services/rankingV2.js';
 
-import { diversify, spreadRuns } from '../services/Diversity.js';
+import { diversify, spreadRuns, diversityStats } from '../services/Diversity.js';
 import { slotCounts } from '../services/feedNovelty.js';
 import { GlobalTagGraph } from '../services/GlobalTagGraph.js';
 
@@ -1581,6 +1581,9 @@ if (typeof self !== 'undefined') self.onmessage = async (e) => {
       }
       case 'summarizeTagScores':
         result = core.summarizeTagScores(payload);
+        break;
+      case 'diversityStats':
+        result = diversityStats();
         break;
       case 'getRecommendedTags':
         result = core.getRecommendedTags(payload);

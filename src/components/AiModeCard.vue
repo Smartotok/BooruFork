@@ -41,6 +41,7 @@
       <div class="font-medium mb-1">Что ИИ записал</div>
       <div v-for="(j, ji) in journal" :key="ji" class="py-0.5 text-xs text-gray-300">{{ j.kind }}: {{ j.text }}</div>
     </div>
+    <div class="text-xs text-gray-400">Правило 1 автор/персонаж на 10 постов уступило: {{ diversity.conceded }} из {{ diversity.checked }} выборов</div>
     <div class="text-xs text-gray-400">ИИ в этой сессии принёс {{ batch.ai }} из {{ batch.total }} артов ({{ pct() }}%)</div>
     <div class="flex flex-wrap gap-1.5">
       <button v-for="s in sections" :key="s.id" class="px-2 py-1 rounded-full text-xs bg-gray-700" @click="exportMem(s.id)">⬇ {{ s.label }}</button>
@@ -72,6 +73,7 @@ import { loadWishes, removeWish } from '../services/aiWishes';
 import { readLikedTaste } from '../services/likedTaste';
 import { loadLoved, removeLoved } from '../services/lovedArts';
 import { readBatchStats } from '../services/aiPause';
+import RecommendationSystem from '../services/RecommendationSystem';
 import { MEMORY_SECTIONS, exportSection, importSection } from '../services/aiMemoryIO';
 import { readAiJournal } from '../services/aiJournal';
 import { readUsage, usageTotals } from '../services/aiAssistant';
@@ -79,9 +81,10 @@ import { isAiPaused, setAiPaused } from '../services/aiPause';
 
 export default {
   name: 'AiModeCard',
-  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), batch: readBatchStats(), sections: MEMORY_SECTIONS, importMsg: '', oldCount: loadLoved().filter(x => (x.at || 0) < Date.now() - 60 * 86400000).length, usageToday: usageTotals(readUsage()).today.req || 0, journal: readAiJournal().slice(0, 12), paused: isAiPaused(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
+  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), batch: readBatchStats(), diversity: { checked: 0, conceded: 0 }, sections: MEMORY_SECTIONS, importMsg: '', oldCount: loadLoved().filter(x => (x.at || 0) < Date.now() - 60 * 86400000).length, usageToday: usageTotals(readUsage()).today.req || 0, journal: readAiJournal().slice(0, 12), paused: isAiPaused(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
   computed: { store() { return useSettingsStore(); } },
   async mounted() {
+    RecommendationSystem.diversityStats().then(d => { this.diversity = d || this.diversity; }).catch(() => {});
     const p = (await StorageService.getPreferences()) || {};
     this.summary = p.aiSummary || ''; this.style = p.aiStyle || ''; this.queries = p.aiQueries || []; this.at = p.aiTasteAt || 0;
   },

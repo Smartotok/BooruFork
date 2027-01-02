@@ -13,6 +13,10 @@ export const ARTIST_WINDOW = 10;
 // Same rule for characters: at most CHARACTER_MAX arts of one character in any ARTIST_WINDOW posts
 export const CHARACTER_MAX = 3;
 
+// How often the rule had to give way: `checked` picks made, `conceded` picks that broke it (no other post was left)
+const concessionStats = { checked: 0, conceded: 0 };
+export function diversityStats() { return { ...concessionStats }; }
+
 const splitTags = value => (value || '').split(/\s+/).filter(Boolean);
 
 function identity(post) {
@@ -95,8 +99,9 @@ export function diversify(scored, context = [], { window = DIVERSITY_WINDOW, lam
     // Nothing in the head is allowed: take the first allowed post further down, else the head
     if (bestIndex < 0) {
       bestIndex = remaining.findIndex(item => !blockedBy(item.post, artistHistory));
-      if (bestIndex < 0) bestIndex = 0;
+      if (bestIndex < 0) { bestIndex = 0; concessionStats.conceded++; }
     }
+    concessionStats.checked++;
     const [chosen] = remaining.splice(bestIndex, 1);
     result.push(chosen);
     recent.push(chosen.post);
