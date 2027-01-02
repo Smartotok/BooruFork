@@ -71,6 +71,22 @@ export function applyShares(posts, share = loadShare()) {
     for (const [k, w] of Object.entries(wt.tags)) if (w > 0 && has0(p.tag_string, k)) s = Math.max(s, w);
     return s;
   };
-  if (boosted) keep.sort((a, b) => boostScore(b) - boostScore(a));
+  // The dominant boosted favourite of a post: one post per favourite can start the batch
+  const boostKeyOf = p => {
+    const has0 = (str, k) => (` ${String(str || '').toLowerCase()} `).includes(` ${k} `);
+    let best = ''; let bestW = 0;
+    for (const [k, w] of Object.entries(wt.artists)) if (w > 0 && has0(p.tag_string_artist, k) && w > bestW) { best = 'a:' + k; bestW = w; }
+    for (const [k, w] of Object.entries(wt.tags)) if (w > 0 && has0(p.tag_string, k) && w > bestW) { best = 't:' + k; bestW = w; }
+    return best;
+  };
+  if (boosted) {
+    // Boosted favourites go first, but only one per favourite: the rest of that favourite's posts keep their place
+    const ranked = keep.map((p, i) => ({ p, i, s: boostScore(p) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i);
+    const seen = new Set();
+    const firsts = [];
+    for (const x of ranked) { const k = boostKeyOf(x.p); if (seen.has(k)) continue; seen.add(k); firsts.push(x.p); }
+    const firstSet = new Set(firsts);
+    keep.splice(0, keep.length, ...firsts, ...keep.filter(p => !firstSet.has(p)));
+  }
   return [...keep, ...fill];
 }

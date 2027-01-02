@@ -64,9 +64,14 @@ export default {
       const prefs = (await StorageService.getPreferences()) || {};
       const t = String(this.tag).trim().toLowerCase();
       const has = list => (Array.isArray(list) ? list : []).some(x => String(x).trim().toLowerCase() === t);
-      if (has(prefs.boostedTags)) this.pct = 30;
-      else if (has(prefs.likedTags)) this.pct = 15;
-      else if (has(prefs.dislikedTags)) this.pct = 3;
+      if (has(prefs.boostedTags)) { this.pct = 30; return; }
+      // Proportional: each like and favorite of this tag raises the share, each dislike lowers it
+      const tagOf = post => ` ${String(post?.tag_string || '').toLowerCase()} ${String(post?.tag_string_artist || '').toLowerCase()} `;
+      const count = async type => ((await StorageService.getInteractions(type).catch(() => [])) || [])
+        .filter(i => i && i.metadata && i.metadata.post && tagOf(i.metadata.post).includes(` ${t} `)).length;
+      const [likes, favs, dislikes] = await Promise.all([count('like'), count('favorite'), count('dislike')]);
+      if (likes + favs > 0) this.pct = Math.min(30, 3 + 3 * likes + 9 * favs);
+      else if (dislikes > 0) this.pct = Math.max(0.5, 3 - dislikes);
     } catch { /* keep current */ }
   },
   methods: {

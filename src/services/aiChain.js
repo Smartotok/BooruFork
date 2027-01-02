@@ -38,6 +38,10 @@ export function markFailed(e, err) {
   if (status === 402 || /quota|daily|credit|balance|exceed|insufficient|лимит/i.test(msg)) { ms = Math.max(1, Number(e.resetHours) || 24) * 3600 * 1000; why = 'лимит'; }
   else if (status === 429) { ms = 2 * 60 * 1000; why = 'слишком часто'; }
   else if (status === 401 || status === 403) { ms = 6 * 3600 * 1000; why = 'ключ не принят'; }
+  else if (status === 404) { ms = 60 * 60 * 1000; why = 'адрес неверный'; }
+  else if (status === 400) { ms = 10 * 60 * 1000; why = 'запрос не принят'; }
+  else if (status === 413 || /too large|tokens per minute|\bTPM\b/i.test(msg)) { ms = 60 * 1000; why = 'запрос больше лимита'; }
+  else if (status === 503 || status === 529 || /high demand|overload/i.test(msg)) { ms = 5 * 60 * 1000; why = 'перегружен'; }
   const m = sleepMap(); m[entryId(e)] = { until: Date.now() + ms, why, at: Date.now() }; saveSleep(m);
 }
 
