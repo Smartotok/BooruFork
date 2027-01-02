@@ -66,9 +66,9 @@
         >🤖 ИИ-лента · тратит токены</div>
         <div
           v-if="post && post._strategy === 'ai-taste' && !focusMode"
-          class="absolute left-2 top-2 z-10 pointer-events-none rounded-full bg-indigo-600/80 text-white text-[10px] leading-4 px-2"
+          class="absolute left-2 top-12 z-10 pointer-events-none rounded-full bg-indigo-600/80 text-white text-[10px] leading-4 px-2 max-w-[90%] truncate"
           data-ai-shown-chip
-        >{{ '🤖 этот арт показал ИИ' + (post._searchCriteria ? ' · ' + String(post._searchCriteria).slice(0, 60) : '') }}</div>
+        >{{ '🤖 этот арт показал ИИ' + (post._searchCriteria ? ' · ' + criteriaText(post._searchCriteria) : '') }}</div>
         <!-- Plugin overlays (api.ui.addToSlot('feed.post')). Taps reach the
              post unless a plugin element takes them. -->
         <PluginSlot name="feed.post" class="absolute inset-0 z-10 pointer-events-none" :slot-props="{ post, current: getCompositeKey(post) === currentPostKey }" />
@@ -192,6 +192,7 @@ import { useSettingsStore } from '../stores/settings';
 import { usePlayerStore } from '../stores/player';
 import { needsRefererProxy } from '../services/mediaUrl.js';
 import { seenKeys, allProfilesSeenKeys } from '../services/seenIds.js';
+import { criteriaText } from '../services/criteriaText.js';
 import PagePager from '../components/PagePager.vue';
 import { isQuietActive } from '../services/quietHours.js';
 import { isFeedPaused } from '../services/feedPause.js';
@@ -433,6 +434,7 @@ export default {
     await this.recommendationSystem.initialize();
   },
   methods: {
+    criteriaText,
     onRecommendationModeChanged() {
       if (this.feedDisposed) return;
       clearTimeout(this.sessionRankTimer);
