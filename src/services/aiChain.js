@@ -7,6 +7,8 @@ import { profileKey } from './profileKey.js';
 export function normalizeUrl(url, kind = 'openai') {
   let u = String(url || '').trim().replace(/\s+/g, '');
   if (!u || kind === 'anthropic') return u;
+  // Gemini serves its OpenAI-compatible API only under /v1beta/openai: other Gemini paths answer with a web page (404)
+  if (/generativelanguage\.googleapis\.com/i.test(u) && !/\/openai\//i.test(u)) return 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
   if (/\/(chat\/completions|messages|completions)$/i.test(u)) return u;
   u = u.replace(/\/+$/, '');
   return `${u}/chat/completions`;

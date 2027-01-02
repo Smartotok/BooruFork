@@ -2,6 +2,13 @@
 // Add a new block at the top for every build: title 'Build N · DD.MM.YYYY' (N = GitHub run number). Also keep the «Итог за …» block at the top current.
 export const WHATS_NEW = [
   {
+    title: 'Build 343 · 02.01.2027',
+    items: [
+      'DeepSeek: убраны инструменты поиска, которые API больше не принимает (ошибка 400). Запросы к DeepSeek снова работают.',
+      'Gemini: если в адресе подключения вставлен неверный путь, приложение использует правильный адрес Gemini (ошибка 404).',
+    ],
+  },
+  {
     title: 'Build 342 · 02.01.2027',
     items: [
       'В карточке ИИ-ленты видно, сколько раз правило «один автор и персонаж на 10 постов» уступило, потому что других постов не было.',
