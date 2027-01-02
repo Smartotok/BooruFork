@@ -1520,6 +1520,13 @@ export default {
     },
     toggleRating(rating) {
       const current = [...useSettingsStore().ratings];
+      const turningOn = !current.includes(rating);
+      if (turningOn && (rating === 'questionable' || rating === 'explicit')) {
+        const text = rating === 'explicit'
+          ? 'Включить explicit (18+)? Такой контент будет показываться в ленте. Подтвердите, что вам есть 18 лет.'
+          : 'Включить questionable (18+)? Такой контент будет показываться в ленте. Подтвердите, что вам есть 18 лет.';
+        if (!window.confirm(text)) return;
+      }
       const next = current.includes(rating) ? current.filter(r => r !== rating) : [...current, rating];
       this.updateSettings({ ratings: next.length ? next : ['general'] });
       this.saveSettings();
