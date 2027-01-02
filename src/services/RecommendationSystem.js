@@ -579,7 +579,12 @@ class RecommendationSystem {
         const prefsAi = (await StorageService.getPreferences()) || {};
         const { picked, cursor } = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 5);
         this.aiCursor = cursor;
-        if (picked.length) queries = picked.map(tags => ({ tags, type: 'ai-taste', intent: 'Looks like what the AI saw in your liked arts' }));
+        // Blacklisted tags never go into an AI query: the booru would return posts the feed then drops
+        const blocked = new Set((blacklist || []).map(t => String(t).trim().toLowerCase()).filter(t => t && !/\s/.test(t)));
+        const clean = picked
+          .map(tags => ({ tags: String(tags).split(/\s+/).filter(t => t && !blocked.has(t.toLowerCase())).join(' '), type: 'ai-taste', intent: 'Looks like what the AI saw in your liked arts' }))
+          .filter(q => q.tags);
+        if (clean.length) queries = clean;
       } catch { /* keep the normal queries */ }
     }
     if (modeGeneration !== deepDiveState.generation) return [];
