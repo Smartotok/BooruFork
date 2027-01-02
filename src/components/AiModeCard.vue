@@ -32,6 +32,7 @@
       <div class="flex flex-wrap gap-1.5 mt-2"><span v-for="q in queries" :key="q" class="px-2 py-0.5 rounded-full bg-gray-600 text-xs">{{ q }}</span></div>
       <div v-if="at" class="text-[11px] text-gray-400 mt-2">Обновлено: {{ new Date(at).toLocaleString('ru-RU') }}</div>
     </div>
+    <div class="text-xs text-gray-400">Запросов ИИ сегодня: {{ usageToday }}</div>
     <label class="flex items-center justify-between gap-3 text-sm">
       <span>Пауза ИИ-ленты до конца сессии</span>
       <input type="checkbox" :checked="paused" @change="togglePause" />
@@ -64,11 +65,12 @@ import { loadWishes, removeWish } from '../services/aiWishes';
 import { readLikedTaste } from '../services/likedTaste';
 import { loadLoved } from '../services/lovedArts';
 import { readAiJournal } from '../services/aiJournal';
+import { readUsage, usageTotals } from '../services/aiAssistant';
 import { isAiPaused, setAiPaused } from '../services/aiPause';
 
 export default {
   name: 'AiModeCard',
-  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), journal: readAiJournal().slice(0, 12), paused: isAiPaused(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
+  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), usageToday: usageTotals(readUsage()).today.req || 0, journal: readAiJournal().slice(0, 12), paused: isAiPaused(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
   computed: { store() { return useSettingsStore(); } },
   async mounted() {
     const p = (await StorageService.getPreferences()) || {};

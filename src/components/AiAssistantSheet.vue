@@ -1317,6 +1317,8 @@ export default {
           const autoOk = every > 0 && this.artTurns % every === 0;
           if (!explicitArt && !askRemembered && !autoOk) r.show = [];
         }
+        // Outside RP an art is sent back only when the user asked for one (a remark about an art's style is not a request)
+        if (!buildRole(this.ui) && !explicitArt && !askRemembered) r.show = [];
         if (buildRole(this.ui) && !askRemembered && !explicitArt && this.rpPrefs.artEvery > 0 && this.artTurns % this.rpPrefs.artEvery === 0 && !(r.show && r.show.length) && r.search && r.scene && r.scene !== prevScene) {
           r.show = [{ tags: r.search, n: 1 }];
         }
