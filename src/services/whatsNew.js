@@ -2,6 +2,13 @@
 // Add a new block at the top for every build: title 'Build N · DD.MM.YYYY' (N = GitHub run number). Also keep the «Итог за …» block at the top current.
 export const WHATS_NEW = [
   {
+    title: 'Build 334 · 02.01.2027',
+    items: [
+      'Несколько источников: на Danbooru уходят максимум 3 тега, остальные теги проверяются на телефоне. Gelbooru и R34 получают запрос целиком, без ограничения.',
+      'Один источник: без изменений, Danbooru по-прежнему 3 тега, остальные по лимиту своего источника.',
+    ],
+  },
+  {
     title: 'Build 333 · 02.01.2027',
     items: [
       'Danbooru: до 3 тегов в запросе (раньше 2). Запросы ИИ-ленты режутся до 3 тегов, потому что лишние теги проверяются на телефоне и лента грузится медленно.',

@@ -20,6 +20,7 @@ import StorageService from './StorageService';
 import { ensureSourcesRestored } from './sourcesFile.js';
 import { isOffline, loadOfflinePosts } from './offlineCache.js';
 import { applyNeverInclude } from './overrideRules.js';
+import { splitSearchTags, matchesLocalTags, SERVER_TAG_LIMIT } from './tagLimit.js';
 
 // Archives and Flash can't be shown. Danbooru ugoira arrive as webm (see
 // DanbooruAdapter.normalizePost); any zip still left came from a source
@@ -267,7 +268,13 @@ class BooruService {
         // One failing source must not sink the others, but if every source
         // failed the caller has to see an error: an empty result reads as
         // "this search has no more posts".
-        const settled = await Promise.allSettled(adapters.map(async adapter => adapter.getPosts(await this.paramsForAdapter(adapter, params))));
+        const settled = await Promise.allSettled(adapters.map(async adapter => {
+            if (adapter.type !== 'danbooru' || !params.tags) return adapter.getPosts(await this.paramsForAdapter(adapter, params));
+            // Danbooru keeps 3 tags on the server; the rest are checked on the phone
+            const { server, local } = splitSearchTags(String(params.tags).split(/\s+/).filter(Boolean), SERVER_TAG_LIMIT);
+            const posts = await adapter.getPosts({ ...params, tags: server.join(' ') });
+            return local.length ? (posts || []).filter(p => matchesLocalTags(p, local)) : posts;
+        }));
         settled.forEach((result, index) => {
             if (result.status === 'rejected') console.error(`Fetch failed for ${adapters[index].baseUrl}:`, result.reason);
         });
@@ -355,9 +362,9 @@ class BooruService {
         // If we return 100, we send long query to Danbooru -> It fails.
         // If we return 2, we send short query to Gelbooru -> Inefficient but works.
 
-        // SAFE STRATEGY: Return the minimum tag limit of all active adapters.
+        // Return the largest limit: each adapter trims its own query (Danbooru keeps 3 tags, the rest are checked on the phone).
         if (this.adapters.length === 0) return 2;
-        return Math.min(...this.adapters.map(a => a.tagLimit));
+        return Math.max(...this.adapters.map(a => a.tagLimit));
     }
 
     async testConnection() {
