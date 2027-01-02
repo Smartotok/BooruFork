@@ -30,7 +30,7 @@ import { passesRules } from './tagRules';
 import { getAuthorPool } from './similarArtists';
 import { pickAiQueries } from './aiTaste.js';
 import { aiFeedPool } from './aiWishes.js';
-import { isAiPaused } from './aiPause.js';
+import { isAiPaused, addBatchStats } from './aiPause.js';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -840,6 +840,7 @@ class RecommendationSystem {
         if (extra.length) uniquePosts = await prepare([...uniquePosts, ...stampFilters(extra, filterSignature)]);
       }
       console.log(`Found ${uniquePosts.length} unique posts after deduplication`);
+      try { addBatchStats(allPosts.filter(p => p && p._strategy === 'ai-taste').length, allPosts.length); } catch { /* stats are optional */ }
 
       // A batch from a search that was replaced while it fetched must not
       // reach the worker, which would hold some of it back as reserve picks.

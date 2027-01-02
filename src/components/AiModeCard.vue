@@ -41,6 +41,13 @@
       <div class="font-medium mb-1">Что ИИ записал</div>
       <div v-for="(j, ji) in journal" :key="ji" class="py-0.5 text-xs text-gray-300">{{ j.kind }}: {{ j.text }}</div>
     </div>
+    <div class="text-xs text-gray-400">ИИ в этой сессии принёс {{ batch.ai }} из {{ batch.total }} артов ({{ pct() }}%)</div>
+    <div class="flex flex-wrap gap-1.5">
+      <button v-for="s in sections" :key="s.id" class="px-2 py-1 rounded-full text-xs bg-gray-700" @click="exportMem(s.id)">⬇ {{ s.label }}</button>
+    </div>
+    <label class="block text-xs text-gray-300">Восстановить раздел из файла: <input type="file" accept="application/json" class="mt-1 block text-xs" @change="onImport" /></label>
+    <button v-if="oldCount" class="w-full py-1.5 rounded bg-gray-700 text-xs" @click="cleanOld">Убрать запомненные старше 60 дней ({{ oldCount }})</button>
+    <div v-if="importMsg" class="text-xs text-gray-300">{{ importMsg }}</div>
     <div v-if="remembered.length" class="text-sm bg-gray-700 rounded p-3">
       <div class="font-medium mb-1">Запомненные арты: ИИ ищет похожие</div>
       <div v-for="x in remembered" :key="x.id" class="py-0.5 text-gray-300 text-xs">#{{ x.id }}{{ x.artist ? ' · ' + x.artist : '' }}{{ x.tags ? ' · ' + x.tags.split(' ').slice(0, 4).join(' ') : '' }}</div>
@@ -63,14 +70,16 @@ import { useSettingsStore } from '../stores/settings';
 import { syncAiTaste, ANALYZE_COUNTS } from '../services/aiTaste';
 import { loadWishes, removeWish } from '../services/aiWishes';
 import { readLikedTaste } from '../services/likedTaste';
-import { loadLoved } from '../services/lovedArts';
+import { loadLoved, removeLoved } from '../services/lovedArts';
+import { readBatchStats } from '../services/aiPause';
+import { MEMORY_SECTIONS, exportSection, importSection } from '../services/aiMemoryIO';
 import { readAiJournal } from '../services/aiJournal';
 import { readUsage, usageTotals } from '../services/aiAssistant';
 import { isAiPaused, setAiPaused } from '../services/aiPause';
 
 export default {
   name: 'AiModeCard',
-  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), usageToday: usageTotals(readUsage()).today.req || 0, journal: readAiJournal().slice(0, 12), paused: isAiPaused(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
+  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), batch: readBatchStats(), sections: MEMORY_SECTIONS, importMsg: '', oldCount: loadLoved().filter(x => (x.at || 0) < Date.now() - 60 * 86400000).length, usageToday: usageTotals(readUsage()).today.req || 0, journal: readAiJournal().slice(0, 12), paused: isAiPaused(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
   computed: { store() { return useSettingsStore(); } },
   async mounted() {
     const p = (await StorageService.getPreferences()) || {};
@@ -83,6 +92,34 @@ export default {
       if (e.target.checked && !this.queries.length) await this.run();
     },
     dropWish(text) { removeWish(text); this.wishes = loadWishes(); this.journal = readAiJournal().slice(0, 12); },
+    pct() { return this.batch.total ? Math.round((this.batch.ai * 100) / this.batch.total) : 0; },
+    exportMem(id) { exportSection(id); },
+    onImport(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (!window.confirm('Заменить этот раздел памяти данными из файла?')) { e.target.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const r = importSection(String(reader.result || ''));
+        this.importMsg = r.ok ? `Восстановлено: ${r.label}` : `Не вышло: ${r.error}`;
+        this.wishes = loadWishes();
+        this.journal = readAiJournal().slice(0, 12);
+        this.remembered = loadLoved().slice(-12).reverse();
+        this.tasteText = readLikedTaste().text || '';
+        e.target.value = '';
+      };
+      reader.readAsText(f);
+    },
+    cleanOld() {
+      const cutoff = Date.now() - 60 * 86400000;
+      const old = loadLoved().filter(x => (x.at || 0) < cutoff);
+      if (!old.length) { this.importMsg = 'Старых запомненных артов нет'; return; }
+      if (!window.confirm(`Убрать запомненные арты старше 60 дней: ${old.length} шт.?`)) return;
+      old.forEach(x => removeLoved(x.key));
+      this.remembered = loadLoved().slice(-12).reverse();
+      this.oldCount = 0;
+      this.importMsg = `Убрано: ${old.length}`;
+    },
     togglePause(e) { setAiPaused(e.target.checked); this.paused = e.target.checked; },
     setOnlyAi(e) { this.store.$patch({ onlyAiArts: e.target.checked }); this.store.saveSettings(); },
     setLevel(e) { this.store.$patch({ aiFeedLevel: Number(e.target.value) }); this.store.saveSettings(); },
