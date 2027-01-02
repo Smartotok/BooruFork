@@ -21,6 +21,11 @@ export function likedTasteText() {
   return readLikedTaste().text || '';
 }
 
+/** Clears the taste note (the user confirms first, in the chat). */
+export function clearLikedTaste() {
+  try { localStorage.removeItem(STATE_KEY()); } catch { /* storage off */ }
+}
+
 /** Booru tags the AI picked for the user's taste ([] if none). */
 export function likedTasteTags() {
   return readLikedTaste().tags || [];

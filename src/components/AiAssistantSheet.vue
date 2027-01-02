@@ -471,7 +471,8 @@ import { loadMagic, saveMagic } from '../services/rpExtras';
 import { loadUpgrades, saveUpgrades, upgradeCost, itemBase, itemQty, takeFromInv, loadNoCount, saveNoCount, loadBars, saveBars, applyBarOps, loadTaste, saveTaste, addLearnedMe, saveOpinion } from '../services/rpExtras';
 import { loadWeather, saveWeather, addLike, loadEquip, saveEquip, loadBestiary, saveBestiary, loadShop, saveShop, loadPinned, savePinned, EQUIP_SLOTS, loadRel, saveRel, loadRpLen, saveRpLen, RP_LENGTHS, rollD20, SCENE_CHIPS, sceneMessage, allScenarios, saveScenario, deleteScenario, parseRpExtras, loadRpState, saveRpState, loadRpPrefs, saveRpPrefs, loadChronicle, addChapter, removeChapter, toggleStar, loadRpHidden, saveRpHidden, RP_BUTTON_GROUPS, CHRONICLE_SYSTEM, DIARY_SYSTEM, addChoice, GAME_PROMPTS, loadSavePoints, addSavePoint, removeSavePoint, loadRpNote, saveRpNote, TIME_CHIPS, timeMessage } from '../services/rpExtras';
 import bookBg from '../assets/rp-book.jpg';
-import { addWish, removeWish } from '../services/aiWishes';
+import { addWish, removeWish, loadWishes } from '../services/aiWishes';
+import { clearLikedTaste, likedTasteText } from '../services/likedTaste';
 import { strikeInBackground } from '../services/quickStrike';
 import { callAi, loadRules, loadAiConfig, saveAiConfig, AI_PROVIDERS, ASK_ANSWERS, askAi, parseAiReply, applyAiActions, describeMarks, loadNotes, saveNotes, addNotes, addRules, tasteSummary, readUsage, usageTotals, loadChat, saveChat, clearChat, loadQuick, saveQuick, fetchShowArts, getVia } from '../services/aiAssistant';
 import { loadArchive, saveAndStartNew, openArchived } from '../services/aiArchive';
@@ -569,7 +570,7 @@ export default {
         const what = a.tag.replace(/_/g, ' ');
         if (a.type === 'unwish') { removeWish(what); res.summary.push(`пожелание «${what}» убрано`); continue; }
         const r = await addWish(what);
-        res.summary.push(r.ok ? `пожелание «${what}»: учту в ленте` : `пожелание «${what}» не вышло: ${r.error}`);
+        res.summary.push(r.ok ? `пожелание «${what}»: учту в ленте${r.tags ? ' → ' + r.tags : ''}` : `пожелание «${what}» не вышло: ${r.error}`);
       }
       if (cfgActions.length) {
         const c = applyConfigActions(cfgActions, prefs.tagRules);
@@ -1197,6 +1198,29 @@ export default {
       const t = String(text || '').trim();
       if (!t || this.busy) return;
       this.draft = ''; this.error = ''; this.notice = '';
+      {
+        // Short commands that act on the memory directly, without a model call
+        if (/^сбрось\s+вкус\b/i.test(t)) {
+          if (window.confirm('Сбросить вывод о вкусе по лайкам и избранному? Пожелания и списки не меняются.')) { clearLikedTaste(); this.notice = 'Вывод о вкусе сброшен'; }
+          return;
+        }
+        const forget = t.match(/^забудь\s+(?:про\s+)?(.+)$/i);
+        if (forget) {
+          const what = forget[1].trim().slice(0, 80);
+          const wishesBefore = loadWishes().length;
+          removeWish(what);
+          const notes = loadNotes();
+          const kept = notes.filter(n => !String(n).toLowerCase().includes(what.toLowerCase()));
+          if (kept.length !== notes.length) saveNotes(kept);
+          this.notice = loadWishes().length !== wishesBefore || kept.length !== notes.length ? `Забыл: ${what}` : `Не нашёл «${what}» в пожеланиях и заметках`;
+          return;
+        }
+        if (/^(покажи|что)\s+(ты\s+)?(знаешь|помнишь)/i.test(t)) {
+          const wishes = loadWishes().map(w => w.text).join(', ') || 'нет';
+          this.notice = `Пожелания: ${wishes}. Вкус по лайкам: ${likedTasteText() || 'нет'}. Заметок: ${loadNotes().length}.`;
+          return;
+        }
+      }
       {
         const m = t.match(/^(?:добавь|добавить|внеси|внести)\s+(?:в\s+(?:состав|сцену)\s+)?(?:персонажа\s+|персонажей\s+)?(.+)$/i);
         if (m) {
