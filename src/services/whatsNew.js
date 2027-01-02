@@ -2,6 +2,12 @@
 // Add a new block at the top for every build: title 'Build N · DD.MM.YYYY' (N = GitHub run number). Also keep the «Итог за …» block at the top current.
 export const WHATS_NEW = [
   {
+    title: 'Build 346 · 02.01.2027',
+    items: [
+      'Причины, почему арт понравился, учитываются в выводе о вкусе и влияют на ленту.',
+    ],
+  },
+  {
     title: 'Build 345 · 02.01.2027',
     items: [
       'Рейтинги questionable и explicit (18+) включаются только после подтверждения, что вам есть 18 лет.',
