@@ -545,7 +545,7 @@ export default {
     this.cardCheckTick();
     this.archived = loadArchive();
     // Quick reply options survive leaving and reopening the chat, while they are still the last thing said
-    { const li = this.lastAssistant; if (li >= 0 && li === this.messages.length - 1 && !this.eco && Array.isArray(this.messages[li].options)) this.options = this.messages[li].options; }
+    { const li = this.lastAssistant; if (li >= 0 && li === this.messages.length - 1 && !this.eco && buildRole(this.ui) && Array.isArray(this.messages[li].options)) this.options = this.messages[li].options; }
     this.toBottom(); setTimeout(() => this.toBottom(), 350); if (this.preset && this.cfg.key) this.send(this.preset, '', '', /^Сделай отчёт за неделю/.test(this.preset) ? { diary: true } : {}); },
   methods: {
     toBottom() { this.$nextTick(() => { const el = this.$refs.log; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }); },
@@ -1265,13 +1265,12 @@ export default {
           if (fresh.length) { this.rpPrefs = { ...this.rpPrefs, cast: [...(this.rpPrefs.cast || []), ...fresh].slice(0, 20) }; saveRpPrefs(this.rpPrefs); }
         }
         if (buildRole(this.ui) && r.scene) saveScene(r.scene);
-        // Reply options (quick answers) everywhere, except in eco mode
-        // In roleplay there are always 3 to 4 answer choices, even in eco mode
+        // Answer choices are for roleplay only: outside RP no options are shown
         if (buildRole(this.ui)) {
           const core = ['Продолжить', 'Спросить, что делать', 'Промолчать'];
           this.options = (r.options || []).map(String).filter(o => o && !core.some(c => c.toLowerCase() === o.trim().toLowerCase())).slice(0, 4);
         } else {
-          this.options = this.eco ? [] : (r.options || []);
+          this.options = [];
         }
         if (opts.talk) r.actions = [];
         if (opts.diary && r.say) addDiary(r.say);
