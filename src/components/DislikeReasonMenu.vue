@@ -18,6 +18,7 @@
 import { profileKey } from '../services/profileKey.js';
 import { capAuthorForReason } from '../services/authorCaps.js';
 import { addLike } from '../services/rpExtras.js';
+import { logAi } from '../services/aiJournal.js';
 
 const REASONS = [
   { id: 'other-style', label: 'Похоже на другое' },
@@ -52,6 +53,7 @@ export default {
         list.push({ id: this.post && this.post.id, reason: 'custom', text: t.slice(0, 200), at: Date.now() });
         localStorage.setItem(key, JSON.stringify(list.slice(-500)));
         addLike(String((this.post && (this.post.tags || this.post.tag_string)) || '').slice(0, 160), 'не понравилось: ' + t.slice(0, 200));
+        logAi('не понравилось', t);
       } catch { /* the reason is optional */ }
       this.$emit('close');
     },

@@ -68,7 +68,7 @@
           v-if="post && post._strategy === 'ai-taste' && !focusMode"
           class="absolute left-2 top-2 z-10 pointer-events-none rounded-full bg-indigo-600/80 text-white text-[10px] leading-4 px-2"
           data-ai-shown-chip
-        >🤖 этот арт показал ИИ</div>
+        >{{ '🤖 этот арт показал ИИ' + (post._searchCriteria ? ' · ' + String(post._searchCriteria).slice(0, 60) : '') }}</div>
         <!-- Plugin overlays (api.ui.addToSlot('feed.post')). Taps reach the
              post unless a plugin element takes them. -->
         <PluginSlot name="feed.post" class="absolute inset-0 z-10 pointer-events-none" :slot-props="{ post, current: getCompositeKey(post) === currentPostKey }" />

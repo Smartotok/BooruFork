@@ -4,6 +4,7 @@ import { profileKey } from './profileKey.js';
 import { describeToQueries } from './aiTaste.js';
 import { likedTasteTags } from './likedTaste.js';
 import { loadLoved } from './lovedArts.js';
+import { logAi } from './aiJournal.js';
 
 const KEY = () => profileKey('booru-ai-wishes');
 export const MAX_WISHES = 12;
@@ -30,12 +31,15 @@ export async function addWish(raw) {
   if (!r.ok || !r.queries || !r.queries.length) return { ok: false, error: (r && r.error) || 'ИИ не смог подобрать теги' };
   const tags = String(r.queries[0]).trim();
   saveWishes([...list, { text, tags }]);
+  logAi('пожелание', `${text} → ${tags}`);
   return { ok: true, tags };
 }
 
 export function removeWish(raw) {
   const text = clean(raw).toLowerCase();
-  saveWishes(loadWishes().filter(w => w.text.toLowerCase() !== text));
+  const before = loadWishes();
+  saveWishes(before.filter(w => w.text.toLowerCase() !== text));
+  if (before.some(w => w.text.toLowerCase() === text)) logAi('пожелание убрано', text);
 }
 
 /** Queries for the AI feed: wishes and the AI's taste tags, alternated with its own queries. */

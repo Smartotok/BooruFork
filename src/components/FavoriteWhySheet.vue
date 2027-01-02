@@ -17,6 +17,7 @@
 
 <script>
 import { addLike } from '../services/rpExtras';
+import { logAi } from '../services/aiJournal';
 
 export default {
   name: 'FavoriteWhySheet',
@@ -26,7 +27,7 @@ export default {
   methods: {
     save() {
       const t = this.text.trim();
-      if (t) addLike(this.post.tags ? String(this.post.tags).slice(0, 160) : '', 'понравилось: ' + t.slice(0, 200));
+      if (t) { addLike(this.post.tags ? String(this.post.tags).slice(0, 160) : '', 'понравилось: ' + t.slice(0, 200)); logAi('любимое', t); }
       this.$emit('close');
     },
   },

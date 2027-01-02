@@ -30,6 +30,7 @@ import { passesRules } from './tagRules';
 import { getAuthorPool } from './similarArtists';
 import { pickAiQueries } from './aiTaste.js';
 import { aiFeedPool } from './aiWishes.js';
+import { isAiPaused } from './aiPause.js';
 import BooruService from './BooruService';
 import { getActiveProfileDbName } from './ProfileService';
 import imageAnalysis from './ImageAnalysisService.js';
@@ -574,7 +575,7 @@ class RecommendationSystem {
       queries = picked.map(tags => ({ tags, type: 'favorite-tag', intent: 'One of your favourite tags' }));
     }
     // Full AI mode: queries the AI wrote after looking at the liked arts
-    if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active && (useSettingsStore().onlyAiArts || (this.aiTurn = ((this.aiTurn || 0) + 1) % 10) < Number(useSettingsStore().aiFeedLevel ?? 10))) {
+    if (!skipFetch && useSettingsStore().aiMode && !deepDiveState.active && !isAiPaused() && (useSettingsStore().onlyAiArts || (this.aiTurn = ((this.aiTurn || 0) + 1) % 10) < Number(useSettingsStore().aiFeedLevel ?? 10))) {
       try {
         const prefsAi = (await StorageService.getPreferences()) || {};
         const { picked, cursor } = pickAiQueries(aiFeedPool(prefsAi.aiQueries || []), this.aiCursor || 0, 5);

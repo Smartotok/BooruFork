@@ -32,6 +32,14 @@
       <div class="flex flex-wrap gap-1.5 mt-2"><span v-for="q in queries" :key="q" class="px-2 py-0.5 rounded-full bg-gray-600 text-xs">{{ q }}</span></div>
       <div v-if="at" class="text-[11px] text-gray-400 mt-2">Обновлено: {{ new Date(at).toLocaleString('ru-RU') }}</div>
     </div>
+    <label class="flex items-center justify-between gap-3 text-sm">
+      <span>Пауза ИИ-ленты до конца сессии</span>
+      <input type="checkbox" :checked="paused" @change="togglePause" />
+    </label>
+    <div v-if="journal.length" class="text-sm bg-gray-700 rounded p-3">
+      <div class="font-medium mb-1">Что ИИ записал</div>
+      <div v-for="(j, ji) in journal" :key="ji" class="py-0.5 text-xs text-gray-300">{{ j.kind }}: {{ j.text }}</div>
+    </div>
     <div v-if="remembered.length" class="text-sm bg-gray-700 rounded p-3">
       <div class="font-medium mb-1">Запомненные арты: ИИ ищет похожие</div>
       <div v-for="x in remembered" :key="x.id" class="py-0.5 text-gray-300 text-xs">#{{ x.id }}{{ x.artist ? ' · ' + x.artist : '' }}{{ x.tags ? ' · ' + x.tags.split(' ').slice(0, 4).join(' ') : '' }}</div>
@@ -55,10 +63,12 @@ import { syncAiTaste, ANALYZE_COUNTS } from '../services/aiTaste';
 import { loadWishes, removeWish } from '../services/aiWishes';
 import { readLikedTaste } from '../services/likedTaste';
 import { loadLoved } from '../services/lovedArts';
+import { readAiJournal } from '../services/aiJournal';
+import { isAiPaused, setAiPaused } from '../services/aiPause';
 
 export default {
   name: 'AiModeCard',
-  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
+  data() { return { busy: false, error: '', summary: '', style: '', queries: [], at: 0, counts: ANALYZE_COUNTS, wishes: loadWishes(), journal: readAiJournal().slice(0, 12), paused: isAiPaused(), remembered: loadLoved().slice(-12).reverse(), tasteText: readLikedTaste().text || '', tasteTags: readLikedTaste().tags || [] }; },
   computed: { store() { return useSettingsStore(); } },
   async mounted() {
     const p = (await StorageService.getPreferences()) || {};
@@ -70,7 +80,8 @@ export default {
       this.store.saveSettings();
       if (e.target.checked && !this.queries.length) await this.run();
     },
-    dropWish(text) { removeWish(text); this.wishes = loadWishes(); },
+    dropWish(text) { removeWish(text); this.wishes = loadWishes(); this.journal = readAiJournal().slice(0, 12); },
+    togglePause(e) { setAiPaused(e.target.checked); this.paused = e.target.checked; },
     setOnlyAi(e) { this.store.$patch({ onlyAiArts: e.target.checked }); this.store.saveSettings(); },
     setLevel(e) { this.store.$patch({ aiFeedLevel: Number(e.target.value) }); this.store.saveSettings(); },
     setCount(e) { this.store.$patch({ aiAnalyzeCount: Number(e.target.value) }); this.store.saveSettings(); },
